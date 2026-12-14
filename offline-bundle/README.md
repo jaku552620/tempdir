@@ -1,8 +1,10 @@
 # 폐쇄망 반입 번들 (2026-12-14 수집)
 
 모두 공식 배포처(GitHub IBM / prestodb, Maven Central, PyPI)에서 받았습니다. 전체 약 700MB입니다.
-바이너리는 용량 때문에 git에 올리지 않습니다(`.gitignore`). 이 repo에는 목록, 체크섬, 스크립트만 있습니다.
-파일 무결성은 `SHA256SUMS.md`로 확인하세요.
+공개 재배포가 가능한 파일은 이 repo에 그대로 커밋돼 있습니다. GitHub의 "Code → Download ZIP"으로 한 번에 받을 수 있어요.
+- 100MB가 넘는 파일(cpd-cli, cpdctl Windows zip)은 `*.partNNN`으로 나눠 두었습니다. 받은 뒤 `join-parts.ps1`(Windows)나 `join-parts.sh`(Linux)를 실행하면 합치고 체크섬까지 검증합니다.
+- **Oracle(ojdbc), Db2(jcc) JDBC는 라이선스 때문에 repo에 없습니다.** USB로 반입하거나, 접근이 되는 곳에서 `get-extras.ps1`로 받으세요.
+- 파일 무결성은 `SHA256SUMS.md`로 확인하세요.
 
 | 구분 | 파일 | 버전 | 출처 |
 |---|---|---|---|

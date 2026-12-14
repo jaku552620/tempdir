@@ -4,10 +4,13 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# offline bundle binaries (too large for git)
-offline-bundle/**/*.jar
-offline-bundle/**/*.whl
-offline-bundle/**/*.zip
-offline-bundle/**/*.tgz
-offline-bundle/**/*.tar.gz
+# offline bundle
 offline-bundle/_release/
+offline-bundle/python/built-wheels/
+offline-bundle/extras/
+# originals over 100MB: committed as *.partNNN instead (see join-parts.*)
+offline-bundle/cli/cpd-cli/cpd-cli-linux-EE-14.3.1.tgz
+offline-bundle/cli/cpdctl/cpdctl_windows_amd64.zip
+# license does not allow public redistribution: bring in by USB
+offline-bundle/jdbc/ojdbc*.jar
+offline-bundle/jdbc/jcc-*.jar
