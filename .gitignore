@@ -14,3 +14,5 @@ offline-bundle/cli/cpdctl/cpdctl_windows_amd64.zip
 # license does not allow public redistribution: bring in by USB
 offline-bundle/jdbc/ojdbc*.jar
 offline-bundle/jdbc/jcc-*.jar
+# Python wheels: brought in by USB, kept local only
+offline-bundle/python/wheels-*/
