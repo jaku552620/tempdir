@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# offline bundle binaries (too large for git)
+offline-bundle/**/*.jar
+offline-bundle/**/*.whl
+offline-bundle/**/*.zip
+offline-bundle/**/*.tgz
+offline-bundle/**/*.tar.gz

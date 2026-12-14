@@ -1,0 +1,10 @@
+ibm-watsonx-data-integration==2.2.0
+presto-python-client
+pyiceberg[pyarrow,pandas]
+ibm-cloud-sdk-core
+sqlalchemy
+jinja2
+pyyaml
+pandas
+openpyxl
+requests
