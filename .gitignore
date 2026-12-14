@@ -10,3 +10,4 @@ offline-bundle/**/*.whl
 offline-bundle/**/*.zip
 offline-bundle/**/*.tgz
 offline-bundle/**/*.tar.gz
+offline-bundle/_release/
