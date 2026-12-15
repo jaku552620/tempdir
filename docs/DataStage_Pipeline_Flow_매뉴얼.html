@@ -1,0 +1,3932 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>DataStage Flow �� Pipeline ��������� ������ ���������</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+<style>
+  :root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0f62fe;--code:#f6f8fa;--th:#eef3fb;--note:#f2f6ff}
+  @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--accent:#78a9ff;--code:#161b22;--th:#1b2433;--note:#121c2e}}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.7}
+  #TOC{position:fixed;top:0;left:0;width:290px;height:100vh;overflow-y:auto;padding:24px 18px;border-right:1px solid var(--line);background:var(--bg);font-size:13px}
+  #TOC::before{content:"목차";display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  #TOC ul{list-style:none;padding-left:12px;margin:0}
+  #TOC>ul{padding-left:0}
+  #TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}
+  #TOC a:hover{color:var(--accent)}
+  main,.content{max-width:1000px;margin-left:320px;padding:32px 40px 80px}
+  h1{font-size:28px;border-bottom:2px solid var(--accent);padding-bottom:8px}
+  h2{font-size:22px;margin-top:48px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:18px;margin-top:32px}
+  h4{font-size:16px;margin-top:24px}
+  a{color:var(--accent)}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+  th{background:var(--th)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.45}
+  code{font-family:"D2Coding","JetBrains Mono",Consolas,monospace;font-size:.92em}
+  :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px}
+  blockquote{margin:16px 0;padding:10px 16px;background:var(--note);border-left:4px solid var(--accent);border-radius:4px}
+  em{color:var(--muted)}
+  hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+  header#title-block-header{display:none}
+  @media (max-width:1000px){#TOC{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}main,.content{margin-left:0;padding:20px}}
+  @media print{#TOC{display:none}main,.content{margin-left:0;max-width:none}a{color:inherit}}
+  body{max-width:none!important;padding:0!important;margin:0!important;hyphens:none}
+.content{max-width:1000px}
+
+.diagram{margin:16px 0 24px}
+.diagram-svg{width:100%;height:auto;display:block;font-family:inherit}
+.d-box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.d-hl{fill:var(--note);stroke:var(--accent);stroke-width:1.5}
+.d-grp{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4}
+.d-outer{fill:none;stroke:var(--accent);stroke-width:2}
+.d-chip{fill:var(--th);stroke:var(--line);stroke-width:1}
+.d-title{fill:var(--fg);font-weight:700}
+.d-text{fill:var(--fg)}
+.d-muted{fill:var(--muted)}
+.d-arrow{stroke:var(--muted);stroke-width:1.4}
+.d-head{fill:var(--muted)}
+.diagram details{margin-top:6px;font-size:13px}
+.diagram summary{cursor:pointer;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#datastage-flow--pipeline-캔버스-노드-매뉴얼"
+id="toc-datastage-flow--pipeline-캔버스-노드-매뉴얼">DataStage Flow ·
+Pipeline 캔버스 노드 매뉴얼</a>
+<ul>
+<li><a
+href="#ibm-datastage-next-gen-software-hub--watsonxdata-premium-작업용-레퍼런스"
+id="toc-ibm-datastage-next-gen-software-hub--watsonxdata-premium-작업용-레퍼런스">IBM
+DataStage Next Gen (Software Hub / watsonx.data Premium) 작업용
+레퍼런스</a></li>
+<li><a href="#0-이-문서를-읽는-법" id="toc-0-이-문서를-읽는-법">0. 이
+문서를 읽는 법</a>
+<ul>
+<li><a href="#01-출처-표기" id="toc-01-출처-표기">0.1 출처 표기</a></li>
+<li><a href="#02-버전" id="toc-02-버전">0.2 버전</a></li>
+<li><a href="#03-링크-수-표기" id="toc-03-링크-수-표기">0.3 링크 수
+표기</a></li>
+<li><a href="#04-v02-대조에서-바뀐-점"
+id="toc-04-v02-대조에서-바뀐-점">0.4 v0.2 대조에서 바뀐 점</a></li>
+</ul></li>
+<li><a href="#1-공통-개념-두-캔버스를-쓰기-전에"
+id="toc-1-공통-개념-두-캔버스를-쓰기-전에">1. 공통 개념 (두 캔버스를
+쓰기 전에)</a>
+<ul>
+<li><a href="#11-두-캔버스의-차이" id="toc-11-두-캔버스의-차이">1.1 두
+캔버스의 차이</a></li>
+<li><a href="#12-flow-링크의-종류와-속성"
+id="toc-12-flow-링크의-종류와-속성">1.2 Flow 링크의 종류와 속성</a></li>
+<li><a href="#13-rcp-runtime-column-propagation"
+id="toc-13-rcp-runtime-column-propagation">1.3 RCP (Runtime Column
+Propagation)</a></li>
+<li><a href="#14-etl과-elt-실행-모드"
+id="toc-14-etl과-elt-실행-모드">1.4 ETL과 ELT (실행 모드)</a></li>
+</ul></li>
+<li><a href="#2-datastage-flow-팔레트-빠른-색인"
+id="toc-2-datastage-flow-팔레트-빠른-색인">2. DataStage Flow 팔레트 빠른
+색인</a>
+<ul>
+<li><a href="#21-connector-소스타깃" id="toc-21-connector-소스타깃">2.1
+Connector (소스·타깃)</a></li>
+<li><a href="#22-processing--restructure--debug-스테이지"
+id="toc-22-processing--restructure--debug-스테이지">2.2 Processing /
+Restructure / Debug 스테이지</a></li>
+</ul></li>
+<li><a href="#3-커넥터-상세" id="toc-3-커넥터-상세">3. 커넥터 상세</a>
+<ul>
+<li><a href="#31-커넥터-공통-구조" id="toc-31-커넥터-공통-구조">3.1
+커넥터 공통 구조</a></li>
+<li><a href="#32-rdbms-커넥터별-메모"
+id="toc-32-rdbms-커넥터별-메모">3.2 RDBMS 커넥터별 메모</a></li>
+<li><a href="#33-sap-커넥터-계열" id="toc-33-sap-커넥터-계열">3.3 SAP
+커넥터 계열</a></li>
+<li><a href="#34-파일오브젝트-스토리지-커넥터"
+id="toc-34-파일오브젝트-스토리지-커넥터">3.4 파일·오브젝트 스토리지
+커넥터</a></li>
+<li><a href="#35-watsonxdata-커넥터-이-사이트의-핵심-타깃"
+id="toc-35-watsonxdata-커넥터-이-사이트의-핵심-타깃">3.5 watsonx.data
+커넥터 (이 사이트의 핵심 타깃)</a></li>
+<li><a href="#36-기타-참고-커넥터" id="toc-36-기타-참고-커넥터">3.6 기타
+참고 커넥터</a></li>
+</ul></li>
+<li><a href="#4-processing-스테이지-상세"
+id="toc-4-processing-스테이지-상세">4. Processing 스테이지 상세</a>
+<ul>
+<li><a href="#41-transformer" id="toc-41-transformer">4.1
+Transformer</a></li>
+<li><a href="#42-modify" id="toc-42-modify">4.2 Modify</a></li>
+<li><a href="#43-copy" id="toc-43-copy">4.3 Copy</a></li>
+<li><a href="#44-column-generator" id="toc-44-column-generator">4.4
+Column Generator</a></li>
+<li><a href="#45-join" id="toc-45-join">4.5 Join</a></li>
+<li><a href="#46-lookup" id="toc-46-lookup">4.6 Lookup</a></li>
+<li><a href="#47-merge" id="toc-47-merge">4.7 Merge</a></li>
+<li><a href="#48-funnel" id="toc-48-funnel">4.8 Funnel</a></li>
+<li><a href="#49-aggregator" id="toc-49-aggregator">4.9
+Aggregator</a></li>
+<li><a href="#410-sort" id="toc-410-sort">4.10 Sort</a></li>
+<li><a href="#411-remove-duplicates" id="toc-411-remove-duplicates">4.11
+Remove Duplicates</a></li>
+<li><a href="#412-filter" id="toc-412-filter">4.12 Filter</a></li>
+<li><a href="#413-switch" id="toc-413-switch">4.13 Switch</a></li>
+<li><a href="#414-change-capture" id="toc-414-change-capture">4.14
+Change Capture</a></li>
+<li><a href="#415-change-apply" id="toc-415-change-apply">4.15 Change
+Apply</a></li>
+<li><a href="#416-difference--compare"
+id="toc-416-difference--compare">4.16 Difference / Compare</a></li>
+<li><a href="#417-checksum" id="toc-417-checksum">4.17 Checksum</a></li>
+<li><a href="#418-slowly-changing-dimension-scd"
+id="toc-418-slowly-changing-dimension-scd">4.18 Slowly Changing
+Dimension (SCD)</a></li>
+<li><a href="#419-surrogate-key-generator"
+id="toc-419-surrogate-key-generator">4.19 Surrogate Key
+Generator</a></li>
+<li><a href="#420-pivot-enterprise" id="toc-420-pivot-enterprise">4.20
+Pivot Enterprise</a></li>
+<li><a href="#421-restructure-계열" id="toc-421-restructure-계열">4.21
+Restructure 계열</a></li>
+<li><a href="#422-hierarchical-xml--json"
+id="toc-422-hierarchical-xml--json">4.22 Hierarchical (XML /
+JSON)</a></li>
+<li><a href="#423-실행-확장외부-연동-스테이지"
+id="toc-423-실행-확장외부-연동-스테이지">4.23 실행 확장·외부 연동
+스테이지</a></li>
+<li><a href="#424-개발디버그-스테이지"
+id="toc-424-개발디버그-스테이지">4.24 개발·디버그 스테이지</a></li>
+<li><a href="#425-데이터-품질-qualitystage"
+id="toc-425-데이터-품질-qualitystage">4.25 데이터 품질
+(QualityStage)</a></li>
+<li><a href="#426-subflow-classic의-container"
+id="toc-426-subflow-classic의-container">4.26 Subflow (Classic의
+Container)</a></li>
+<li><a href="#427-stored-procedure--distributed-transaction"
+id="toc-427-stored-procedure--distributed-transaction">4.27 Stored
+Procedure / Distributed Transaction</a></li>
+</ul></li>
+<li><a href="#5-flow-연결-규칙-요약" id="toc-5-flow-연결-규칙-요약">5.
+Flow 연결 규칙 요약</a>
+<ul>
+<li><a href="#51-자주-하는-실수와-연결-규칙"
+id="toc-51-자주-하는-실수와-연결-규칙">5.1 자주 하는 실수와 연결
+규칙</a></li>
+<li><a href="#52-reject-링크를-받을-수-있는-노드"
+id="toc-52-reject-링크를-받을-수-있는-노드">5.2 Reject 링크를 받을 수
+있는 노드</a></li>
+</ul></li>
+<li><a href="#6-pipeline-캔버스-노드-빠른-색인"
+id="toc-6-pipeline-캔버스-노드-빠른-색인">6. Pipeline 캔버스 노드 빠른
+색인</a></li>
+<li><a href="#7-pipeline-노드-상세" id="toc-7-pipeline-노드-상세">7.
+Pipeline 노드 상세</a>
+<ul>
+<li><a href="#71-run-datastage-job" id="toc-71-run-datastage-job">7.1
+Run DataStage job</a></li>
+<li><a href="#72-run-pipelines-job" id="toc-72-run-pipelines-job">7.2
+Run Pipelines job</a></li>
+<li><a href="#73-run-bash-script" id="toc-73-run-bash-script">7.3 Run
+Bash script</a></li>
+<li><a href="#74-run-multiple-jobs--run-pipelines-component"
+id="toc-74-run-multiple-jobs--run-pipelines-component">7.4 Run multiple
+jobs / Run Pipelines component</a></li>
+<li><a href="#75-loop-in-sequence--loop-in-parallel"
+id="toc-75-loop-in-sequence--loop-in-parallel">7.5 Loop in sequence /
+Loop in parallel</a></li>
+<li><a href="#76-terminate-loop" id="toc-76-terminate-loop">7.6
+Terminate loop</a></li>
+<li><a href="#77-set-user-variables" id="toc-77-set-user-variables">7.7
+Set user variables</a></li>
+<li><a href="#78-terminate-pipeline" id="toc-78-terminate-pipeline">7.8
+Terminate pipeline</a></li>
+<li><a href="#79-error-handling-exception-handler"
+id="toc-79-error-handling-exception-handler">7.9 Error handling
+(Exception handler)</a></li>
+<li><a
+href="#710-wait-for-all-results--wait-for-any-result--wait-for-file"
+id="toc-710-wait-for-all-results--wait-for-any-result--wait-for-file">7.10
+Wait for all results / Wait for any result / Wait for file</a></li>
+<li><a href="#711-send-email" id="toc-711-send-email">7.11 Send
+email</a></li>
+<li><a href="#712-copy--export--import-assets"
+id="toc-712-copy--export--import-assets">7.12 Copy / Export / Import
+assets</a></li>
+<li><a href="#713-이-사이트에서-쓰지-않을-노드-이름만"
+id="toc-713-이-사이트에서-쓰지-않을-노드-이름만">7.13 이 사이트에서 쓰지
+않을 노드 (이름만)</a></li>
+<li><a href="#714--run-sql-노드는-없음-학습가이드-정정"
+id="toc-714--run-sql-노드는-없음-학습가이드-정정">7.14 ⚠ "Run SQL"
+노드는 없음 (학습가이드 정정)</a></li>
+</ul></li>
+<li><a href="#8-pipeline-링크-조건-식"
+id="toc-8-pipeline-링크-조건-식">8. Pipeline 링크, 조건, 식</a>
+<ul>
+<li><a href="#81-링크와-조건" id="toc-81-링크와-조건">8.1 링크와
+조건</a></li>
+<li><a
+href="#82-cel-식에서-쓰는-객체-문서-cel-expressions-and-limitations-in-datastage"
+id="toc-82-cel-식에서-쓰는-객체-문서-cel-expressions-and-limitations-in-datastage">8.2
+CEL 식에서 쓰는 객체 [문서: CEL expressions and limitations in
+DataStage]</a></li>
+<li><a href="#83-오류-정책" id="toc-83-오류-정책">8.3 오류 정책</a></li>
+<li><a href="#84-한도주의-54-known-issues-기준-문서"
+id="toc-84-한도주의-54-known-issues-기준-문서">8.4 한도·주의 (5.4 Known
+issues 기준) [문서]</a></li>
+</ul></li>
+<li><a href="#9-조립-예시-이-사이트-기준"
+id="toc-9-조립-예시-이-사이트-기준">9. 조립 예시 (이 사이트 기준)</a>
+<ul>
+<li><a href="#91-raw-범용-적재-flow-fl_raw_gen_load"
+id="toc-91-raw-범용-적재-flow-fl_raw_gen_load">9.1 RAW 범용 적재 Flow
+(FL_RAW_GEN_LOAD)</a></li>
+<li><a href="#92-raw-일-배치-pipeline-pl_raw_daily"
+id="toc-92-raw-일-배치-pipeline-pl_raw_daily">9.2 RAW 일 배치 Pipeline
+(PL_RAW_DAILY)</a></li>
+<li><a href="#93-증분-판별-flow-변경일시-없는-소스"
+id="toc-93-증분-판별-flow-변경일시-없는-소스">9.3 증분 판별 Flow
+(변경일시 없는 소스)</a></li>
+</ul></li>
+<li><a href="#10-버전-차이-정리" id="toc-10-버전-차이-정리">10. 버전
+차이 정리</a></li>
+<li><a href="#11-현장-첫-접속-확인-체크리스트"
+id="toc-11-현장-첫-접속-확인-체크리스트">11. 현장 첫 접속 확인
+체크리스트</a></li>
+<li><a href="#12-출처" id="toc-12-출처">12. 출처</a></li>
+</ul></li>
+</ul>
+</nav>
+<div class="content">
+
+<h1 id="datastage-flow--pipeline-캔버스-노드-매뉴얼">DataStage Flow ·
+Pipeline 캔버스 노드 매뉴얼</h1>
+<h3
+id="ibm-datastage-next-gen-software-hub--watsonxdata-premium-작업용-레퍼런스">IBM
+DataStage Next Gen (Software Hub / watsonx.data Premium) 작업용
+레퍼런스</h3>
+<ul>
+<li>작성일: 2026-12-14 · 버전 v0.3 (1.4 ETL·ELT 절 추가)</li>
+<li>대상: Flow와 Pipeline을 직접 만드는 개발자 (이 사이트: Airgap,
+watsonx.data Premium + DataStage, Medallion RAW/BRONZE/SILVER/GOLD)</li>
+<li>같이 볼 문서: <code>datastage-101/DataStage_101_학습가이드.md</code>
+(개념·설계 배경). 이 문서는 <strong>찾아보기용 사양서</strong>이고, 개념
+설명은 학습가이드에 맡깁니다.</li>
+</ul>
+<hr />
+<h2 id="0-이-문서를-읽는-법">0. 이 문서를 읽는 법</h2>
+<h3 id="01-출처-표기">0.1 출처 표기</h3>
+<p>각 항목 끝의 표기는 정보의 출처와 신뢰도를 나타냅니다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>표기</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>[5.4문서]</strong></td>
+<td><strong>IBM Software Hub 5.4 (온프레미스) DataStage / Orchestration
+Pipelines 문서 본문</strong>에서 직접 확인 (2026-12-11 대조)</td>
+</tr>
+<tr class="even">
+<td><strong>[문서]</strong></td>
+<td>그 밖의 IBM Next Gen 문서(Cloud Pak for Data as a Service, 이전 버전
+문서, 연결 문서)에서 확인</td>
+</tr>
+<tr class="odd">
+<td><strong>[Classic]</strong></td>
+<td>Next Gen 문서에서 해당 문장을 찾지 못해 Classic DataStage(11.x)
+기준으로 남긴 항목. 같은 PX 엔진이라 동일할 가능성이 높지만 화면에서
+확인 권장</td>
+</tr>
+<tr class="even">
+<td><strong>[SDK]</strong></td>
+<td>watsonx.data integration Python SDK 문서에서 확인</td>
+</tr>
+<tr class="odd">
+<td><strong>[추론]</strong></td>
+<td>문서 근거 없이 경험·구조로 추정</td>
+</tr>
+<tr class="even">
+<td><strong>[현장확인]</strong></td>
+<td>설치된 UI에서 직접 확인해야 하는 항목</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>v0.2 대조 결과 (2026-12-11):</strong> v0.1에서 [Classic]으로
+표시했던 스테이지·커넥터 항목을 Software Hub 5.4 문서와 하나씩
+대조했습니다. <strong>링크 수 규칙은 전부 일치</strong>했고, 아래 항목은
+바뀌거나 새로 추가되었습니다. 상세는 0.4를 보세요.</p>
+</blockquote>
+<h3 id="02-버전">0.2 버전</h3>
+<ul>
+<li>이 문서는 <strong>Software Hub 5.4 (DataStage 5.4.0, watsonx.data
+2.4)</strong> 를 기준으로 합니다. 버전마다 다른 항목은
+<strong>「버전차」</strong> 로 표시했습니다. 전체 목록은 10장에
+있습니다.</li>
+<li>현장 설치 버전: <strong>5.4</strong> (2026-12-11 Jake 확인). 패치
+레벨(5.4.x)은 About 화면에서 확인 가능합니다.</li>
+<li>일부 IBM 문서는 Cloud Pak for Data as a Service(SaaS) 기준입니다.
+SaaS에만 있는 기능은 0.4에 따로 적었습니다.</li>
+</ul>
+<h3 id="03-링크-수-표기">0.3 링크 수 표기</h3>
+<p>스테이지 카드의 입출력은 아래 형식으로 적었습니다.</p>
+<p><code>입력 Stream n / Reference n · 출력 Stream n / Reject n</code></p>
+<ul>
+<li><code>0</code>: 없음, <code>1</code>: 정확히 1개, <code>1+</code>:
+1개 이상, <code>0~1</code>: 선택</li>
+<li><strong>Stream:</strong> 일반 데이터 링크 (실선)</li>
+<li><strong>Reference:</strong> Lookup에 참조 데이터를 넣는 링크
+(점선)</li>
+<li><strong>Reject:</strong> 실패·불일치 행을 따로 빼는 링크 (점선, 출력
+쪽에만 존재)</li>
+</ul>
+<h3 id="04-v02-대조에서-바뀐-점">0.4 v0.2 대조에서 바뀐 점</h3>
+<p><strong>일치 확인 (5.4 문서 = v0.1 내용):</strong> Transformer, Join,
+Lookup, Merge, Funnel, Aggregator, Sort, Remove Duplicates, Filter,
+Switch, Copy, Modify, Change Capture/Apply, Difference, Compare, SCD,
+Surrogate Key, Column Import/Export, Peek, Head, Sample, Row/Column
+Generator의 입출력·Reject 링크 수와 정렬·파티셔닝 요구사항.</p>
+<p><strong>정정</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>v0.1</th>
+<th>v0.2 (5.4 문서 기준)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sparse lookup 가능 커넥터</td>
+<td>DB 커넥터 전반 ✅</td>
+<td><strong>Db2 for DataStage, Oracle, Netezza, Teradata, Generic JDBC,
+ODBC, Cassandra, BigQuery, Hive, Salesforce, Snowflake만</strong>. SQL
+Server, PostgreSQL, watsonx.data는 목록에 없음 (Normal lookup 참조는
+가능)</td>
+</tr>
+<tr class="even">
+<td>Reject 링크 가능 커넥터</td>
+<td>optimized 커넥터 중심, JDBC "확인필요"</td>
+<td>문서 목록: <strong>Generic JDBC, Db2 for DataStage, MQ, ODBC, Oracle
+Database for DataStage, Salesforce, Teradata</strong>. SQL Server,
+PostgreSQL, watsonx.data는 목록에 없음</td>
+</tr>
+<tr class="odd">
+<td>여러 입력 링크 커넥터</td>
+<td>Db2, Oracle, ODBC 등</td>
+<td>문서 목록: Cassandra, Hive, <strong>Db2 for DataStage</strong>, MQ,
+<strong>ODBC</strong>, <strong>Oracle Database for DataStage</strong>,
+Snowflake, Teradata</td>
+</tr>
+<tr class="even">
+<td>Merge Reject 링크</td>
+<td>Update 수만큼(0~n)</td>
+<td>문서 표현은 "Update 링크와 <strong>같은 수</strong>의 Reject
+링크"</td>
+</tr>
+<tr class="odd">
+<td>Presto(generic)</td>
+<td>소스 전용</td>
+<td>5.4 목록에는 소스 전용 표시 없음. Iceberg에 insert/update/merge
+가능</td>
+</tr>
+<tr class="even">
+<td>Subflow 명칭</td>
+<td>Local / Shared subflow</td>
+<td><strong>Local subflow / Subflow</strong> (공유형은 그냥
+"Subflow")</td>
+</tr>
+<tr class="odd">
+<td>Column Generator 분류</td>
+<td>행 변환</td>
+<td><strong>개발·디버그</strong> 스테이지</td>
+</tr>
+<tr class="even">
+<td>Run DataStage job 입력</td>
+<td>Runtime environment 포함</td>
+<td>5.4 문서 입력: Job 경로, <strong>Values for local parameters, Values
+from parameter sets</strong>, Environment variables, Job parameters,
+Error policy. <code>DSJobInvocationId</code> 사용 시 Job 이름으로
+표시</td>
+</tr>
+<tr class="odd">
+<td>링크 조건</td>
+<td>상태·식 조건 (추론)</td>
+<td><strong>Condition Response / Simple condition / Advanced
+condition</strong> 3종 (8.1)</td>
+</tr>
+<tr class="even">
+<td>Run SQL 노드</td>
+<td>못 찾음</td>
+<td>5.4 "Configuring pipeline nodes" 문서 전체에 SQL 실행 노드
+<strong>없음</strong> 확인</td>
+</tr>
+</tbody>
+</table>
+<p><strong>추가:</strong> 5.4 온프레미스 팔레트에 있는 스테이지 중
+v0.1에 없던 것 (Stored Procedure, Distributed Transaction, Combine
+Records, External Source/Target, Excel, ODM, Web Service), 커넥터
+(MinIO, SAP BAPI, Complex Flat File, Lookup File Set), Oracle·Db2
+커넥터의 쓰기 모드·병렬 읽기 세부.</p>
+<p><strong>SaaS 전용 (5.4 온프레미스 목록에 없음):</strong> REST,
+MoveFile, XML Input / XML Output 스테이지. Cloud Pak for Data as a
+Service 문서에만 있으므로 현장 팔레트에 없을 가능성이 큽니다.</p>
+<hr />
+<h2 id="1-공통-개념-두-캔버스를-쓰기-전에">1. 공통 개념 (두 캔버스를
+쓰기 전에)</h2>
+<h3 id="11-두-캔버스의-차이">1.1 두 캔버스의 차이</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구분</th>
+<th>DataStage Flow 캔버스</th>
+<th>Pipeline 캔버스 (Orchestration Pipelines)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>노드</td>
+<td><strong>Stage</strong> (Connector stage, Processing stage)</td>
+<td><strong>Node</strong> (Run, Control, Wait, Copy …)</td>
+</tr>
+<tr class="even">
+<td>링크가 뜻하는 것</td>
+<td><strong>데이터가 흐르는 통로</strong>. 링크에 컬럼 정의(스키마)가
+붙음</td>
+<td><strong>실행 순서와 조건</strong>. 데이터는 흐르지 않고
+<strong>값(파라미터, 출력 변수)</strong> 만 참조</td>
+</tr>
+<tr class="odd">
+<td>실행 단위</td>
+<td>컴파일 → Job → PX 엔진에서 병렬 실행</td>
+<td>Pipeline Job → Pipeline runtime(Tekton 또는 embedded)에서 노드
+순차·병렬 실행</td>
+</tr>
+<tr class="even">
+<td>사이클(루프)</td>
+<td><strong>불가</strong> (방향성 비순환 그래프)</td>
+<td>루프는 <strong>Loop 노드 안의 하위 파이프라인</strong>으로 표현.
+링크로 되돌아가는 사이클은 불가 [추론]</td>
+</tr>
+<tr class="odd">
+<td>식 언어</td>
+<td>DataStage 식 (Transformer 함수, BASIC 계열)</td>
+<td><strong>CEL</strong> (Common Expression Language) [문서]</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-flow-링크의-종류와-속성">1.2 Flow 링크의 종류와 속성</h3>
+<ul>
+<li><strong>Stream / Reference / Reject</strong> 3종 (0.3 참고).</li>
+<li>링크마다 지정하는 것 [5.4문서: Partitioning, 스테이지 문서]
+<ul>
+<li><strong>Columns:</strong> 컬럼명, SQL 타입, 길이, Nullable, Key
+여부. RCP를 켜면 정의하지 않은 컬럼도 통과.</li>
+<li><strong>Partitioning:</strong> 받는 쪽 입력 링크의 Partitioning
+섹션에서 지정. (Auto) / Hash / Modulus / Range / Round Robin / Random /
+Entire / Same / <strong>DB2 connector</strong>(Db2 for DataStage 전용).
+Execution mode가 parallel일 때만 선택 가능</li>
+<li><strong>Collecting:</strong> 병렬 → 순차 스테이지로 들어갈 때.
+(Auto) / Ordered / Round Robin / Sort Merge</li>
+<li><strong>Sort:</strong> 입력 링크에서 Perform sort로 파티션 내 정렬
+(Stable 기본, <strong>Unique</strong>로 키당 1행). Auto 파티셔닝일 때는
+사용 불가</li>
+<li><strong>Link ordering:</strong> 입력·출력이 여러 개일 때 순서.
+Join의 Left/Right, Merge의 Master/Update, Transformer 출력 평가 순서가
+여기서 결정.</li>
+</ul></li>
+<li><strong>파티셔닝 원칙:</strong> 키를 쓰는 스테이지(Join, Merge,
+Aggregator, Remove Duplicates, Change Capture/Apply, Difference,
+Compare, Sort 기반 처리, Transformer의 Stage variable 비교)는
+<strong>같은 키로 Hash 파티셔닝 + 정렬</strong>이 필요합니다. Auto면
+엔진이 자동으로 해 주고, 앞에서 이미 했으면 다시 하지 않습니다(Same 지정
+가능). 앞뒤 키가 다르면 직접 지정하세요. [5.4문서: Join·Merge·Change
+Capture·Difference 페이지]</li>
+</ul>
+<h3 id="13-rcp-runtime-column-propagation">1.3 RCP (Runtime Column
+Propagation)</h3>
+<ul>
+<li>링크에 정의하지 않은 컬럼을 런타임에 그대로 통과시킵니다. RAW 범용
+Flow의 핵심.</li>
+<li>켜는 곳: 프로젝트 설정에서 허용 → 스테이지 <strong>Output →
+Columns</strong> 탭에서 링크별로 켬.</li>
+<li><strong>RCP를 켠 Flow는 ELT 모드 불가</strong> [문서, 학습가이드
+4.5].</li>
+<li>RCP와 궁합이 나쁜 스테이지: <strong>Transformer</strong>(정의 안 된
+컬럼은 파생식으로 못 다룸, 통과는 됨), <strong>Modify</strong>(명시
+컬럼만), 키 지정이 필요한 스테이지(키 컬럼은 반드시 정의).
+[Classic]</li>
+</ul>
+<h3 id="14-etl과-elt-실행-모드">1.4 ETL과 ELT (실행 모드)</h3>
+<h4 id="141-한-줄-정의">1.4.1 한 줄 정의</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><strong>ETL</strong> (Extract → Transform → Load)</th>
+<th><strong>ELT</strong> (Extract → Load → Transform)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>변환이 일어나는 곳</td>
+<td><strong>DataStage PX 엔진</strong> (메모리)</td>
+<td><strong>타깃 DB 안</strong> (SQL)</td>
+</tr>
+<tr class="even">
+<td>데이터 경로</td>
+<td>소스 → PX Pod → 타깃. 모든 행이 DataStage를 거침</td>
+<td>Flow가 <strong>SQL로 컴파일</strong>되어 DB에서 실행. 행이
+DataStage를 거치지 않음</td>
+</tr>
+<tr class="odd">
+<td>DataStage 기본값</td>
+<td><strong>모든 Job은 기본 ETL</strong></td>
+<td>Flow 설정에서 켜야 함</td>
+</tr>
+<tr class="even">
+<td>근거</td>
+<td>[5.4문서: ELT run mode]</td>
+<td>같음</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>비유: ETL은 재료를 <strong>우리 주방(PX)</strong> 으로 가져와
+요리해서 손님 식탁(타깃)에 올리는 방식, ELT는 <strong>손님
+주방(DB)</strong> 에 레시피(SQL)를 보내 거기서 요리하게 하는
+방식입니다.</p>
+</blockquote>
+<h4 id="142-datastage가-elt를-실행하는-방식">1.4.2 DataStage가 ELT를
+실행하는 방식</h4>
+<ul>
+<li><p>ELT 모드를 켜면 DataStage가 Flow의 스테이지·커넥터를 분석해서
+아래 셋 중 하나로 컴파일합니다 [5.4문서]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>분석 결과</th>
+<th>동작</th>
+<th>컴파일 로그 표현</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>No ELT mode</strong></td>
+<td>SQL로 바꿀 수 없음 → <strong>PX 엔진으로 ETL 컴파일</strong></td>
+<td>No pushdown</td>
+</tr>
+<tr class="even">
+<td><strong>ELT mode</strong></td>
+<td>전체를 SQL로 컴파일</td>
+<td><strong>full pushdown</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Mixed ETL and ELT</strong></td>
+<td>일부만 SQL, 나머지는 PX</td>
+<td>Partial (source / target) pushdown</td>
+</tr>
+</tbody>
+</table></li>
+<li><p>⚠ <strong>조용한 폴백:</strong> ELT로 설정해도 지원 안 되는
+스테이지·속성이 있으면 경고 없이 그 부분(또는 전체)이 ETL로 돌아갑니다.
+<strong>컴파일 후 캔버스 콘솔 로그에서 "full pushdown" 여부를 반드시
+확인</strong>하세요 [5.4문서]</p></li>
+<li><p><strong>켜는 곳:</strong> Flow 툴바 <strong>Settings → Run 탭 →
+Extract, load, transform (ELT) → Save</strong> [5.4문서]</p></li>
+<li><p><strong>CLI:</strong>
+<code>cpdctl dsjob compile --project &lt;프로젝트&gt; --enable-elt-mode</code>
+(대량 Flow 일괄 컴파일) [5.4문서]</p></li>
+<li><p><strong>라이선스:</strong> DataStage <strong>Enterprise와
+Enterprise Plus 모두</strong> 사용 가능 [5.4문서]</p></li>
+</ul>
+<h4 id="143-elt가-되는-커넥터-소스타깃-모두-54문서">1.4.3 ELT가 되는
+커넥터 (소스·타깃 모두) [5.4문서]</h4>
+<p>Amazon RDS for PostgreSQL, Amazon Redshift, Google BigQuery, IBM
+Cloud Databases for PostgreSQL, IBM Db2, <strong>IBM Db2 for
+DataStage</strong>, Db2 on Cloud, Db2 Warehouse,
+<strong>Oracle</strong>, <strong>PostgreSQL</strong>, Snowflake,
+Teradata, Teradata for DataStage, <strong>watsonx.data</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>커넥터</th>
+<th>모드</th>
+<th>제약</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IBM Db2</td>
+<td>ELT</td>
+<td>대용량이면 <code>SQL0964C</code> 트랜잭션 로그 가득 참 → DBA가 로그
+크기 증설. 잘못된 날짜를 변환 함수에 넣으면 예외. 일부 Transformer 함수
+미지원</td>
+</tr>
+<tr class="even">
+<td>IBM Db2 for DataStage</td>
+<td>ELT</td>
+<td>기본 스키마 미지원 → 테이블명은 반드시
+<code>스키마.테이블</code></td>
+</tr>
+<tr class="odd">
+<td>Oracle</td>
+<td>ELT</td>
+<td>일부 Transformer 함수 미지원</td>
+</tr>
+<tr class="even">
+<td>Amazon Redshift</td>
+<td>Mixed</td>
+<td>샘플링, 노드별 Before/After SQL, Load·Update statement 쓰기, Select
+statement 읽기 미지원</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>SQL Server, Generic JDBC, ODBC, 파일·S3 커넥터는 목록에
+없음</strong> → 이들이 들어간 Flow는 ELT 불가</li>
+</ul>
+<h4 id="144-elt가-되는-스테이지와-제약-54문서">1.4.4 ELT가 되는
+스테이지와 제약 [5.4문서]</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>스테이지</th>
+<th>모드</th>
+<th>ELT에서 안 되는 것 (쓰면 ETL 폴백)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Copy</strong></td>
+<td>ELT</td>
+<td>– (NLS·고급 속성 무시)</td>
+</tr>
+<tr class="even">
+<td><strong>Funnel</strong></td>
+<td>ELT</td>
+<td>–</td>
+</tr>
+<tr class="odd">
+<td><strong>Join</strong></td>
+<td>ELT</td>
+<td>–</td>
+</tr>
+<tr class="even">
+<td><strong>Aggregator</strong></td>
+<td>Mixed</td>
+<td>Recalculation, Summary 계산 타입. ETL과 Decimal 소수부 반올림 차이
+가능</td>
+</tr>
+<tr class="odd">
+<td><strong>Filter</strong></td>
+<td>Mixed</td>
+<td>Where 절의 일부 술어·Job 파라미터 사용 제한, Output rows only once =
+False·Output rejects = True 조건 (문서 표 표현이 모호 [현장확인])</td>
+</tr>
+<tr class="even">
+<td><strong>Lookup</strong></td>
+<td>Mixed</td>
+<td>Lookup failure와 Condition not met을 <strong>같은 값</strong>으로,
+<strong>Fail 미지원</strong>, Range lookup은 한쪽 링크만. 조건식 함수
+제한(PostgreSQL·Snowflake는 기본 수학·문자열 함수만)</td>
+</tr>
+<tr class="odd">
+<td><strong>Remove Duplicates</strong></td>
+<td>Mixed</td>
+<td>항상 대소문자 구분, <strong>First/Last 선택 미지원</strong></td>
+</tr>
+<tr class="even">
+<td><strong>Sort</strong></td>
+<td>Mixed</td>
+<td>대소문자 무시 정렬, Key change column, Stable sort, Don't sort 등
+무시·미지원 (DB 정렬로 처리)</td>
+</tr>
+<tr class="odd">
+<td><strong>Transformer</strong></td>
+<td>Mixed</td>
+<td><strong>Loop variable, Surrogate key, Trigger 미지원</strong>,
+Legacy null processing·Abort on unhandled null 미지원. 미지원 함수:
+NextSurrogateKey, SaveInputRecord/GetSavedInputRecord, GetEnvironment,
+GetPartitionNum, SetUserStatus, PrintMessage 등</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>목록 밖 스테이지</strong>(Change Capture/Apply, Modify,
+Switch, SCD, Surrogate Key, Pivot, Column Generator, Checksum, Stored
+Procedure 등)가 있으면 그 구간은 ETL입니다 [5.4문서 목록 기반 추론]</li>
+</ul>
+<h4 id="145-elt-전체-제약-54문서">1.4.5 ELT 전체 제약 [5.4문서]</h4>
+<ul>
+<li><strong>RCP를 켠 Flow는 지원 안 함</strong> → RAW 범용 Flow(RCP)는
+ELT 불가</li>
+<li>테이블 액션이 CREATE·REPLACE일 때 <strong>암묵적 길이 잘림을 하지
+않음</strong></li>
+<li><strong>Source pushdown과 Full target pushdown은
+cross-database·cross-schema 작업 미지원</strong> → 소스와 타깃이 다른
+DB·스키마면 Full pushdown이 안 됨 (watsonx.data에서 카탈로그가
+"database"에 해당하는지는 [현장확인])</li>
+<li><strong>DB 권한 필요</strong> (DBA가 부여): 뷰 생성(SELECT
+기반)·삭제, 테이블 생성(SELECT 기반)·삭제, NOT NULL·PK 추가용 ALTER.
+사용자 SQL이 있으면 그 SQL 권한도</li>
+</ul>
+<h4
+id="146-materialization-policy-중간-결과를-db에-어떻게-만들까-54문서">1.4.6
+Materialization policy (중간 결과를 DB에 어떻게 만들까) [5.4문서]</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>정책</th>
+<th>동작</th>
+<th>언제</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Generate nested SQL</strong></td>
+<td>타깃 테이블만 만들고, 입력→출력 전체를 <strong>쿼리
+하나</strong>로</td>
+<td>단순한 Flow</td>
+</tr>
+<tr class="even">
+<td><strong>Link as table</strong></td>
+<td>모든 링크를 <strong>임시 테이블</strong>로 만들고 끝나면 삭제</td>
+<td>중간 결과 재사용, 디버깅</td>
+</tr>
+<tr class="odd">
+<td><strong>Link as view</strong></td>
+<td>모든 링크를 <strong>임시 뷰</strong>로</td>
+<td>저장 공간 절약 (BigQuery는 중첩 뷰 한도 주의)</td>
+</tr>
+<tr class="even">
+<td><strong>Advanced</strong></td>
+<td>Lookup·Join·Aggregator 같은 <strong>행 수가 바뀌는 구간만
+테이블</strong>로</td>
+<td>복잡한 Flow에서 중복 계산 방지</td>
+</tr>
+</tbody>
+</table>
+<h4 id="147-비교-요약">1.4.7 비교 요약</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>관점</th>
+<th>ETL (PX)</th>
+<th>ELT (pushdown)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>처리 자원</td>
+<td>DataStage PX Pod CPU·메모리·스크래치</td>
+<td>타깃 DB(Presto 등) 자원</td>
+</tr>
+<tr class="even">
+<td>네트워크</td>
+<td>전체 데이터가 DataStage로 왕복</td>
+<td>데이터 이동 최소</td>
+</tr>
+<tr class="odd">
+<td>소스·타깃이 다른 시스템</td>
+<td><strong>가능</strong> (Oracle → Iceberg 등)</td>
+<td>불가 (같은 DB·스키마 안에서만 Full)</td>
+</tr>
+<tr class="even">
+<td>표현력</td>
+<td>모든 스테이지·함수, RCP, Reject, Loop</td>
+<td>지원 스테이지·함수만, RCP 불가</td>
+</tr>
+<tr class="odd">
+<td>Reject·행 단위 오류 처리</td>
+<td>가능</td>
+<td>사실상 불가 (SQL 전체 성공·실패) [추론]</td>
+</tr>
+<tr class="even">
+<td>디버깅</td>
+<td>Peek, 링크 행 수 모니터링</td>
+<td>생성 SQL·DB 로그 확인</td>
+</tr>
+<tr class="odd">
+<td>성능이 좋은 경우</td>
+<td>이기종 이동, 복잡한 행 단위 로직</td>
+<td>같은 DB 안 대용량 Join·집계</td>
+</tr>
+<tr class="even">
+<td>주의</td>
+<td>PX 리소스 사이징</td>
+<td>조용한 폴백, DB 권한, 트랜잭션 로그, 함수 미지원</td>
+</tr>
+</tbody>
+</table>
+<h4 id="148-세-번째-방법-sql-직접-실행">1.4.8 세 번째 방법: SQL 직접
+실행</h4>
+<p>DataStage Flow를 ELT로 컴파일하는 대신 <strong>직접 작성한 Presto
+SQL</strong>(<code>INSERT … SELECT</code>, <code>MERGE</code>)을
+실행하는 방법도 있습니다. 실행 수단은 watsonx.data Presto 커넥터의
+<strong>Update statement / Static statement</strong> 모드나 Before/After
+SQL입니다(7.14). 생성 SQL을 직접 통제할 수 있고 cross-catalog SQL도
+Presto가 처리하므로 위 1.4.5의 cross-database 제약을 받지 않습니다
+[추론, 학습가이드 7.3].</p>
+<h4 id="149-이-사이트-존별-선택-학습가이드-기준-정리">1.4.9 이 사이트
+존별 선택 (학습가이드 기준 정리)</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구간</th>
+<th>권장</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Legacy → <strong>RAW</strong></td>
+<td><strong>ETL</strong></td>
+<td>소스(Oracle·Db2 등)와 타깃(watsonx.data)이 달라 ELT 불가. RCP 범용
+Flow도 ELT 불가</td>
+</tr>
+<tr class="even">
+<td>RAW → <strong>BRONZE</strong></td>
+<td><strong>SQL 직접 실행</strong> (7장 결정)</td>
+<td>매핑 메타로 생성한 SQL. cross-catalog 제약 회피</td>
+</tr>
+<tr class="odd">
+<td>BRONZE → <strong>SILVER</strong></td>
+<td><strong>ELT</strong> 우선 검토</td>
+<td>Join·집계 위주라 Presto 처리 유리. 카탈로그가 다르면 Full pushdown
+여부 PoC</td>
+</tr>
+<tr class="even">
+<td>SILVER → <strong>GOLD 정형</strong></td>
+<td>ELT 또는 ETL</td>
+<td>피처 로직이 Transformer Loop·Surrogate key 등을 쓰면 ETL</td>
+</tr>
+</tbody>
+</table>
+<h4 id="1410-elt-flow-체크리스트">1.4.10 ELT Flow 체크리스트</h4>
+<ol type="1">
+<li>모든 커넥터가 1.4.3 목록에 있고 <strong>같은
+DB·스키마</strong>인가</li>
+<li>RCP가 꺼져 있는가</li>
+<li>스테이지가 1.4.4 목록 안이고, 미지원 속성(Lookup Fail, Remove
+Duplicates First/Last, Transformer Loop 등)을 안 썼는가</li>
+<li>DB 계정에 뷰·테이블 생성·삭제, ALTER 권한이 있는가</li>
+<li>Materialization policy를 정했는가</li>
+<li>컴파일 로그에 <strong>"full pushdown"</strong> 이 찍혔는가</li>
+<li>ETL로 돌렸을 때와 결과(특히 Decimal 소수부, 대소문자, NULL)가
+같은가</li>
+</ol>
+<p>아래 스테이지 카드에서는 <strong>ELT ✅(ELT) / Mixed / ❌</strong> 로
+표시합니다.</p>
+<hr />
+<h2 id="2-datastage-flow-팔레트-빠른-색인">2. DataStage Flow 팔레트 빠른
+색인</h2>
+<blockquote>
+<p>링크 수는 v0.2에서 5.4 문서로 대조했습니다. 팔레트 분류명은 Next Gen
+문서의 "DataStage stages" 목록 기준이며 버전에 따라 묶음이 다를 수
+있습니다 [현장확인].</p>
+</blockquote>
+<h3 id="21-connector-소스타깃">2.1 Connector (소스·타깃)</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>소스</th>
+<th>타깃</th>
+<th>Lookup 참조 (Normal / <strong>Sparse</strong>)</th>
+<th>Reject</th>
+<th>여러 입력 링크</th>
+<th>이 사이트 용도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IBM Db2 for DataStage</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>RAW 소스</td>
+</tr>
+<tr class="even">
+<td>Oracle Database for DataStage</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>RAW 소스</td>
+</tr>
+<tr class="odd">
+<td>Microsoft SQL Server</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ❌</td>
+<td>❌ (목록에 없음)</td>
+<td>❌</td>
+<td>RAW 소스 (Reject 필요하면 ODBC 경유 검토)</td>
+</tr>
+<tr class="even">
+<td>PostgreSQL</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ❌</td>
+<td>❌ (목록에 없음)</td>
+<td>❌</td>
+<td>RAW 소스, 메타 DB 후보</td>
+</tr>
+<tr class="odd">
+<td>Generic JDBC</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>전용 커넥터 없는 DB</td>
+</tr>
+<tr class="even">
+<td>ODBC (DataStage 전용)</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>여러 DB 공용</td>
+</tr>
+<tr class="odd">
+<td>SAP Bulk Extract</td>
+<td>✅</td>
+<td>❌</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>SAP 테이블 대량 추출</td>
+</tr>
+<tr class="even">
+<td>SAP Delta Extract</td>
+<td>✅</td>
+<td>❌</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>SAP 추출기(ODP) 증분</td>
+</tr>
+<tr class="odd">
+<td>SAP IDoc / SAP BAPI</td>
+<td>✅</td>
+<td>✅</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>IDoc 송수신 / BAPI 호출</td>
+</tr>
+<tr class="even">
+<td>SAP OData / SAP HANA</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅(HANA Normal) / ❌</td>
+<td>–</td>
+<td>–</td>
+<td>OData 서비스 / HANA DB</td>
+</tr>
+<tr class="odd">
+<td>Amazon S3 / Generic S3 / IBM COS / <strong>MinIO</strong></td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>–</td>
+<td>파일, <strong>Iceberg·Delta 쓰기</strong></td>
+</tr>
+<tr class="even">
+<td>Apache HDFS</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>–</td>
+<td>Iceberg·Delta 쓰기</td>
+</tr>
+<tr class="odd">
+<td>Sequential file / Complex Flat File</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>✅</td>
+<td>–</td>
+<td>로컬·스토리지 볼륨 파일 (CFF는 읽기·쓰기 중 하나만)</td>
+</tr>
+<tr class="even">
+<td>Data Set / File Set / Lookup File Set</td>
+<td>✅</td>
+<td>✅</td>
+<td>Lookup File Set만 ✅</td>
+<td>❌</td>
+<td>–</td>
+<td>PX 내부 형식 중간 파일</td>
+</tr>
+<tr class="odd">
+<td><strong>IBM watsonx.data Presto</strong></td>
+<td>✅</td>
+<td>✅</td>
+<td>✅ / ❌</td>
+<td>❌ (목록에 없음)</td>
+<td>❌</td>
+<td><strong>RAW 이후 전 구간 타깃</strong></td>
+</tr>
+<tr class="even">
+<td>Presto (generic)</td>
+<td>✅</td>
+<td>✅ (Iceberg만)</td>
+<td>✅ / ❌</td>
+<td>–</td>
+<td>–</td>
+<td>대체 수단</td>
+</tr>
+<tr class="odd">
+<td>Apache Kafka / IBM MQ</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>MQ ✅</td>
+<td>MQ ✅</td>
+<td>참고</td>
+</tr>
+</tbody>
+</table>
+<p>근거: 커넥터 목록·방향 [5.4문서: Supported data sources in
+DataStage], Sparse 목록 [5.4문서: Sparse and normal Lookup], Reject·여러
+입력 링크 목록 [5.4문서: Using multiple links in DataStage connectors],
+파일 커넥터 [문서: File connectors in DataStage], watsonx.data 쓰기 모드
+[5.4문서: IBM watsonx.data Presto connection]. "목록에 없음"은 문서의
+지원 목록에 이름이 없다는 뜻이며, 화면에서 Reject 링크를 끌어 보면 바로
+확인됩니다 [현장확인].</p>
+<h3 id="22-processing--restructure--debug-스테이지">2.2 Processing /
+Restructure / Debug 스테이지</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>분류</th>
+<th>노드</th>
+<th>입력</th>
+<th>출력</th>
+<th>Reject</th>
+<th>ELT</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>행 변환</td>
+<td><strong>Transformer</strong></td>
+<td>1</td>
+<td>1+</td>
+<td>0~1</td>
+<td>Mixed</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Modify</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Copy</td>
+<td>1</td>
+<td>1+</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr class="even">
+<td>결합</td>
+<td><strong>Join</strong></td>
+<td>2+</td>
+<td>1</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Lookup</strong></td>
+<td>1 + Ref 1+</td>
+<td>1</td>
+<td>0~1</td>
+<td>Mixed</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Merge</td>
+<td>1 Master + 1+ Update</td>
+<td>1</td>
+<td>Update 수와 같음</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Funnel</td>
+<td>1+</td>
+<td>1</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr class="even">
+<td>집계·정렬</td>
+<td><strong>Aggregator</strong></td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>Mixed</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Sort</strong></td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>Mixed</td>
+</tr>
+<tr class="even">
+<td></td>
+<td><strong>Remove Duplicates</strong></td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>Mixed</td>
+</tr>
+<tr class="odd">
+<td>분기</td>
+<td><strong>Filter</strong></td>
+<td>1</td>
+<td>1+</td>
+<td>0~1</td>
+<td>Mixed</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Switch</td>
+<td>1</td>
+<td>1~128</td>
+<td>0~1</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td>변경 감지</td>
+<td><strong>Change Capture</strong></td>
+<td>2 (Before, After)</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Change Apply</td>
+<td>2 (Before, Change)</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Difference</td>
+<td>2</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Compare</td>
+<td>2</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Checksum</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>차원</td>
+<td>Slowly Changing Dimension</td>
+<td>1 + Ref 1</td>
+<td>1 + 차원 갱신 1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Surrogate Key Generator</td>
+<td>0~1</td>
+<td>0~1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>DB 실행</td>
+<td><strong>Stored Procedure</strong></td>
+<td>0~1</td>
+<td>0~1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Distributed Transaction</td>
+<td>1+ (커넥터)</td>
+<td>–</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>구조</td>
+<td>Pivot Enterprise</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Column Import / Column Export</td>
+<td>1</td>
+<td>1</td>
+<td>0~1</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Combine Records</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Make/Split/Promote Subrecord, Make/Split Vector</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Hierarchical (XML/JSON)</td>
+<td>0+</td>
+<td>0+</td>
+<td>선택</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td>외부 연동</td>
+<td>External Source</td>
+<td>0</td>
+<td>1</td>
+<td>0~1</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>External Target</td>
+<td>1</td>
+<td>0</td>
+<td>0~1</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>External Filter / Generic / Java Integration / ODM / Web
+Service</td>
+<td>정의에 따름</td>
+<td></td>
+<td></td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Excel</td>
+<td>0</td>
+<td>1+</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Compress / Expand / Encode / Decode</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Wave Generator</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Bloom Filter</td>
+<td>1</td>
+<td>1+ (모드에 따라)</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>디버그</td>
+<td>Peek</td>
+<td>1</td>
+<td>0+</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Head / Tail</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Sample</td>
+<td>1</td>
+<td>Percent 모드 1+, Period 모드 1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Row Generator</td>
+<td>0</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Column Generator</td>
+<td>1</td>
+<td>1</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Write Range Map</td>
+<td>1</td>
+<td>0</td>
+<td>–</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>품질</td>
+<td>Investigate / Standardize / Match / Survive / Address
+Verification</td>
+<td>스테이지별</td>
+<td></td>
+<td></td>
+<td>❌</td>
+</tr>
+<tr class="odd">
+<td>구성</td>
+<td>Local subflow / Subflow</td>
+<td>정의에 따름</td>
+<td></td>
+<td></td>
+<td>내부 스테이지 기준</td>
+</tr>
+</tbody>
+</table>
+<p>목록은 [5.4문서: DataStage stages], 링크 수는 각 스테이지 문서
+[5.4문서 / 문서] 기준입니다. Excel, Distributed Transaction, Bloom
+Filter의 링크 수는 개요 문장 기준이라 [현장확인]. SaaS 문서에만 있는
+REST, MoveFile, XML Input/Output은 표에서 뺐습니다(0.4).</p>
+<hr />
+<h2 id="3-커넥터-상세">3. 커넥터 상세</h2>
+<h3 id="31-커넥터-공통-구조">3.1 커넥터 공통 구조</h3>
+<p>커넥터는 <strong>Connection(자산) + Connector stage(캔버스
+노드)</strong> 입니다. 같은 Connection을 여러 스테이지가 공유하고,
+읽기·쓰기 방식은 스테이지마다 정합니다. 단, <strong>파일
+커넥터(Sequential file, Data Set, File Set, Lookup File Set, Complex
+Flat File)는 Connection 자산이 필요 없습니다</strong> [문서: File
+connectors].</p>
+<p><strong>캔버스에서 놓이는 위치에 따른 역할</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>역할</th>
+<th>링크</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>소스</td>
+<td>입력 0 · 출력 1</td>
+<td>테이블/SQL/파일을 읽어 Stream으로 내보냄</td>
+</tr>
+<tr class="even">
+<td>타깃</td>
+<td>입력 1 (일부 커넥터는 여러 개) · 출력 0 · Reject 0~n</td>
+<td>Stream을 받아 씀</td>
+</tr>
+<tr class="odd">
+<td>Lookup 참조</td>
+<td>출력 1 (Reference 링크로 Lookup에 연결)</td>
+<td><strong>Normal</strong>: 참조 데이터를 메모리에 적재 /
+<strong>Sparse</strong>: 입력 행마다 DB에 SQL 실행. Sparse는 2.1 표의
+커넥터만 가능 [5.4문서]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>여러 입력 링크</strong>(예: 삭제 → 삽입 순서로 한 테이블에
+쓰기)와 <strong>여러 Reject 링크</strong>(입력 링크별로 Reject 분리)는
+지원 커넥터가 정해져 있습니다(2.1 표) [5.4문서: Using multiple
+links].</li>
+<li><strong>"for DataStage" 연결</strong>(Db2 for DataStage, Oracle
+Database for DataStage 등)은 Before/After SQL, Reject 링크 같은 추가
+기능을 주지만 DataStage 밖에서는 쓸 수 없습니다 [5.4문서].</li>
+<li>Db2 for DataStage 또는 Oracle 테이블을 <strong>직접 조회(sparse)할
+때 Lookup의 참조 링크는 1개만</strong> 가능합니다 [문서: Lookup
+stage].</li>
+</ul>
+<p><strong>공통 속성</strong> [문서: Common properties for DataStage
+connectors]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>속성</th>
+<th>의미</th>
+<th>기본값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>read_mode</td>
+<td>general / select</td>
+<td>general</td>
+</tr>
+<tr class="even">
+<td>table_name, schema_name, select_statement</td>
+<td>읽을 대상</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>call_statement</td>
+<td>저장 프로시저 호출 SQL</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>create_statement, update_statement</td>
+<td>타깃 테이블 생성·갱신 SQL</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>query_timeout</td>
+<td>문장 타임아웃(초)</td>
+<td>300</td>
+</tr>
+<tr class="even">
+<td>retry_limit</td>
+<td>연결 재시도 횟수(간격 증가)</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>byte_limit</td>
+<td>반환 최대 바이트 (0 = 전체)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><strong>decimal_rounding_mode</strong></td>
+<td>ceiling / down / floor / halfdown / halfeven / halfup / up</td>
+<td><strong>floor</strong> ⚠ 금액 컬럼은 기본값이 내림이므로 확인</td>
+</tr>
+<tr class="odd">
+<td>sampling_type / percentage / seed</td>
+<td>읽을 때 샘플링</td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td>ssl, ssl_certificate, ssl_certificate_validation</td>
+<td>SSL 설정</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Before/After SQL:</strong> 데이터 처리 전·후에 1회, 또는
+<strong>노드마다 1회</strong> 실행 [문서: Oracle connector]</li>
+<li><strong>저장 프로시저 호출:</strong> Read method / Write method에서
+<strong>Call procedure</strong>(기존 프로시저) 또는 <strong>Call
+procedure statement</strong>(직접 작성) [문서: DataStage connectors].
+별도 Stored Procedure 스테이지도 있음(4.27).</li>
+<li><strong>파티셔닝 타입 "DB2 connector":</strong> Db2 for DataStage
+커넥터 전용 파티션 방식. 테이블의 DPF 파티션 수(z/OS는 테이블 파티션
+수)에 맞춰 노드 수를 동적으로 정하고, 노드마다 한 파티션을 읽음
+[5.4문서: Partitioning]</li>
+</ul>
+<p><strong>병렬 읽기(Enable partitioned reads)</strong> - 하나의
+SELECT를 노드 수만큼 나눠 동시에 읽습니다. - <strong>Db2 for
+DataStage:</strong> Db2 connector / <strong>Minimum and maximum
+range</strong> / <strong>Modulus</strong> [문서] - <strong>Oracle
+Database for DataStage:</strong> <strong>Rowid range(기본값)</strong> /
+Minimum and maximum range / Modulus 등. Modulus·Min-max는
+<strong>NUMBER(p), scale 0</strong> 컬럼이어야 함. 특정 파티션만
+읽기(Table scope = Single partition / Single subpartition) 가능 [문서] -
+SQL 안에 노드 번호 플레이스홀더를 넣어 직접 분할하는 방식 [Classic,
+현장확인] - 주의: 소스 DB 세션이 노드 수만큼 늘어납니다. 운영계 소스는
+DBA와 동시 세션 수를 합의하세요.</p>
+<p><strong>증분 추출 패턴:</strong>
+<code>WHERE UPD_DT &gt;= TO_DATE('#pBASE_DT#','YYYYMMDD')</code> 처럼
+Job 파라미터를 SQL에 넣습니다. Parameter set이면
+<code>#PS명.파라미터명#</code> [Classic, 현장확인].</p>
+<h3 id="32-rdbms-커넥터별-메모">3.2 RDBMS 커넥터별 메모</h3>
+<h4 id="ibm-db2-for-datastage-권장--ibm-db2">IBM Db2 for DataStage
+(권장) / IBM Db2</h4>
+<ul>
+<li><strong>유형:</strong> DB 커넥터 · 소스/타깃/Lookup(Normal·Sparse) ·
+Reject ✅ · 여러 입력 링크 ✅ [5.4문서]</li>
+<li><strong>읽기:</strong> Generate SQL(테이블명) 또는 Select SQL
+statement. <strong>Enable quoted identifiers</strong>로 객체명 대소문자
+유지 [문서]</li>
+<li><strong>쓰기:</strong> Write mode 지정, Before/After SQL, Isolation
+level [문서]</li>
+<li><strong>Bulk load:</strong> Load mode = Insert / Replace / Restart /
+Terminate, Load method = Named pipe / Sequential file, 파티션 DB 설정
+지원. LOB·UDT 포함 대부분 타입 가능 [문서]</li>
+<li><strong>전제:</strong> Db2 for DataStage 연결을 만들려면 관리자가
+<strong>라이선스 인증서 파일</strong>을 설정해야 함 [문서] → 현장 관리자
+확인</li>
+<li><strong>ELT 지원 커넥터</strong> [문서]</li>
+</ul>
+<h4 id="oracle-database-for-datastage-권장--oracle">Oracle Database for
+DataStage (권장) / Oracle</h4>
+<ul>
+<li><strong>유형:</strong> DB 커넥터 · 소스/타깃/Lookup(Normal·Sparse) ·
+Reject ✅ · 여러 입력 링크 ✅ [5.4문서]</li>
+<li><strong>읽기:</strong> Read mode = <strong>Select</strong> 또는
+<strong>PL/SQL</strong>(DECLARE/BEGIN … END; 블록). SQL을 파일에서 읽을
+수도 있음. Prefetch row count/buffer size, Isolation level, Record
+count(트랜잭션당 건수, 0 = 전체) [문서]</li>
+<li><strong>쓰기 Write mode:</strong> Insert / <strong>Insert new rows
+only</strong> / Update / Delete / <strong>Insert then update</strong> /
+<strong>Update then insert</strong> / Delete then insert / PL/SQL /
+<strong>Bulk load</strong> [문서]</li>
+<li><strong>Bulk load 옵션:</strong> 제약조건·트리거 비활성화 후
+재활성화, Exceptions table, 인덱스 재빌드, Date cache, Array size(기본
+2,000), 동시 로드 세션, Buffer size(기본 1,024KB), Manual mode(제어 파일
+생성) [문서]</li>
+<li><strong>ELT 지원 커넥터</strong> [문서]</li>
+<li><strong>Airgap:</strong> "for DataStage" 버전이 Oracle 클라이언트를
+요구하는지는 문서에서 확인하지 못함 [현장확인]</li>
+</ul>
+<h4 id="microsoft-sql-server">Microsoft SQL Server</h4>
+<ul>
+<li><strong>유형:</strong> DB 커넥터 · 소스/타깃 · Lookup은 Normal만
+(Sparse 목록에 없음) · Reject 목록에 없음 [5.4문서]</li>
+<li>Reject나 Sparse lookup이 필요하면 <strong>ODBC 경유
+연결</strong>(Microsoft SQL Server data source in ODBC)을 검토 [5.4문서:
+ODBC는 Reject·Sparse 지원, 적용은 추론]</li>
+</ul>
+<h4 id="postgresql">PostgreSQL</h4>
+<ul>
+<li><strong>유형:</strong> DB 커넥터 · 소스/타깃 · Lookup은 Normal만 ·
+Reject 목록에 없음 [5.4문서] · <strong>ELT 지원 커넥터</strong>
+[문서]</li>
+<li>Query timeout을 연결과 스테이지 둘 다 넣으면 <strong>스테이지 값이
+우선</strong> [문서]</li>
+<li>용도: 소스뿐 아니라 메타·제어 테이블(ETL_TBL_META 등) 저장소 후보.
+5.4에 AlloyDB for PostgreSQL 추가</li>
+</ul>
+<h4 id="generic-jdbc">Generic JDBC</h4>
+<ul>
+<li><strong>유형:</strong> 범용 DB 커넥터 · 소스/타깃 ·
+Lookup(Normal·<strong>Sparse</strong>) · <strong>Reject ✅</strong>
+[5.4문서]</li>
+<li><strong>"Use DataStage properties"</strong> 를 켜면 optimized
+커넥터와 비슷한 세부 제어가 생기고, Batch size / Fetch size / Row limit
+같은 일반 속성은 적용되지 않음 [문서]</li>
+<li><strong>필수 준비:</strong> JDBC 드라이버 반입·등록 (Airgap)
+[현장확인]. SSL은 URL에 <code>${truststore_file}</code>,
+<code>${truststore_password}</code> 변수로 지정 [문서]</li>
+<li>MySQL 대상이면 URL에 <code>rewriteBatchedStatements=true</code> 권장
+[문서]</li>
+</ul>
+<h4 id="odbc-datastage-전용">ODBC (DataStage 전용)</h4>
+<ul>
+<li>하나의 연결로 Db2, Oracle, SQL Server, PostgreSQL, Hive 등 여러 DB
+접속 [5.4문서]</li>
+<li>Reject ✅, 여러 입력 링크 ✅, Sparse ✅ [5.4문서]</li>
+</ul>
+<h3 id="33-sap-커넥터-계열">3.3 SAP 커넥터 계열</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>방향</th>
+<th>무엇을 읽나</th>
+<th>메모</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>SAP Bulk Extract</strong></td>
+<td>소스 전용 [문서]</td>
+<td>ABAP 테이블·뷰 대량 추출 (RFC 기반, ABAP 프로그램 생성·실행)</td>
+<td>SAP 쪽에 RFC 사용자·권한, 생성 ABAP 프로그램 배포 허용 필요 [Classic
+SAP Pack]</td>
+</tr>
+<tr class="even">
+<td><strong>SAP Delta Extract</strong></td>
+<td>소스 전용 [문서]</td>
+<td>SAP 추출기(ODP/DataSource)의 <strong>증분(Delta)</strong></td>
+<td>SAP 쪽 ODP 구독 설정. 증분 큐를 소비하므로 재실행 시 주의</td>
+</tr>
+<tr class="odd">
+<td><strong>SAP IDoc</strong></td>
+<td>소스·타깃</td>
+<td>IDoc 수신(Extract) / 송신(Load)</td>
+<td>상시 리스너 성격. 배치 파이프라인과 스케줄 구조가 다름 [추론]</td>
+</tr>
+<tr class="even">
+<td><strong>SAP OData</strong></td>
+<td>소스·타깃</td>
+<td>SAP Gateway OData 서비스</td>
+<td>소량·API형. 대량 추출에는 부적합 [추론]</td>
+</tr>
+<tr class="odd">
+<td><strong>SAP HANA</strong></td>
+<td>소스·타깃·Lookup</td>
+<td>HANA DB를 SQL로 직접</td>
+<td>ERP가 HANA 위에 있어도 <strong>ERP 테이블을 DB로 직접 읽는 것은 SAP
+라이선스 이슈</strong> 가능 (학습가이드 4.6)</td>
+</tr>
+<tr class="even">
+<td>SAP BAPI</td>
+<td>5.4 목록에 있음 (DataStage 전용) [5.4문서]</td>
+<td>BAPI 호출</td>
+<td>Classic SAP Pack의 BAPI stage와 차이는 IBM Support 문서 참고
+[현장확인]</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-파일오브젝트-스토리지-커넥터">3.4 파일·오브젝트 스토리지
+커넥터</h3>
+<h4 id="amazon-s3--generic-s3--ibm-cloud-object-storage">Amazon S3 /
+Generic S3 / IBM Cloud Object Storage</h4>
+<ul>
+<li><strong>유형:</strong> 파일 커넥터 · 소스/타깃 · Lookup ❌ · Reject
+❌</li>
+<li><strong>읽기 모드</strong> [문서]: 단일 파일 / prefix로 여러 파일 /
+List buckets / List files / 바이너리(파일 1개 = 행 1개) /
+와일드카드(<code>*</code>, <code>?</code>) / Java 정규식</li>
+<li><strong>파일 형식:</strong> Delimited(CSV), Parquet, Avro, ORC, JSON
+등 [Classic·추론, 현장확인]</li>
+<li><strong>Iceberg·Delta Lake 쓰기:</strong> S3·HDFS 커넥터로
+Iceberg/Delta 테이블 형식 쓰기 지원 [문서: IBM 블로그 2024-04].
+카탈로그(watsonx.data의 Hive Metastore) 등록 방식은 문서에서 확인하지
+못함 [현장확인, PoC].</li>
+<li><strong>"Use DataStage properties"</strong> 체크 여부에 따라 속성
+화면과 CSV 처리가 달라짐(체크 시 CSV 값이 큰따옴표로 감싸져야 함)
+[문서].</li>
+<li><strong>Airgap:</strong> Generic S3로 사내 MinIO·Ceph 접속. 자체
+서명 인증서면 PEM 등록 필요 [추론].</li>
+</ul>
+<h4 id="apache-hdfs">Apache HDFS</h4>
+<ul>
+<li>소스/타깃, Iceberg·Delta 쓰기 지원 [문서: 블로그]. 이 사이트에서는
+HDFS가 없으면 사용하지 않음.</li>
+</ul>
+<h4 id="sequential-file">Sequential file</h4>
+<ul>
+<li>하나 이상의 플랫 파일 읽기·쓰기 [문서]. Next Gen에서는 파일 위치가
+PX 런타임의 <strong>스토리지 볼륨</strong>(또는 클라우드 스토리지)이어야
+합니다 [문서·추론].</li>
+<li>링크: 소스 <code>출력 1 + Reject 0~1</code>(형식 오류 행), 타깃
+<code>입력 1 + Reject 0~1</code> [Classic]</li>
+<li>속성: 파일 경로(여러 개·패턴), 형식(구분자, 인용부호, 헤더 행, Null
+표현), Reject mode(Continue/Fail/Output) [Classic]</li>
+</ul>
+<h4 id="data-set--file-set">Data Set / File Set</h4>
+<ul>
+<li>PX 내부 형식(파티션별 파일)으로 중간 결과를 저장. 다음 Flow가
+<strong>재파티셔닝 없이</strong> 바로 읽음 [Classic].</li>
+<li>용도: 큰 Flow를 나눌 때 중간 저장. Iceberg에 쓰기 전 임시 단계.</li>
+<li>제약: DataStage 밖에서 읽을 수 없고, 수명 관리(삭제)를 직접 해야
+함.</li>
+</ul>
+<h3 id="35-watsonxdata-커넥터-이-사이트의-핵심-타깃">3.5 watsonx.data
+커넥터 (이 사이트의 핵심 타깃)</h3>
+<h4 id="ibm-watsonxdata-presto-연결-유형">IBM watsonx.data Presto (연결
+유형)</h4>
+<ul>
+<li>5.4 DataStage 지원 커넥터 목록에 <strong>IBM watsonx.data
+Presto</strong> 커넥터가 있습니다 [5.4문서]. IBM은 generic Presto 대신
+이 연결을 권장합니다 [문서].</li>
+<li>Presto 엔진은 <strong>Update·Merge 모드에서만</strong> 사용하고,
+Ingest는 스토리지에 직접 씁니다 [5.4문서]. 연결의 "Engine connection
+details"는 deprecated [5.4문서].</li>
+<li>2.1 표대로 Sparse lookup·Reject 링크 지원 목록에는 없습니다
+[5.4문서].</li>
+<li><strong>연결 속성:</strong> 호스트, 포트(443), Instance ID, Prepare
+statement 옵션, 엔진 호스트·엔진 ID·엔진 포트(8443), 사용자/비밀번호
+또는 API key, SSL(PEM) [문서]</li>
+<li><strong>엔진:</strong> Presto(Java) 전체 지원. Presto(C++)는 5.0.3+
+[문서]</li>
+<li><strong>읽기:</strong> Presto SQL 엔진으로 읽음 [문서]</li>
+<li><strong>쓰기 대상:</strong> Iceberg·Delta Lake 테이블 (S3, Ceph,
+MinIO, Storage Scale, Custom S3 등) [문서]</li>
+</ul>
+<p><strong>쓰기 모드</strong> [문서]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Write mode</th>
+<th>동작</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Ingest</strong></td>
+<td><strong>Presto를 거치지 않고</strong> 스토리지에 직접 쓰고
+메타스토어에 테이블 등록</td>
+<td>대량 적재용. RAW 적재 1순위 후보</td>
+</tr>
+<tr class="even">
+<td>Update</td>
+<td><code>key_column_names</code> 기준으로 일치 행 수정</td>
+<td>Iceberg만</td>
+</tr>
+<tr class="odd">
+<td><strong>Merge</strong></td>
+<td>키 일치 시 수정, 없으면 삽입</td>
+<td>Iceberg만, Presto C++ 불가</td>
+</tr>
+<tr class="even">
+<td>Update statement</td>
+<td>사용자 SQL(INSERT/UPDATE/MERGE/DELETE) 실행</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Update statement with table action</td>
+<td>테이블 액션 후 사용자 SQL</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Static statement</td>
+<td>아무 SQL이나 1회 실행</td>
+<td><strong>INSERT … SELECT 같은 ELT SQL 실행 수단</strong> [추론]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>필수 속성:</strong> <code>catalog_name</code>,
+<code>schema_name</code>, <code>table_name</code>
+(<code>catalog.schema.table</code> 전체 이름 가능) [문서]</li>
+<li><strong>테이블 액션:</strong> Append / Create / Replace / Truncate
+[문서]</li>
+<li><strong>제약</strong> [문서]
+<ul>
+<li>Update·Merge는 <strong>Iceberg 테이블만</strong>, <strong>Presto C++
+엔진은 Update·Merge 불가</strong></li>
+<li>Iceberg는 <strong>동시 쓰기 미지원</strong>: 충돌 시 커넥터가 3회
+재시도, 계속 충돌하면 Job을 <strong>순차 실행</strong>해야 함 → 같은
+테이블에 여러 Flow가 동시에 쓰지 않도록 Loop in parallel 설계 주의</li>
+<li>Presto C++ 엔진에서 TIME·TIMESTAMP 미지원</li>
+<li>Prepare statement를 켜면 긴 쿼리가 "Network closed for unknown
+reason"으로 실패할 수 있음</li>
+<li>watsonx.data intelligence(마스킹·규칙 보호) 연동은 이 연결 +
+<strong>Ingest 모드</strong>에서만</li>
+</ul></li>
+<li><strong>DataStage 스테이지로서의 세부(Reject, Lookup, 병렬
+쓰기)</strong> 는 연결 문서에 없음 [현장확인].</li>
+</ul>
+<h4 id="presto-generic">Presto (generic)</h4>
+<ul>
+<li>4.7 문서에서는 <strong>소스 전용</strong>이었지만, 5.4 목록에는 소스
+전용 표시가 없고 연결 문서는 Iceberg 테이블에 한해 insert/update/merge
+가능하다고 설명 [5.4문서]. <strong>버전차.</strong></li>
+</ul>
+<h3 id="36-기타-참고-커넥터">3.6 기타 참고 커넥터</h3>
+<ul>
+<li><strong>Apache Kafka:</strong> 소스/타깃. 배치가 아닌 스트림 성격.
+이 사이트는 CDC를 Data Replication으로 할지 미정이므로 참고만.</li>
+<li><strong>5.3 추가:</strong> Microsoft Fabric Warehouse. <strong>5.4
+추가:</strong> AlloyDB for PostgreSQL, AWS Databricks, Microsoft
+SharePoint Files, Microsoft Dynamics 365 [문서: What's new].</li>
+<li>5.4: 지원 커넥터는 <strong>연결 속성에서 바로 Parameter set
+생성</strong> 가능 [문서].</li>
+</ul>
+<hr />
+<h2 id="4-processing-스테이지-상세">4. Processing 스테이지 상세</h2>
+<p>각 카드: <strong>분류 · 링크 · 하는 일 · 핵심 속성 · 앞뒤 연결 · 제약
+· ELT</strong>. 문단 끝 표기로 근거를 구분합니다. 링크 수는 모두
+[5.4문서] 또는 [문서]로 확인했습니다.</p>
+<h3 id="41-transformer">4.1 Transformer</h3>
+<ul>
+<li><strong>분류:</strong> 행 변환 (가장 많이 씀)</li>
+<li><strong>링크:</strong> 입력 Stream <strong>1</strong> · 출력 Stream
+<strong>1+</strong> · Reject <strong>0~1</strong>. Reject는 <strong>쓰기
+실패 또는 식 평가 실패</strong>로 어느 출력에도 못 나간 행을 받음
+[5.4문서]</li>
+<li><strong>하는 일:</strong> 컬럼 파생식(Derivation), 출력별
+조건(Constraint)으로 분기, 타입 변환, <strong>Looping</strong>으로 한 행
+→ 여러 행, <strong>Key break</strong>로 그룹 감지 [5.4문서]</li>
+<li><strong>Looping 활용 예</strong> [5.4문서]: 반복 컬럼(Name1~3)을
+행으로 펼치기 / 구분자 문자열(<code>A/B/C</code>)을 행으로 나누기 / 숫자
+컬럼 값만큼 행 생성 / 그룹 행을 캐시에 모아 그룹 합계 대비 비율
+계산</li>
+<li><strong>핵심 속성</strong> [Classic, 현장확인]
+<ul>
+<li><strong>Constraint:</strong> 출력 링크마다 조건. 거짓인 행은 그
+링크로 안 나감</li>
+<li><strong>Otherwise:</strong> 다른 Constraint에 안 걸린 행을 받는 출력
+(링크 순서상 마지막)</li>
+<li><strong>Stage variable:</strong> 행 사이에 값 유지. 위에서 아래로
+평가되므로 "이전 값 비교" 변수를 "현재 값 저장" 변수보다 위에 둠 (Next
+Gen 문서에 "Stage variables" 페이지 존재 [문서])</li>
+<li><strong>Key break 함수:</strong> <code>LastRowInGroup(키)</code>
+등으로 정렬된 입력의 그룹 끝 감지</li>
+<li><strong>Surrogate key 함수:</strong>
+<code>NextSurrogateKey()</code></li>
+</ul></li>
+<li><strong>함수:</strong> Expression editor의 Functions 메뉴. 사용자
+함수 라이브러리(Function libraries)도 등록 가능 [5.4문서]</li>
+<li><strong>열 매핑 패널:</strong> Settings &gt; Design &gt; Column
+mapping panel을 켜면 캔버스 하단에서 매핑을 바로 편집 [문서]</li>
+<li><strong>앞뒤 연결:</strong> 아무 스테이지와 연결 가능. Reference
+링크는 못 받음 → 조회는 앞에 Lookup. Stage variable·Key break를 쓰면
+입력 링크에 <strong>Hash + Sort</strong></li>
+<li><strong>제약:</strong> Nullable 컬럼을 Null 처리 없이 쓰면 식 평가
+실패 → Reject 또는 행 손실 [Classic]</li>
+<li><strong>ELT Mixed</strong> — Loop variable, Surrogate key, Trigger,
+일부 함수 미지원 (1.4.4)</li>
+</ul>
+<h3 id="42-modify">4.2 Modify</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> 레코드 스키마 변경. 컬럼
+삭제(DROP)·유지(KEEP), 타입 변경 [5.4문서], 이름 변경·Null 처리
+[Classic]</li>
+<li><strong>핵심 속성:</strong> Specification 문장. 예)
+<code>TGT_COL:string[20] = SRC_COL</code>, <code>DROP COL_A</code>,
+<code>CUST_NO = handle_null(CUST_NO, 0)</code> [Classic]</li>
+<li><strong>제약:</strong> 식·조건 불가. Reject 없음 → 변환 실패 시 Job
+실패 [Classic]</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="43-copy">4.3 Copy</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 <strong>여러 개</strong>
+[5.4문서]</li>
+<li><strong>하는 일:</strong> 모든 입력 행을 <strong>모든 출력에
+복제</strong>. 출력별로 <strong>컬럼 삭제·순서 변경</strong>만 가능.
+타입 변경은 Modify 사용 [5.4문서]</li>
+<li><strong>핵심 속성:</strong> <strong>Force</strong> — 입력 1·출력 1일
+때 True로 해야 엔진이 불필요한 단계로 보고 제거하지 않음 [5.4문서]</li>
+<li><strong>용도:</strong> 한 소스를 Iceberg 적재 + 건수 집계로 동시에
+보낼 때</li>
+<li><strong>ELT ✅</strong></li>
+</ul>
+<h3 id="44-column-generator">4.4 Column Generator</h3>
+<ul>
+<li><strong>분류:</strong> <strong>개발·디버그</strong> 스테이지
+[5.4문서]</li>
+<li><strong>링크:</strong> 입력 1 · 출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> 컬럼을 추가하고 <strong>모의(mock)
+데이터</strong>를 생성 [5.4문서]</li>
+<li><strong>주의:</strong> 감사 컬럼(<code>_LOAD_DT</code>,
+<code>_BATCH_ID</code>)처럼 파라미터·실값이 필요한 컬럼은
+<strong>Transformer</strong>로 추가하는 것이 맞음 [추론]</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="45-join">4.5 Join</h3>
+<ul>
+<li><strong>링크:</strong> 입력 <strong>2+</strong> (Left, Right,
+Intermediate, 어느 것이 무엇인지 지정) · 출력 <strong>1</strong> ·
+Reject <strong>없음</strong> [5.4문서]</li>
+<li><strong>하는 일:</strong> 키 기준 결합. <strong>Inner / Left outer /
+Right outer / Full outer</strong> [5.4문서]</li>
+<li><strong>입력 조건:</strong> 모든 입력이 <strong>키로 파티셔닝 +
+오름차순 정렬</strong>. Auto 파티셔닝이면 자동으로 해 주고, 앞에서 이미
+했으면 재파티셔닝하지 않음(Same 지정도 가능) [5.4문서]</li>
+<li><strong>제약</strong> [5.4문서]
+<ul>
+<li><strong>Inner join에서 서로 다른 입력의 같은 이름 컬럼(키 제외)을
+전달하면 컴파일 실패</strong> → 앞에 Modify/Transformer로 이름 변경</li>
+<li>Left/Right outer는 반대쪽 키 컬럼을 버림</li>
+<li><strong>Full outer는 입력 2개까지만</strong></li>
+<li>매칭 실패 행을 Reject로 받을 수 없음 → Lookup 사용 또는 Left outer
+후 Filter</li>
+</ul></li>
+<li><strong>ELT ✅</strong></li>
+</ul>
+<h3 id="46-lookup">4.6 Lookup</h3>
+<ul>
+<li><p><strong>링크:</strong> 입력 Stream <strong>1</strong> (Primary) +
+Reference <strong>1+</strong> · 출력 <strong>1</strong> · Reject
+<strong>0~1</strong> [5.4문서]</p></li>
+<li><p><strong>하는 일:</strong> 메모리에 올린 참조 데이터(또는 DB 직접
+조회, Lookup File Set)로 키를 찾아 값을 붙임. 행 유효성 검증에도 사용
+[5.4문서]</p></li>
+<li><p><strong>핵심 속성</strong> [5.4문서]</p>
+<ul>
+<li>키 컬럼 이름이 Primary와 Reference에서 <strong>달라도
+됨</strong></li>
+<li>참조 링크별 <strong>Condition</strong>(조건이 참일 때만 조회),
+<strong>Condition not met</strong> 시 동작, <strong>Lookup
+failure</strong> 시 동작</li>
+<li><strong>Range lookup:</strong> 소스 값이 참조의 두 컬럼 범위
+안인지(또는 반대로) 비교. <strong>상수가 아닌 컬럼 값 기준</strong>,
+여러 범위 가능</li>
+<li><strong>Multiple rows returned:</strong> <strong>참조 링크
+1개만</strong>, <strong>In-memory(Normal) 조회에서만</strong></li>
+<li>Link ordering으로 Primary와 참조 처리 순서 지정</li>
+</ul></li>
+<li><p><strong>실패 시 동작 값:</strong> Continue / Drop / Fail / Reject
+[Classic, 현장확인]</p></li>
+<li><p><strong>Normal vs Sparse</strong> [5.4문서]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Normal</th>
+<th>Sparse</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>방식</td>
+<td>참조 전체를 메모리에 적재 후 조회</td>
+<td><strong>입력 행마다 SQL</strong> 실행</td>
+</tr>
+<tr class="even">
+<td>적합</td>
+<td>작은 코드·마스터</td>
+<td>참조가 메모리에 안 들어갈 만큼 큼, 자주 바뀜</td>
+</tr>
+<tr class="odd">
+<td>성능</td>
+<td>빠름</td>
+<td>DB 응답·인덱스에 좌우</td>
+</tr>
+<tr class="even">
+<td>지원 커넥터</td>
+<td>모든 소스</td>
+<td>Db2 for DataStage, Oracle, Netezza, Teradata, Generic JDBC, ODBC,
+Cassandra, BigQuery, Hive, Salesforce, Snowflake</td>
+</tr>
+</tbody>
+</table></li>
+<li><p><strong>입력 조건:</strong> 입력·참조 모두 <strong>정렬
+불필요</strong>. 참조 데이터가 입력과 같은 파티션에 있어야 하므로 참조를
+<strong>Entire</strong>로 하거나 입력과 같은 방식으로 파티셔닝
+[5.4문서]</p></li>
+<li><p><strong>제약:</strong> 큰 In-memory 참조는 페이징으로 성능 저하
+[5.4문서]. Db2/Oracle 직접 조회 시 참조 링크 1개만 [문서]</p></li>
+<li><p><strong>ELT Mixed</strong> — Fail 미지원, 실패·조건 동작 같은 값,
+Range는 한쪽 링크만 (1.4.4)</p></li>
+</ul>
+<h3 id="47-merge">4.7 Merge</h3>
+<ul>
+<li><strong>링크:</strong> 입력 Master <strong>1</strong> + Update
+<strong>1+</strong> · 출력 <strong>1</strong> · Reject <strong>Update
+링크와 같은 수</strong> [5.4문서]</li>
+<li><strong>하는 일:</strong> Master에 Update들의 추가 컬럼을 키로 붙임.
+매칭 안 된 Update 행은 그 Update 전용 Reject로 [5.4문서]</li>
+<li><strong>핵심 속성:</strong> Merge key, 매칭 안 된 Master 행을 버릴지
+출력할지, Link Ordering(어느 Update가 어느 Reject로) [5.4문서]</li>
+<li><strong>입력 조건:</strong> 키로 파티셔닝·정렬. <strong>Master와
+Update 모두 중복 제거</strong> 필요 [5.4문서]</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="48-funnel">4.8 Funnel</h3>
+<ul>
+<li><strong>링크:</strong> 입력 <strong>여러 개</strong> · 출력
+<strong>1</strong> [5.4문서]</li>
+<li><strong>모드</strong> [5.4문서]: <strong>Continuous</strong>(순서
+보장 없음, 링크를 돌며 기다리지 않음) / <strong>Sort funnel</strong>(키
+순서로 병합, 기본키 + 보조키) / <strong>Sequence</strong>(첫 입력 전부 →
+둘째 입력 전부)</li>
+<li><strong>제약:</strong> <strong>모든 입력의 메타데이터가
+동일</strong>해야 함. Sort funnel은 입력이 같은 키로 정렬돼 있어야 하고
+보통 Hash 파티셔닝 후 정렬 [5.4문서]</li>
+<li><strong>ELT ✅</strong></li>
+</ul>
+<h3 id="49-aggregator">4.9 Aggregator</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> 그룹별 합계 등 집계. 입력 데이터를 그대로
+넘기지 않고 <strong>새 컬럼을 생성</strong> [5.4문서]</li>
+<li><strong>핵심 속성</strong> [5.4문서]
+<ul>
+<li>Aggregation type: <strong>Calculation</strong>(기본) /
+<strong>Recalculation</strong> / <strong>Count rows</strong></li>
+<li><strong>Default To Decimal Output</strong> 옵션 (금액 집계는 켜는
+것을 권장 [추론])</li>
+<li><strong>Method:</strong> <strong>Hash</strong>는 그룹 수가 적을
+때(대략 <strong>메모리 1MB당 그룹 1,000개 미만</strong>), 그룹 키로 Hash
+파티셔닝 필요 / <strong>Sort</strong>는 그룹이 많을 때</li>
+</ul></li>
+<li><strong>제약:</strong> <strong>출력 컬럼이 Nullable이어야
+함</strong> (Aggregator 출력은 nullable 필드) [5.4문서]</li>
+<li><strong>ELT Mixed</strong> — Recalculation 미지원 (1.4.4)</li>
+</ul>
+<h3 id="410-sort">4.10 Sort</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> 키 정렬. <strong>병렬 모드는 파티션 안
+정렬</strong>, 순차 모드는 전체 정렬 [5.4문서]</li>
+<li><strong>핵심 속성</strong> [5.4문서]
+<ul>
+<li>Sort key(기본키 + 보조키), 오름/내림차순, Nulls position</li>
+<li><strong>Sort key mode:</strong> Sort / <strong>Don't Sort
+(Previously Sorted)</strong> / <strong>Don't Sort (Previously
+Grouped)</strong> → 중복 정렬 방지</li>
+<li>Sort utility: <strong>DataStage</strong> / UNIX</li>
+<li>Stable sort (DataStage 유틸리티 기본 True), Allow duplicates(False면
+키당 1행), <strong>Create key change column</strong>, Create cluster key
+change column</li>
+<li><strong>Restrict memory usage: 기본 20MB</strong></li>
+</ul></li>
+<li><strong>주의:</strong> 재파티셔닝이나 순차 스테이지를 거치면 정렬
+순서가 깨질 수 있음 → 뒤에서는 <strong>Same</strong> 파티셔닝
+[5.4문서]</li>
+<li><strong>간단한 정렬은 스테이지 없이</strong> 입력 링크의
+Partitioning 섹션에서 Perform sort(Stable, <strong>Unique</strong> 옵션
+포함) [5.4문서: Partitioning]</li>
+<li><strong>ELT Mixed</strong> — Key change column·Stable sort 등은 DB
+정렬로 대체·무시 (1.4.4)</li>
+</ul>
+<h3 id="411-remove-duplicates">4.11 Remove Duplicates</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> <strong>인접한</strong> 행 중 키 값이 같은
+행을 중복으로 보고 하나만 남김. <strong>Duplicate to retain = First /
+Last</strong>, 키별 Case sensitive 옵션 [5.4문서]</li>
+<li><strong>입력 조건:</strong> 같은 키 행이 인접하도록
+<strong>정렬</strong> 필요 (입력 링크 정렬 또는 Sort 스테이지)
+[5.4문서]</li>
+<li><strong>제약:</strong> 버려진 중복 행을 받을 Reject 없음 → 필요하면
+Sort(Key change column) + Filter/Transformer</li>
+<li><strong>ELT Mixed</strong> — First/Last 선택 미지원, 항상 대소문자
+구분 (1.4.4)</li>
+</ul>
+<h3 id="412-filter">4.12 Filter</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 <strong>여러 개</strong> ·
+Reject <strong>0~1</strong> (걸러진 행) [5.4문서]</li>
+<li><strong>하는 일:</strong> Where 속성의 조건마다 출력 링크로 행을
+보냄. 행은 <strong>변경 없이</strong> 전달 [5.4문서]</li>
+<li><strong>핵심 속성:</strong> Where clause ↔︎ 출력 링크 매핑 [5.4문서],
+Output rows only once [Classic]</li>
+<li><strong>ELT Mixed</strong> (1.4.4)</li>
+</ul>
+<h3 id="413-switch">4.13 Switch</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 <strong>최대 128</strong> ·
+Reject <strong>0~1</strong> [5.4문서]</li>
+<li><strong>하는 일:</strong> Selector 컬럼 값에 따라 출력 선택 (C의
+switch문). <strong>어느 case에도 안 맞는 행은 Reject로</strong>
+[5.4문서]</li>
+<li><strong>ELT ❌</strong> (같은 일을 Filter로 하면 ELT 가능)</li>
+</ul>
+<h3 id="414-change-capture">4.14 Change Capture</h3>
+<ul>
+<li><strong>링크:</strong> 입력 <strong>2</strong> (Before, After) ·
+출력 <strong>1</strong> [5.4문서]</li>
+<li><strong>하는 일:</strong> 두 데이터셋을 키로 비교해 변경 데이터셋
+생성. 출력 컬럼 정의는 <strong>After의 정의 + change code 컬럼
+1개</strong>. 코드는 <strong>insert / delete / copy / edit</strong>
+4가지 [5.4문서]. 숫자값 1 insert, 2 delete, 0 copy, 3 edit
+[Classic]</li>
+<li><strong>핵심 속성:</strong> Key 컬럼, 선택적 Change values(키가 같을
+때 값 컬럼 비교로 edit 판별) [5.4문서], 출력 생략(Drop output for …)
+[Classic]</li>
+<li><strong>입력 조건:</strong> 두 입력 모두 <strong>키로 파티셔닝 +
+오름차순 정렬</strong> (Sort 스테이지 또는 내장 정렬·파티셔닝)
+[5.4문서]</li>
+<li><strong>출력 특성:</strong> preserve-partitioning 플래그가 설정됨
+[5.4문서]</li>
+<li><strong>용도:</strong> 소스에 변경일시가 없을 때 스냅샷 비교로 증분
+판별. 대용량이면 Checksum으로 비교 컬럼 축소</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="415-change-apply">4.15 Change Apply</h3>
+<ul>
+<li><strong>링크:</strong> 입력 <strong>2</strong> (Before, Change) ·
+출력 1 [5.4문서]</li>
+<li><strong>하는 일:</strong> Change Capture의 변경 데이터셋을 Before에
+적용해 After 재구성 [5.4문서]</li>
+<li><strong>제약</strong> [5.4문서]
+<ul>
+<li>Change 입력은 Change Capture 출력을 <strong>수정 없이</strong>
+그대로 받아야 함</li>
+<li>Before 입력은 Change Capture에 넣은 Before와 <strong>값·파티션 내
+순서까지 같아야</strong> 결과 보장, 키는 유일해야 함</li>
+<li>두 입력 모두 <strong>Same 파티셔닝</strong>. Change Capture와 파티션
+수가 다르면 경고</li>
+</ul></li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="416-difference--compare">4.16 Difference / Compare</h3>
+<ul>
+<li><strong>Difference</strong> [5.4문서]: 입력 2(Before, After) · 출력
+1. 키로 레코드 단위 비교, Before·After 행과 차이 코드를 출력.
+<strong>컬럼 이름이 같으면 한쪽이 덮어씀</strong>(Link Order로 어느
+쪽인지 지정). 키 파티셔닝 + 오름차순 정렬 필요</li>
+<li><strong>Compare</strong> [5.4문서]: 입력 2 · 출력 1. 정렬된 두
+데이터셋을 <strong>컬럼 단위</strong>로 비교. 출력은
+<code>result</code>(비교 결과 코드), <code>first</code>,
+<code>second</code>(각 입력 컬럼을 담은 서브레코드) 3개 컬럼. RCP 사용
+가능</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="417-checksum">4.17 Checksum</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1</li>
+<li><strong>하는 일:</strong> 지정 컬럼으로 체크섬 컬럼 추가. 한 Job에서
+추가하고 다른 Job에서 다시 계산해 <strong>데이터 손상 검증</strong>
+[5.4문서]</li>
+<li><strong>용도:</strong> 변경 비교 키 축소, 행 해시 감사 컬럼.
+알고리즘(MD5 등)은 속성 화면에서 확인 [현장확인]</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="418-slowly-changing-dimension-scd">4.18 Slowly Changing
+Dimension (SCD)</h3>
+<ul>
+<li><strong>링크:</strong> 입력 <strong>1</strong> · 출력
+<strong>1</strong> · <strong>차원 참조 링크 1</strong> · <strong>차원
+갱신 링크 1</strong> (별도 출력) [5.4문서]</li>
+<li><strong>하는 일:</strong> 차원 테이블을 메모리에 읽어 등가 조회 →
+일치하면 차원 행 갱신, 없으면 새 행 생성. <strong>SCD Type 1(덮어쓰기),
+Type 2(행 추가)</strong>. 출력 링크는 다음 SCD, 다른 스테이지, 팩트
+테이블로 연결 가능 [5.4문서]</li>
+<li><strong>핵심 속성:</strong> 컬럼별 Purpose code(Surrogate key,
+Business key, Type 1, Type 2, Current indicator, Effective/Expiration
+date), Surrogate key source, Dimension update action [문서]</li>
+<li><strong>입력 조건</strong> [5.4문서]: 입력이 <strong>발생 순서대로
+정렬</strong>(시퀀스·일자). 병렬 실행이면 <strong>키로 Hash
+파티셔닝</strong>. 새 차원 행에 필요한 컬럼이 모두 소스에 있어야 함.
+스테이지 1개가 차원 1개 담당</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="419-surrogate-key-generator">4.19 Surrogate Key Generator</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1만 / 출력 1만 / 입력·출력 둘 다 /
+<strong>링크 없음</strong> — 용도에 따라 [5.4문서]</li>
+<li><strong>하는 일</strong> [5.4문서]: 링크 없이 키 소스
+<strong>생성·삭제</strong> / 상태 파일(state file) 키 범위 갱신 / 대리키
+컬럼 생성 후 다음 스테이지로 전달 / 상태 파일 내용 보기</li>
+<li><strong>키:</strong> <strong>부호 없는 64비트 정수</strong>. 키
+소스는 상태 파일 [5.4문서], DB 시퀀스 지원 여부 [현장확인]</li>
+<li><strong>제약:</strong> 병렬 실행 시 키가 연속이 아닐 수 있음
+[Classic]</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="420-pivot-enterprise">4.20 Pivot Enterprise</h3>
+<ul>
+<li><strong>링크:</strong> 입력 1 · 출력 1</li>
+<li><strong>하는 일</strong> [5.4문서]: <strong>Horizontal</strong>(입력
+행의 컬럼 묶음 → 여러 출력 행의 한 컬럼, 행이 늘어남) /
+<strong>Vertical</strong>(입력 여러 행 → 출력 컬럼들, Array size가 출력
+행 수 결정, 행이 줄어듦)</li>
+<li><strong>용도:</strong> GOLD 피처 테이블(월별 컬럼 ↔︎ 행)</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="421-restructure-계열">4.21 Restructure 계열</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>링크</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Column Import</td>
+<td>1 → 1, Reject 0~1</td>
+<td>문자열·바이너리 한 컬럼을 여러 컬럼으로 분해 (고정길이·구분자). 출력
+타입 자유 [5.4문서]</td>
+</tr>
+<tr class="even">
+<td>Column Export</td>
+<td>1 → 1, Reject 0~1</td>
+<td>여러 컬럼을 ustring/string/binary 한 컬럼으로. 키 컬럼 등은 그대로
+통과 가능 [5.4문서]</td>
+</tr>
+<tr class="odd">
+<td>Combine Records</td>
+<td>1 → 1</td>
+<td>키가 같은 <strong>인접 행들을 서브레코드 벡터로</strong> 묶음. 키
+파티셔닝·정렬 필요 [5.4문서]</td>
+</tr>
+<tr class="even">
+<td>Make Subrecord / Split Subrecord</td>
+<td>1 → 1</td>
+<td>벡터들 ↔︎ 서브레코드 벡터 [5.4문서]</td>
+</tr>
+<tr class="odd">
+<td>Promote Subrecord</td>
+<td>1 → 1</td>
+<td>서브레코드 컬럼을 최상위 컬럼으로 [5.4문서]</td>
+</tr>
+<tr class="even">
+<td>Make Vector / Split Vector</td>
+<td>1 → 1</td>
+<td>같은 타입 컬럼 여러 개 ↔︎ 고정길이 벡터 [5.4문서]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>용도: 메인프레임 고정길이 파일, 중첩 구조. 이 사이트에서는 드묾
+[추론]</li>
+</ul>
+<h3 id="422-hierarchical-xml--json">4.22 Hierarchical (XML / JSON)</h3>
+<ul>
+<li><strong>하는 일:</strong> JSON·XML
+<strong>구성(compose)·파싱·변환</strong> [5.4문서]. 내부에
+Assembly(Parser, Composer, Regroup, HJoin 등 step)를 구성 [Classic]</li>
+<li><strong>링크:</strong> 입력 0+ · 출력 0+ (조립 내용에 따라)
+[Classic]</li>
+<li><strong>용도:</strong> JSON 문서 컬럼 평탄화</li>
+<li>SaaS에 있는 XML Input / XML Output / REST 스테이지는 5.4 온프레미스
+목록에 없음 (0.4)</li>
+<li><strong>ELT ❌</strong></li>
+</ul>
+<h3 id="423-실행-확장외부-연동-스테이지">4.23 실행 확장·외부 연동
+스테이지</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>링크</th>
+<th>하는 일</th>
+<th>주의</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>External Source</td>
+<td>출력 1 · Reject 0~1</td>
+<td>외부 프로그램의 출력을 읽음 [5.4문서]</td>
+<td>프로그램이 런타임 컨테이너에 있어야 함 [추론]</td>
+</tr>
+<tr class="even">
+<td>External Target</td>
+<td>입력 1 · Reject 0~1</td>
+<td>외부 프로그램으로 데이터를 씀 [5.4문서]</td>
+<td>같음</td>
+</tr>
+<tr class="odd">
+<td>External Filter</td>
+<td>1 → 1</td>
+<td>UNIX 명령을 필터로 사용 [5.4문서]</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Generic</td>
+<td>정의에 따름</td>
+<td>Orchestrate operator를 직접 포함 [5.4문서]</td>
+<td>고급</td>
+</tr>
+<tr class="odd">
+<td>Java Integration</td>
+<td>정의에 따름</td>
+<td>Java 클래스 호출 [5.4문서]</td>
+<td>JAR 반입 (Airgap)</td>
+</tr>
+<tr class="even">
+<td>Operational Decision Manager (ODM)</td>
+<td>정의에 따름</td>
+<td>ODM 비즈니스 규칙 호출 [5.4문서]</td>
+<td>ODM 서버 필요</td>
+</tr>
+<tr class="odd">
+<td>Web Service</td>
+<td>정의에 따름</td>
+<td>웹 서비스 오퍼레이션 호출 [5.4문서]</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Excel</td>
+<td>출력</td>
+<td>Excel 파일에서 정보 추출 [5.4문서]</td>
+<td>링크 수 [현장확인]</td>
+</tr>
+<tr class="odd">
+<td>Compress / Expand</td>
+<td>1 → 1</td>
+<td>UNIX compress·GZIP으로 데이터셋 압축·해제 [5.4문서]</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Encode / Decode</td>
+<td>1 → 1</td>
+<td>사용자 지정 UNIX 명령으로 인코딩·디코딩 [5.4문서]</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Wave Generator</td>
+<td>1 → 1</td>
+<td>End-of-wave 마커 삽입. <strong>상시 실행 Job</strong>에서
+Sort·Aggregator가 구간 단위로 처리하게 함 [문서]</td>
+<td>배치에는 거의 불필요</td>
+</tr>
+<tr class="even">
+<td>Bloom Filter</td>
+<td>입력 1 · 출력 모드에 따라 여러 개</td>
+<td>이전에 본 키인지 빠르게 판별. <strong>거짓 양성은 있지만 거짓 음성은
+없음</strong>. Bloom filter file set 관리 [문서]</td>
+<td>소량 오탐 허용 시에만</td>
+</tr>
+<tr class="odd">
+<td>Build / Wrapped / Custom stage</td>
+<td>정의에 따름</td>
+<td>사용자 정의 스테이지 ("Specifying your own parallel stages" 문서
+존재 [문서])</td>
+<td>학습가이드 7.7</td>
+</tr>
+</tbody>
+</table>
+<h3 id="424-개발디버그-스테이지">4.24 개발·디버그 스테이지</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>링크</th>
+<th>하는 일</th>
+<th>운영 반영</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Peek</td>
+<td>입력 1 · 출력 여러 개</td>
+<td>컬럼 값을 Job 로그 또는 별도 출력 링크로 출력 [5.4문서]</td>
+<td>운영 Flow에서는 제거 권장</td>
+</tr>
+<tr class="even">
+<td>Head / Tail</td>
+<td>1 → 1</td>
+<td>파티션별 처음/마지막 N행. 행 수, 대상 파티션, 건너뛸 행 수 지정
+[5.4문서]</td>
+<td>테스트용</td>
+</tr>
+<tr class="odd">
+<td>Sample</td>
+<td>Percent 모드: 1 → 여러 개 / Period 모드: 1 → 1</td>
+<td>난수(Seed 지정 시 재현 가능) 비율 샘플 또는 주기 샘플 [5.4문서]</td>
+<td>테스트용</td>
+</tr>
+<tr class="even">
+<td>Row Generator</td>
+<td>0 → 1</td>
+<td>출력 링크 메타데이터대로 모의 데이터 생성 [5.4문서].
+<strong>Decimal은 dfloat로 생성되어 근사값</strong> [5.4문서]</td>
+<td>Flow 시작점이 필요할 때도 사용 [추론]</td>
+</tr>
+<tr class="odd">
+<td>Column Generator</td>
+<td>1 → 1</td>
+<td>4.4 참고</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Write Range Map</td>
+<td>1 → 0</td>
+<td>Range 파티셔닝용 범위 맵 작성 [5.4문서]</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="425-데이터-품질-qualitystage">4.25 데이터 품질
+(QualityStage)</h3>
+<ul>
+<li>Investigate, Standardize, Match(Frequency / One-source /
+Two-source), Survive, Address Verification [문서: Quality stages 별도
+목록]</li>
+<li><strong>라이선스·에디션에 따라 팔레트에 없을 수 있음</strong>
+[현장확인]. Address Verification은 국가별 참조 데이터가 필요하고 한국
+주소 지원 여부는 확인 필요.</li>
+</ul>
+<h3 id="426-subflow-classic의-container">4.26 Subflow (Classic의
+Container)</h3>
+<ul>
+<li><strong>Local subflow:</strong> 한 Flow 안에서만 쓰는 묶음. 복잡한
+설계를 보기 쉽게 접는 용도. 만들기: Shift로 스테이지 선택 → 캔버스
+우클릭 → <strong>Create local subflow</strong> [5.4문서]</li>
+<li><strong>Subflow:</strong> 다른 Flow와 공유하는 재사용 자산(Flow처럼
+저장). 만들기: Local subflow 우클릭 → <strong>Create subflow</strong>
+[5.4문서]</li>
+<li>Subflow 출력 컬럼은 전부 또는 일부만 다음 스테이지에서 사용 가능
+[5.4문서]</li>
+<li>표준 감사 컬럼 추가, 공통 Reject 처리 같은 반복 조각에 사용</li>
+</ul>
+<h3 id="427-stored-procedure--distributed-transaction">4.27 Stored
+Procedure / Distributed Transaction</h3>
+<p><strong>Stored Procedure</strong> [5.4문서] - DB의 저장 프로시저를
+실행하고, 입력·출력 컬럼을 프로시저 파라미터에 매핑 - <strong>프로시저
+유형과 링크</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>유형</th>
+<th>링크</th>
+<th>할 수 있는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Source procedure</td>
+<td>출력 링크만</td>
+<td>SELECT 포함 프로시저. Job당 1회 호출, 출력 파라미터 반환, 여러 행
+반환</td>
+</tr>
+<tr class="even">
+<td>Target procedure</td>
+<td>입력 링크만</td>
+<td>INSERT 포함 프로시저. Job당 1회 또는 <strong>행마다</strong> 호출,
+입력 파라미터 전달</td>
+</tr>
+<tr class="odd">
+<td>Transform procedure</td>
+<td>입력만 / 출력만 / <strong>입력+출력</strong></td>
+<td>중간 단계에서 행마다 호출, 컬럼 통과, 여러 행 반환</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Source·Target은 <strong>컬럼 메타데이터를 파라미터로</strong>
+사용(파라미터 그리드 무시). 파라미터를 직접 매핑하려면 Transform
+procedure</li>
+<li>용도: 소스 DB의 기존 추출 프로시저 재사용, 적재 후 후처리 프로시저
+호출 [추론]</li>
+</ul>
+<p><strong>Distributed Transaction</strong> [문서] - IBM MQ 또는 Apache
+Kafka로 관리되는 <strong>여러 데이터 소스에 걸친 트랜잭션</strong>(전부
+커밋 또는 전부 롤백) 실행 - 입력 커넥터: Db2 for DataStage, Oracle
+Database for DataStage, ODBC, IBM MQ, Teradata - 이 사이트 배치
+적재에서는 쓸 일이 적음 [추론]</p>
+<hr />
+<h2 id="5-flow-연결-규칙-요약">5. Flow 연결 규칙 요약</h2>
+<h3 id="51-자주-하는-실수와-연결-규칙">5.1 자주 하는 실수와 연결
+규칙</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>상황</th>
+<th>규칙</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Join / Merge / Change Capture / Remove Duplicates / Aggregator(Sort)
+앞</td>
+<td><strong>같은 키로 Hash + Sort</strong>. 키가 다른 스테이지가
+이어지면 재파티셔닝 발생</td>
+</tr>
+<tr class="even">
+<td>Lookup의 참조</td>
+<td>Reference 링크로만 연결. 참조 링크 파티셔닝은 Entire</td>
+</tr>
+<tr class="odd">
+<td>Transformer에 참조 데이터 필요</td>
+<td>Transformer는 Reference 링크를 못 받음 → <strong>Lookup을 앞에
+배치</strong></td>
+</tr>
+<tr class="even">
+<td>매칭 실패 행을 따로 받고 싶음</td>
+<td>Lookup(Reject) 또는 Merge(Reject). <strong>Join은 불가</strong></td>
+</tr>
+<tr class="odd">
+<td>여러 소스를 하나로</td>
+<td>Funnel (구조 동일 필수). 구조가 다르면 앞에서 Transformer/Modify로
+맞춤</td>
+</tr>
+<tr class="even">
+<td>한 소스를 여러 타깃으로</td>
+<td>Copy(가공 없음) / Filter·Switch(조건 분기) /
+Transformer(조건+가공)</td>
+</tr>
+<tr class="odd">
+<td>타깃 쓰기 실패 행 저장</td>
+<td>optimized DB 커넥터의 Reject 링크 → Sequential file 또는 오류 테이블
+커넥터</td>
+</tr>
+<tr class="even">
+<td>Flow 시작점</td>
+<td>입력 링크가 0개인 노드만 가능: <strong>소스 커넥터, Row Generator,
+Surrogate Key Generator(키 소스 관리)</strong></td>
+</tr>
+<tr class="odd">
+<td>Flow 끝점</td>
+<td>출력 링크가 0개인 노드: <strong>타깃 커넥터, Peek, Write Range
+Map</strong></td>
+</tr>
+<tr class="even">
+<td>사이클</td>
+<td>불가. 반복은 Pipeline의 Loop로</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-reject-링크를-받을-수-있는-노드">5.2 Reject 링크를 받을 수
+있는 노드</h3>
+<p>Transformer, Lookup, Merge(Update별), Filter, Switch, Column
+Import/Export, External Source/Target, Sequential file, 그리고 커넥터 중
+<strong>Generic JDBC, Db2 for DataStage, IBM MQ, ODBC, Oracle Database
+for DataStage, Salesforce, Teradata</strong> [5.4문서]</p>
+<hr />
+<h2 id="6-pipeline-캔버스-노드-빠른-색인">6. Pipeline 캔버스 노드 빠른
+색인</h2>
+<blockquote>
+<p>노드 목록은 [문서: Configuring pipeline nodes (5.2) / Pipeline
+components for DataStage]. 이 사이트에서 쓰지 않을 AutoAI·배포 관련
+노드는 7.9에 이름만 적었습니다.</p>
+</blockquote>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>분류</th>
+<th>노드</th>
+<th>주요 입력</th>
+<th>주요 출력</th>
+<th>이 사이트 용도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Run</td>
+<td><strong>Run DataStage job</strong> (UI에 따라 "Run DataStage
+flow")</td>
+<td>Job(또는 Flow), Job parameters, Env variables, Runtime environment,
+Error policy</td>
+<td>job, job_run, job_name, <strong>status</strong></td>
+<td>Flow 실행</td>
+</tr>
+<tr class="even">
+<td></td>
+<td><strong>Run Pipelines job</strong></td>
+<td>Pipeline job, parameters</td>
+<td>같음</td>
+<td>하위 Pipeline 호출</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Run Bash script</strong></td>
+<td>Inline script, Env variables, Runtime</td>
+<td><strong>output variables</strong>, return value, stdout, stderr,
+status</td>
+<td>메타 조회, SQL 실행 클라이언트 호출, 파일 처리</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Run multiple jobs</td>
+<td>범위 안의 여러 Job 선택</td>
+<td>(Job 노드 여러 개 생성)</td>
+<td>일괄 배치</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Run Pipelines component</td>
+<td>Custom component(Python 함수)</td>
+<td>함수 반환값</td>
+<td>재사용 로직</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Run Spark application job / Run Structured ingestion job</td>
+<td>프로젝트·스페이스의 Job</td>
+<td>상태</td>
+<td>watsonx.data Spark·Ingestion (lakehouse 권한 필요)</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Run StreamSets job</td>
+<td>StreamSets Job</td>
+<td>상태</td>
+<td><strong>5.4 신규</strong></td>
+</tr>
+<tr class="even">
+<td>Control</td>
+<td><strong>Loop in sequence</strong></td>
+<td>List / 구분자 텍스트 / 숫자 범위</td>
+<td>상태, 현재 항목</td>
+<td>순차 반복</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Loop in parallel</strong></td>
+<td>List / 구분자 텍스트, <strong>Parallelism(&gt;0)</strong></td>
+<td>control break node ID, 상태, 메시지</td>
+<td>병렬 반복</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Terminate loop</td>
+<td>종료 상태(Completed/Failed)</td>
+<td>–</td>
+<td>루프 탈출</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Set user variables</strong></td>
+<td>이름=값(식 또는 파라미터)</td>
+<td>전역 변수</td>
+<td>계산값 공유</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Terminate pipeline</td>
+<td>종료 모드 4종</td>
+<td>–</td>
+<td>강제 종료</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td><strong>Error handling</strong> (Exception handler)</td>
+<td>하위 노드</td>
+<td>–</td>
+<td>실패 공통 처리</td>
+</tr>
+<tr class="even">
+<td>Wait</td>
+<td>Wait for all results</td>
+<td>(선행 노드)</td>
+<td>–</td>
+<td>병렬 합류</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Wait for any result</td>
+<td>(선행 노드), Timeout</td>
+<td>–</td>
+<td>먼저 끝난 쪽 진행</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Wait for file</td>
+<td>경로, appear/disappear, Timeout(hh:mm:ss)</td>
+<td>return value, status, message</td>
+<td>파일 도착 트리거</td>
+</tr>
+<tr class="odd">
+<td>Send</td>
+<td>Send email</td>
+<td>수신자, 제목, 본문, 첨부</td>
+<td>status, message</td>
+<td>실패 알림</td>
+</tr>
+<tr class="even">
+<td>Copy</td>
+<td>Copy assets / Export assets / Import assets</td>
+<td>자산, 대상, 모드</td>
+<td>결과 경로</td>
+<td>배포 자동화</td>
+</tr>
+<tr class="odd">
+<td>Create</td>
+<td>Create data asset 등</td>
+<td></td>
+<td></td>
+<td>드묾</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-pipeline-노드-상세">7. Pipeline 노드 상세</h2>
+<h3 id="71-run-datastage-job">7.1 Run DataStage job</h3>
+<ul>
+<li><strong>분류:</strong> Run</li>
+<li><strong>하는 일:</strong> DataStage Job을 실행하고 끝날 때까지
+기다림. 여러 Job 사이의 의존 그래프를 만드는 기본 노드 [5.4문서]</li>
+<li><strong>입력</strong> [5.4문서]
+<ul>
+<li><strong>DataStage job:</strong> Job 경로</li>
+<li><strong>Values for local parameters:</strong> Job에 로컬 파라미터가
+있을 때 기본값 편집</li>
+<li><strong>Values from parameter sets:</strong> Job이 쓰는 Parameter
+set 값. 기본값 사용 또는 다른 Pipeline 파라미터의 값 세트 사용</li>
+<li><strong>Environment variables:</strong> 이름·타입·값 목록 (예:
+<code>APT_CONFIG_FILE</code>)</li>
+<li><strong>Job parameters:</strong> 추가로 넘길 key/value</li>
+<li>Error policy 재정의</li>
+<li>값의 입력 방식은 필드마다 <strong>직접 입력 / Pipeline 파라미터 /
+다른 노드 출력 / 식</strong> 중 선택 [5.4문서: Changing the input
+mode]</li>
+</ul></li>
+<li><strong><code>DSJobInvocationId</code></strong> 로컬 파라미터를 쓰면
+그 값이 Job details 대시보드의 Job 이름으로 표시 → <strong>루프에서 같은
+Job을 테이블별로 여러 번 돌릴 때 구분용</strong> [5.4문서, 활용은
+추론]</li>
+<li><strong>출력:</strong> Job(결과 경로), Job run, Job name,
+<strong>Execution status</strong>, Status message [5.4문서]</li>
+<li><strong>SDK:</strong>
+<code>RUN_DATASTAGE_JOB(job, job_parameters={...}, env_variables={...})</code>
+[SDK]</li>
+<li><strong>제약</strong>
+<ul>
+<li>파라미터 값은 <strong>이름 포함 2KB 이하</strong> [5.4문서: Known
+issues]</li>
+<li>Error policy는 <strong>Job 실행 단계만</strong> 다룸. Job 생성
+실패(Flow 없음, 컴파일 실패)는 Continue여도 빠져나가므로
+<strong>Exception handler로 잡아야</strong> 함 [문서]</li>
+<li>5.4 <strong>Inline mode</strong>(standard runtime): 하위
+Pipeline·DataStage 실행을 별도 Job으로 만들지 않고 실행 → Job 목록·로그
+구조가 달라짐 [5.4문서: What's new]</li>
+</ul></li>
+</ul>
+<h3 id="72-run-pipelines-job">7.2 Run Pipelines job</h3>
+<ul>
+<li>하위(Nested) Pipeline을 실행. 재사용 프로세스를 여러 Pipeline에 넣는
+방법이며, <strong>하위 Pipeline의 출력을 상위 노드의 입력으로</strong>
+사용 가능 [5.4문서]</li>
+<li><strong>입력:</strong> Pipelines job 경로, Environment, <strong>Job
+Run Name</strong>(실행 이름 지정), Values for local parameters, Values
+from parameter sets, Error policy [5.4문서]</li>
+<li><strong>출력:</strong> Job, Job run, Job name, Execution
+status(Completed / Completed with warnings / Completed with errors /
+Failed / Canceled), Status message [5.4문서]</li>
+<li>최상위에서 실행하면 최상위 Job은 "Trial job - pipeline guid", 하위
+Job은 "pipeline_ pipeline guid" 이름으로 프로젝트 자산에 저장
+[5.4문서]</li>
+<li>깊게 중첩된 루프는 이벤트에서 링크·반복 횟수가 빠질 수 있음
+[5.4문서: Limitations]</li>
+<li>설계: <strong>마스터 Pipeline → 존별 Pipeline → Run DataStage
+job</strong> 구조에 사용</li>
+</ul>
+<h3 id="73-run-bash-script">7.3 Run Bash script</h3>
+<ul>
+<li><strong>하는 일:</strong> 인라인 <strong>Bash 또는 Korn
+shell</strong> 스크립트 실행. 스크립트는 직접 입력하거나 자산·Pipeline
+파라미터·다른 노드 출력에서 가져올 수 있음 [5.4문서]</li>
+<li><strong>입력</strong> [5.4문서]: Inline script code, Environment
+variables(암호화 변수는 임시 파일로 마운트되어 제공), <strong>Runtime
+type</strong>(standalone 기본 / shared), Error policy</li>
+<li><strong>출력</strong> [5.4문서]: <strong>Output
+variables</strong>(key/value), Return value, Standard output, Standard
+error, Execution status, Status message
+<ul>
+<li>입력 변수는 이름 그대로 참조, <strong>출력 변수는
+<code>&lt;이름&gt;_PATH</code>가 가리키는 파일에 값을 씀</strong></li>
+<li>list 식 결과는 큰 출력도 허용. <strong>문자열 출력은 1KB 초과 경고,
+2KB 이상 오류</strong></li>
+<li>큰 출력은 속성 화면에서 미리보기·다운로드 가능</li>
+</ul></li>
+<li><strong>활용:</strong> 메타 테이블 조회 결과를 JSON 목록으로 만들어
+Loop에 넘김. IBM 예제는 스크립트 안에서 <strong>cpdctl</strong>로 자산을
+검색해 JSON 목록을 만듦 [5.4문서] → 런타임에 cpdctl이 있다는 뜻
+[추론]</li>
+<li><strong>제약</strong> [5.4문서: Known issues]
+<ul>
+<li>보안 검사 때문에 <code>-l</code>, <code>ls</code>, <code>-la</code>,
+<code>-lrt</code> 같은 문자열이 들어가면 오류</li>
+<li>사용자 정의 런타임에서 하드웨어 스펙을 지정하지 않으면
+업그레이드·Import 후 기본값(1 CPU, 2GB)으로 바뀜</li>
+<li>환경변수 전체 128KB 이하, 로그 4MB 초과분 잘림</li>
+<li><strong>Airgap:</strong> 런타임 이미지에 없는 도구(psql, presto-cli,
+python 패키지)는 쓸 수 없음 [추론, 현장확인]</li>
+</ul></li>
+<li><strong>SDK:</strong>
+<code>RUN_BASH_SCRIPT(script, error_policy='fail_on_error'|'continue_on_error')</code>
+[SDK]</li>
+</ul>
+<h3 id="74-run-multiple-jobs--run-pipelines-component">7.4 Run multiple
+jobs / Run Pipelines component</h3>
+<ul>
+<li><strong>Run multiple jobs:</strong> 범위 안의 여러 Job을 골라
+캔버스에 한 번에 추가 [문서]</li>
+<li><strong>Run Pipelines component:</strong> Python 함수로 만든 Custom
+component 실행. <strong>한 번 지정한 component는 바꿀 수 없어 노드를
+지우고 다시 만들어야</strong> 함 [문서]. 사용 중인 component를 삭제하면
+그 Pipeline이 실패 [학습가이드 4-3]</li>
+</ul>
+<h3 id="75-loop-in-sequence--loop-in-parallel">7.5 Loop in sequence /
+Loop in parallel</h3>
+<ul>
+<li><p><strong>하는 일:</strong> 반복 대상의 항목마다 <strong>Loop 안에
+넣은 하위 파이프라인</strong>을 실행. 반복 횟수가 실행 시점에 정해질 때
+사용. 앞 노드의 출력이나 배열 요소를 반복 가능 [5.4문서]</p></li>
+<li><p><strong>입력</strong> [5.4문서]</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Loop in sequence</th>
+<th>Loop in parallel</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>List input</td>
+<td>✅ (리스트 타입 + 내용, 또는 Pipeline 입출력 링크)</td>
+<td>✅</td>
+</tr>
+<tr class="even">
+<td>Text input + Separator</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr class="odd">
+<td>Range (start, end, step 기본 1)</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr class="even">
+<td>Parallelism</td>
+<td>–</td>
+<td><strong>0보다 큰 값</strong> (List는 필수, Text는 선택)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>배열 요소가 JSON이면 딕셔너리로 분해되어 키를 출력 이름으로 쓸 수
+있음 [5.4문서]</li>
+</ul></li>
+<li><p><strong>출력:</strong> Control Break Node ID(종료시킨 Terminate
+노드 ID), Execution status, Status message [5.4문서]</p></li>
+<li><p><strong>주의</strong> [5.4문서]: 캐시는 반복 사이에 순차 전달되지
+않음. 동시 실행 루프 수 한도는 Limitations 참조</p></li>
+<li><p><strong>설계 주의</strong></p>
+<ul>
+<li>Loop in parallel로 <strong>같은 Iceberg 테이블</strong>에 동시에
+쓰면 충돌·재시도 (3.5) → 반복 단위를 테이블로 나눔</li>
+<li>Parallelism은 PX 런타임의 동시 Job 한도와 맞춤 [추론]</li>
+<li>활성 Pipeline 전체의 표준 노드 수 한도: Small 6,000 / Medium 9,000 /
+Large 12,000 [5.4문서]</li>
+</ul></li>
+<li><p><strong>SDK:</strong>
+<code>LOOP_IN_PARALLEL(over, parallelism)</code>,
+<code>LOOP_IN_SEQUENCE(over)</code> [SDK]</p></li>
+</ul>
+<h3 id="76-terminate-loop">7.6 Terminate loop</h3>
+<ul>
+<li>루프 안에 두고, 직접 만든 조건이 맞으면 루프를 끝냄. 종료 시 루프
+상태를 <strong>Complete 또는 Failure</strong>로 지정 → 실패 처리를
+하면서도 Pipeline을 계속할지 선택 가능 [5.4문서]</li>
+<li>⚠ <strong>진행 중인 작업을 취소하고</strong> 남은 반복 없이 종료
+[5.4문서]</li>
+</ul>
+<h3 id="77-set-user-variables">7.7 Set user variables</h3>
+<ul>
+<li>이름=값 쌍을 정의. 값은 <strong>식(Expression builder, CEL) 또는
+Pipeline 파라미터</strong> [문서]</li>
+<li>뒤의 모든 노드가 참조 가능한 <strong>전역 변수</strong></li>
+<li>값 크기 <strong>2KB 이하</strong> [문서]</li>
+<li>용도: 기준일 계산(<code>BASE_DT</code>), 실행 ID 생성, 앞 노드 결과
+가공</li>
+</ul>
+<h3 id="78-terminate-pipeline">7.8 Terminate pipeline</h3>
+<ul>
+<li>Control 분류. Error flow가 돌 때 Pipeline이 시작한 Job을 어떻게 할지
+지정 [5.4문서]</li>
+<li><strong>Terminator mode</strong> [5.4문서]
+<ul>
+<li><strong>Terminate pipeline run and all running jobs:</strong> 모든
+Job과 Pipeline 정지</li>
+<li><strong>Cancel all running jobs then terminate pipeline:</strong>
+실행 중 Job 취소 후 정지</li>
+<li><strong>Terminate pipeline run after running jobs finish:</strong>
+실행 중 Job이 끝나길 기다린 뒤 정지</li>
+<li><strong>Terminate pipeline that is run without stopping
+jobs:</strong> Pipeline만 정지, Job은 계속 실행</li>
+</ul></li>
+<li>SDK <code>terminator_mode</code> 값: <code>stop</code>,
+<code>stop_wait</code>, <code>abort</code>, <code>abort_wait</code>
+[SDK]</li>
+<li>제약: <strong>메인 Pipeline만</strong> 멈춤. Exception handler
+안에서는 "Job을 멈추지 않고 정지" 모드를 쓰라고 안내 [문서: Known
+issues]</li>
+</ul>
+<h3 id="79-error-handling-exception-handler">7.9 Error handling
+(Exception handler)</h3>
+<ul>
+<li><strong>언제 실행:</strong> "Fail pipeline on error" 정책인 노드가
+실패할 때. <strong>Flow 컴파일 실패, Flow를 찾지 못할 때도</strong> 실행
+[문서]</li>
+<li><strong>구성:</strong> 캔버스에 하나 두고 안에 하위 노드(오류 기록
+Job, Send email 등)를 넣음. 기본 설정에서 "Create custom error handling
+response"를 켜야 추가 가능 [문서]</li>
+<li><strong>참조:</strong> 안에서 CEL의 <code>error</code> 객체로 실패
+정보를 읽음 [문서: CEL]</li>
+<li>실패 노드 아이콘 표시 옵션 있음 ("Show icon on nodes that are linked
+to error-handling pipeline") [문서]</li>
+</ul>
+<h3
+id="710-wait-for-all-results--wait-for-any-result--wait-for-file">7.10
+Wait for all results / Wait for any result / Wait for file</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>동작</th>
+<th>입력</th>
+<th>출력</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wait for all results</td>
+<td>연결된 선행 노드 <strong>모두</strong> 끝나면 진행</td>
+<td>없음 (선행 링크)</td>
+<td>없음</td>
+</tr>
+<tr class="even">
+<td>Wait for any result</td>
+<td>선행 노드 <strong>하나라도</strong> 끝나면 진행</td>
+<td>없음 (선행 링크)</td>
+<td>없음</td>
+</tr>
+<tr class="odd">
+<td>Wait for file</td>
+<td>경로의 자산이 <strong>나타나거나(appear, 기본)
+사라질(disappear)</strong> 때까지 대기</td>
+<td><strong>File location</strong>(자산 브라우저 기준
+<code>data_asset/파일명</code>), Wait mode, Timeout(hh:mm:ss, 00:00:00 =
+무한), Error policy</td>
+<td>Return value, Execution status, Status message</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>근거: [5.4문서: Configuring pipeline nodes]. 5.4 문서는 Wait for
+all/any 설명의 제목 위치가 뒤바뀌어 보이므로 화면 설명으로 재확인
+[현장확인]</li>
+<li><strong>Wait for file 경로는 프로젝트의 데이터 자산
+위치</strong>입니다. 소스 시스템이 SFTP 등으로 떨구는 파일을 직접
+감시하는 용도로는 바로 쓰기 어렵습니다 [5.4문서 기반 추론]</li>
+<li>Classic의 <strong>Sequencer(All/Any)</strong> 가 Wait for all/any에
+해당</li>
+</ul>
+<h3 id="711-send-email">7.11 Send email</h3>
+<ul>
+<li>수신자(쉼표 구분 또는 파일), 제목, 본문
+템플릿(<code>{{VAR}}</code>), 첨부, 압축 여부. 모든 필드 파라미터화 가능
+[문서]</li>
+<li><strong>전제:</strong> 관리자가 <strong>SMTP 설정</strong>, 사용자는
+알림 설정에서 이메일 허용. 일부 버전은 팔레트에 보이도록 설정 변경 필요
+(watsonx 2.2.2 기준 "configuration change") [문서]</li>
+<li>첨부 합계 <strong>25MB</strong> 이하. 압축 끄면 첨부 4개까지
+[문서]</li>
+<li><strong>Airgap:</strong> 사내 SMTP 릴레이가 있어야 함
+[현장확인]</li>
+</ul>
+<h3 id="712-copy--export--import-assets">7.12 Copy / Export / Import
+assets</h3>
+<ul>
+<li><strong>Copy assets:</strong> 자산을 다른 스페이스로 복사. 충돌 모드
+ignore / fail / overwrite [문서]</li>
+<li><strong>Export assets:</strong> 범위의 자산을 ZIP으로 /
+<strong>Import assets:</strong> ZIP을 대상 범위로. 같은 내보내기 안의
+참조는 갱신, 밖의 참조는 비워짐 [문서]</li>
+<li>용도: 개발 → 운영 프로젝트 배포 자동화 후보 [추론]</li>
+</ul>
+<h3 id="713-이-사이트에서-쓰지-않을-노드-이름만">7.13 이 사이트에서 쓰지
+않을 노드 (이름만)</h3>
+<p>Create/Update/Delete/Run <strong>AutoAI experiment</strong>, AutoAI
+time series, <strong>Batch/Online deployment</strong>, Deployment space,
+Run notebook job, Run Data Refinery job, Run SPSS Modeler job, Run code
+package job, Run script job [문서]. 프로젝트에 watsonx.ai 계열 서비스가
+없으면 팔레트에 비활성일 수 있음 [추론].</p>
+<h3 id="714--run-sql-노드는-없음-학습가이드-정정">7.14 ⚠ "Run SQL"
+노드는 없음 (학습가이드 정정)</h3>
+<ul>
+<li>학습가이드 5~7장은 BRONZE SQL 실행 수단으로 "Pipeline의 <strong>Run
+SQL 노드</strong>"를 언급했지만, <strong>Software Hub 5.4의 "Configuring
+pipeline nodes" 문서 전체에 SQL 실행 노드가 없습니다</strong> [5.4문서,
+2026-12-11 확인]. SDK 기본 노드 10종에도 없습니다 [SDK].</li>
+<li>Pipeline에서 Presto SQL을 실행하는 대안
+<ol type="1">
+<li><strong>Run DataStage job</strong> → watsonx.data Presto 커넥터를
+<strong>Update statement / Static statement</strong> 쓰기 모드로 쓰는
+작은 Flow (예: Row Generator 1행 → 커넥터). SQL 또는 테이블명을 Job
+파라미터로 넘김 [5.4문서: 쓰기 모드, 구성은 추론]</li>
+<li>커넥터의 <strong>Before/After SQL</strong>로 Flow 시작·종료 시 SQL
+실행 [문서]</li>
+<li><strong>Run Bash script</strong>에서 SQL 클라이언트 호출 (런타임
+이미지에 클라이언트가 있어야 함) [추론, 현장확인]</li>
+</ol></li>
+<li>학습가이드 본문 수정은 별도로 반영해야 합니다.</li>
+</ul>
+<hr />
+<h2 id="8-pipeline-링크-조건-식">8. Pipeline 링크, 조건, 식</h2>
+<h3 id="81-링크와-조건">8.1 링크와 조건</h3>
+<ul>
+<li><p>노드와 노드를 링크로 이으면 <strong>앞 노드가 끝난 뒤 뒤 노드
+실행</strong>. 링크가 없으면 병렬로 시작 [추론]</p></li>
+<li><p><strong>조건 추가:</strong> 링크에 마우스를 올리고 <strong>Add
+condition</strong> [5.4문서]</p></li>
+<li><p><strong>조건 유형 3가지</strong> [5.4문서]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>유형</th>
+<th>방식</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Condition Response</strong></td>
+<td>앞 노드 <strong>상태</strong>가 선택한 값 중 하나일 때 진행:
+<strong>Completed / Completed with warnings / Completed with errors /
+Failed / Cancelled</strong>. 또는 <strong>Otherwise</strong>(같은
+부모에서 나간 다른 링크의 조건이 모두 안 맞을 때)</td>
+<td>Job 실패 시 알림 경로</td>
+</tr>
+<tr class="even">
+<td><strong>Simple condition</strong></td>
+<td>노코드 if-then. 변수 선택 → 연산자(Equal to, Not equal to, Greater
+than, Less than, ≥, ≤) → 값. <strong>And / Or</strong>로 복합 조건</td>
+<td>건수 &gt; 0 일 때만 다음 단계</td>
+</tr>
+<tr class="odd">
+<td><strong>Advanced condition</strong></td>
+<td>Expression builder로 식 작성 (CEL, 8.2)</td>
+<td><code>return_value</code>, 사용자 상태 등 복합 판단</td>
+</tr>
+</tbody>
+</table></li>
+<li><p>상태를 표준 출력으로 내지 않는 노드에는 Condition Response를 걸
+수 없음 [5.4문서]</p></li>
+<li><p>조건을 걸면 링크에 표시가 생기고, 마우스를 올려 편집·삭제
+[5.4문서]</p></li>
+<li><p><strong>링크 색</strong> (클릭 → Change color로 변경) [5.4문서]:
+초록 = 성공, 노랑 = 경고 완료, 빨강 = 실패, 국방색 = 조건 없음, 파랑 =
+Advanced condition(사용자 상태, return value, custom), 검정 = 그
+외</p></li>
+<li><p><strong>If/Else 분기:</strong> 한 노드에서 나가는 링크 여러 개에
+배타적 조건(또는 Otherwise)을 걸어 구성. SDK에서는
+<code>dsl.If(...)</code> / <code>dsl.Else</code> [SDK]</p></li>
+<li><p>조건이 거짓인 분기의 뒤 노드는 실행되지 않음. 뒤에서 합류할 때는
+<strong>Wait for any result</strong>를 써야 멈추지 않음 [추론,
+현장확인]</p></li>
+<li><p>Classic의 <strong>Nested condition</strong> 활동은 링크 조건으로,
+<strong>Sequencer</strong>는 Wait for all/any로 바뀜 [추론]</p></li>
+</ul>
+<h3
+id="82-cel-식에서-쓰는-객체-문서-cel-expressions-and-limitations-in-datastage">8.2
+CEL 식에서 쓰는 객체 [문서: CEL expressions and limitations in
+DataStage]</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>객체</th>
+<th>의미</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ctx</code></td>
+<td>실행 컨텍스트 (scope, job, user, pipeline 이름·ID)</td>
+<td><code>ctx.pipeline.id</code></td>
+</tr>
+<tr class="even">
+<td><code>tasks</code></td>
+<td>노드와 Job 결과 참조 (노드 속성의 <strong>Node ID</strong> 복사해서
+사용)</td>
+<td><code>tasks.&lt;node_id&gt;...</code></td>
+</tr>
+<tr class="odd">
+<td><code>results</code></td>
+<td>노드의 표준·사용자 정의 출력</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>error</code></td>
+<td>Exception handler 안에서 오류 정보</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>파라미터</td>
+<td>Pipeline 파라미터·Parameter set·user variable</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>DataStage 식 → CEL 변환 예</strong> [문서]</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>용도</th>
+<th>CEL</th>
+<th>DataStage(Classic sequence)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OR</td>
+<td><code>a &gt; b \|\| c &lt; 10</code></td>
+<td><code>a &gt; b OR c &lt; 10</code></td>
+</tr>
+<tr class="even">
+<td>삼항</td>
+<td><code>a &gt; b ? 'A' : 'B'</code></td>
+<td><code>IF a &gt; b THEN 'A' ELSE 'B'</code></td>
+</tr>
+<tr class="odd">
+<td>문자열 연결</td>
+<td><code>"prefix-" + p + "-suffix"</code></td>
+<td><code>"prefix-" : p : "-suffix"</code></td>
+</tr>
+<tr class="even">
+<td>시작 문자</td>
+<td><code>p.startsWith('abc')</code></td>
+<td><code>Left(p,3) = 'abc'</code></td>
+</tr>
+<tr class="odd">
+<td>위치</td>
+<td><code>p.indexOf('abc')</code></td>
+<td><code>Index(p,'abc',1)</code></td>
+</tr>
+<tr class="even">
+<td>치환</td>
+<td><code>p.replace('he','we')</code></td>
+<td><code>Ereplace(p,"he","we")</code></td>
+</tr>
+<tr class="odd">
+<td>소문자</td>
+<td><code>p.lowerAscii()</code></td>
+<td><code>DownCase(p)</code></td>
+</tr>
+<tr class="even">
+<td>Null</td>
+<td><code>p == null</code></td>
+<td><code>IsNull(p)</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Expression builder에 CEL 내장 함수와 <strong>DataStage 전용
+함수</strong>가 따로 있음 [문서]. 5.3부터 유틸리티 스크립트 인자가
+Expression builder에 표시 [문서: 5.3 What's new]</li>
+</ul>
+<h3 id="83-오류-정책">8.3 오류 정책</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>수준</th>
+<th>설정</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pipeline 기본값</td>
+<td>툴바 <strong>Manage default settings → Error policy</strong></td>
+<td><strong>Fail pipeline on error</strong>(멈추고 Exception handler
+실행) / <strong>Continue pipeline on error</strong></td>
+</tr>
+<tr class="even">
+<td>노드별</td>
+<td>노드 설정 → <strong>Override default error policy with</strong></td>
+<td>기본값 대신 Fail/Continue (일부 노드 유형만)</td>
+</tr>
+<tr class="odd">
+<td>확인</td>
+<td>Manage default settings → view all node policies</td>
+<td>노드별 적용 정책 목록</td>
+</tr>
+</tbody>
+</table>
+<p>근거: [문서: Managing pipeline errors]</p>
+<h3 id="84-한도주의-54-known-issues-기준-문서">8.4 한도·주의 (5.4 Known
+issues 기준) [문서]</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>한도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>User variable, Job 파라미터 값</td>
+<td>이름 포함 2KB</td>
+</tr>
+<tr class="even">
+<td>환경변수</td>
+<td>128KB</td>
+</tr>
+<tr class="odd">
+<td>로그</td>
+<td>약 4MB 초과분 잘림</td>
+</tr>
+<tr class="even">
+<td>Pipeline Job 실행 시간</td>
+<td><strong>72시간</strong> 초과 시 실패</td>
+</tr>
+<tr class="odd">
+<td>표준 노드 수(활성 Pipeline 전체)</td>
+<td>Small 6,000 / Medium 9,000 / Large 12,000</td>
+</tr>
+<tr class="even">
+<td>암호화 파라미터 복호화</td>
+<td>Run Bash script, Run DataStage job, Run Pipelines job
+노드에서만</td>
+</tr>
+<tr class="odd">
+<td>캐시 갱신</td>
+<td>약 5분 주기</td>
+</tr>
+<tr class="even">
+<td>환경변수</td>
+<td>생성한 클러스터에 묶임 (다른 클러스터로 이동 불가)</td>
+</tr>
+<tr class="odd">
+<td>Job Operator 역할</td>
+<td>Pipelines 화면에서 실행 불가 → Jobs 화면 사용 (5.4에서 개선)</td>
+</tr>
+<tr class="even">
+<td>5.4 Secure proxy</td>
+<td>프로젝트 범위 제한이 강제되지 않는 알려진 문제</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-조립-예시-이-사이트-기준">9. 조립 예시 (이 사이트 기준)</h2>
+<h3 id="91-raw-범용-적재-flow-fl_raw_gen_load">9.1 RAW 범용 적재 Flow
+(FL_RAW_GEN_LOAD)</h3>
+<pre><code>[Oracle/Db2 커넥터: SELECT * FROM #pSRC_TBL# WHERE #pWHERE#, 병렬 읽기]
+      │ (RCP on)
+      ▼
+[Transformer 또는 Column Generator: _LOAD_DT, _BATCH_ID 추가]
+      │
+      ▼
+[watsonx.data Presto 커넥터: Write mode=Ingest, Table action=Append/Truncate,
+ catalog=#pCAT#, schema=#pSCH#, table=#pTGT_TBL#]</code></pre>
+<ul>
+<li>확인할 점: RCP + Ingest 모드 조합, 대문자 컬럼명 처리, Reject 지원
+여부 [현장확인]</li>
+</ul>
+<h3 id="92-raw-일-배치-pipeline-pl_raw_daily">9.2 RAW 일 배치 Pipeline
+(PL_RAW_DAILY)</h3>
+<pre><code>[Set user variables: BASE_DT]
+   ▼
+[Run Bash script 또는 Run DataStage job: 메타에서 대상 목록 조회 → output variable(list)]
+   ▼
+[Loop in parallel (parallelism=N, over=목록)]
+   └─ [Run DataStage job: FL_RAW_GEN_LOAD (pSRC_TBL=item …)]
+   ▼
+[Run DataStage job: 결과 집계·ETL_RUN_LOG 기록]
+
+(Exception handler) ─ [Run DataStage job: 실패 기록] → [Send email]</code></pre>
+<h3 id="93-증분-판별-flow-변경일시-없는-소스">9.3 증분 판별 Flow
+(변경일시 없는 소스)</h3>
+<pre><code>[소스 커넥터(현재)] ─┐
+                     ├─ [Change Capture (key, values=Checksum)] ─ [Switch(change_code)]
+[RAW 이전 스냅샷] ──┘                                              ├─ 1 → Insert 타깃
+                                                                    ├─ 3 → Merge 타깃
+                                                                    └─ 2 → 삭제 기록</code></pre>
+<hr />
+<h2 id="10-버전-차이-정리">10. 버전 차이 정리</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>항목</th>
+<th>5.0</th>
+<th>5.1</th>
+<th>5.2</th>
+<th>5.3</th>
+<th>5.4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DB 커넥터 여러 입력 링크 + 레코드 순서</td>
+<td>추가</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr class="even">
+<td>Pipeline: Run Spark application / Structured ingestion 노드</td>
+<td>–</td>
+<td>–</td>
+<td>추가 (watsonx 2.2.0)</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr class="odd">
+<td>Pipeline: embedded runtime (Tekton 제거)</td>
+<td>–</td>
+<td>–</td>
+<td>옵션 (2.2.1)</td>
+<td><strong>기본</strong></td>
+<td>✓</td>
+</tr>
+<tr class="even">
+<td>Pipeline: Send email 노드</td>
+<td>있음</td>
+<td>있음</td>
+<td>팔레트 표시에 설정 필요 (2.2.2)</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr class="odd">
+<td>Pipeline: Secure proxy (프로젝트 범위 제한)</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+<td>✓</td>
+<td>✓ (알려진 문제)</td>
+</tr>
+<tr class="even">
+<td>Expression builder에 유틸리티 스크립트 인자 표시</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+<td>✓</td>
+</tr>
+<tr class="odd">
+<td>커넥터: Microsoft Fabric Warehouse</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+<td>✓</td>
+</tr>
+<tr class="even">
+<td>커넥터: AlloyDB, AWS Databricks, SharePoint Files, Dynamics 365</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+</tr>
+<tr class="odd">
+<td>연결 속성 → Parameter set 생성</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+</tr>
+<tr class="even">
+<td>Pipeline: Inline mode, 하위 Job 로그 분리, 테넌트 수준 설정, Job
+이름 표준화</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+</tr>
+<tr class="odd">
+<td>Pipeline: Run StreamSets job 노드</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>추가</td>
+</tr>
+<tr class="even">
+<td>스테이지: REST, MoveFile, XML Input/Output</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td><strong>SaaS에만 있음</strong> (5.4 온프레미스 목록에 없음)</td>
+</tr>
+<tr class="odd">
+<td>ELT 설정 위치</td>
+<td>Settings → Compile</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Settings → Run → ELT (문서 기준)</td>
+</tr>
+<tr class="even">
+<td>watsonx.data Presto 연결: Presto C++</td>
+<td>5.0.3+</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+</tbody>
+</table>
+<p>근거: [문서: Software Hub 5.3 / 5.4 What's new, Orchestration
+Pipelines What's new (watsonx 2.2.x), watsonx.data Presto connection,
+5.0 블로그]. 5.1 이전 세부는 확인 범위 밖입니다.</p>
+<hr />
+<h2 id="11-현장-첫-접속-확인-체크리스트">11. 현장 첫 접속 확인
+체크리스트</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>확인 항목</th>
+<th>어디서</th>
+<th>왜</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>DataStage, Orchestration Pipelines 버전</td>
+<td>About / 관리 화면</td>
+<td>10장 기능 유무</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Flow 팔레트의 커넥터 목록 (watsonx.data 전용 커넥터 이름)</td>
+<td>Flow 캔버스 → Connectors</td>
+<td>3.5 적용</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>watsonx.data Presto 커넥터 타깃 속성: Write mode 목록에 Ingest가
+있는지 (Reject는 문서상 미지원)</td>
+<td>스테이지 속성</td>
+<td>RAW 적재 경로</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>QualityStage 스테이지 표시 여부</td>
+<td>팔레트 → Data quality</td>
+<td>라이선스</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Pipeline 팔레트 전체 노드 이름 (Run StreamSets job 등 5.4 신규
+노드)</td>
+<td>Pipeline 캔버스</td>
+<td>6장</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Db2 for DataStage 라이선스 인증서 설정 여부</td>
+<td>관리자</td>
+<td>3.2</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Send email 표시 여부, SMTP 설정</td>
+<td>팔레트 / 관리자</td>
+<td>실패 알림</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>Run Bash script 런타임에서 쓸 수 있는 도구
+(<code>which python3 psql</code> 등)</td>
+<td>테스트 Pipeline</td>
+<td>7.3, 7.14</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>Pipeline runtime 종류 (Tekton / embedded), Inline mode</td>
+<td>프로젝트 Manage → Pipelines 설정</td>
+<td>동작 차이</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>JDBC 드라이버 업로드 메뉴, Oracle 클라이언트 반입 여부</td>
+<td>관리 화면</td>
+<td>3.2</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>Flow Settings에서 ELT 설정 위치 (Run 탭 / Compile 탭)</td>
+<td>Flow Settings</td>
+<td>1.4</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td>SaaS 전용 스테이지(REST, MoveFile, XML Input/Output)가 팔레트에
+있는지</td>
+<td>Flow 팔레트</td>
+<td>0.4</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="12-출처">12. 출처</h2>
+<p><strong>IBM Software Hub 5.4 문서 (v0.2 대조에 사용)</strong> - <a
+href="https://www.ibm.com/docs/en/software-hub/5.4.x?topic=SSNFH6_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/processingdata.html">DataStage
+stages (5.4)</a> 및 같은 경로의 스테이지별 페이지 (Join, Lookup, Merge,
+Funnel, Aggregator, Sort, Remove Duplicates, Filter, Switch,
+Transformer, Modify, Copy, Change Capture/Apply, Difference, Compare,
+Checksum, SCD, Surrogate Key Generator, Pivot, Column Import/Export,
+Peek, Head, Sample, Row/Column Generator, Stored Procedure, Sparse and
+normal Lookup) - Supported data sources in DataStage (5.4) · Using
+multiple links in DataStage connectors (5.4) · Creating subflows (5.4) ·
+Partitioning (Next Gen) - <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html">Configuring
+pipeline nodes (SSQNUZ 5.4.x)</a> · <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-conditions.html">Adding
+conditions to the pipeline (SSQNUZ 5.4.x)</a> · <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/manage-data/conn-watsonxd.html">IBM
+watsonx.data Presto connection (5.4.x)</a> · Pipeline components for
+DataStage (5.4) - 커넥터 상세(Cloud Pak for Data as a Service): Common
+properties for DataStage connectors, File connectors, Oracle Database
+for DataStage connector, IBM Db2 for DataStage connector, PostgreSQL
+connector, Generic JDBC connector
+(dataplatform.cloud.ibm.com/docs/content/dstage/dsnav/topics/)</p>
+<p><strong>IBM 문서 (Next Gen, v0.1)</strong> - <a
+href="https://www.ibm.com/docs/SSQNUZ_5.2.x/wsj/analyze-data/ml-orchestration-config.html">Configuring
+pipeline nodes (SSQNUZ 5.2.x)</a> - <a
+href="https://www.ibm.com/docs/SSQNUZ_4.5.x/dstage/dsnav/topics/pipeline-components.html">Pipeline
+components for DataStage (4.5.x)</a> - <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/wsj/getting-started/known-issues-pipelines.html">Known
+issues and limitations for Orchestration Pipelines (5.4.x)</a> - <a
+href="https://www.ibm.com/docs/SSQNUZ_4.5.x/wsj/analyze-data/ml-orchestration-errors.html">Managing
+pipeline errors</a> - <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/cel-expressions-and-limitations.html">CEL
+expressions and limitations in DataStage (5.4.x)</a> - <a
+href="https://www.ibm.com/docs/en/DSXDOC/wsj/analyze-data/ml-orchestration-conditions.html">Adding
+conditions to the pipeline</a> (본문 열람 실패) - <a
+href="https://www.ibm.com/docs/en/DSXDOC/dstage/dsnav/topics/migrating-pipeline-flows.html">Migrating
+and constructing pipeline flows for DataStage</a> (본문 열람 실패) - <a
+href="https://ibm.com/docs/SSLSRPV_2.2.x/fixlist/wsp-fixlist.html">What's
+new and changed in Orchestration Pipelines (watsonx 2.2.x)</a> - <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/hub/overview/whats-new.html">What's
+new in IBM Software Hub 5.4</a> · <a
+href="https://www.ibm.com/docs/SSNFH6_5.3.x/hub/overview/whats-new.html">5.3</a>
+- <a
+href="https://www.ibm.com/docs/en/SSQNUZ_4.0/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/processingdata.html">DataStage
+stages (목록)</a> - <a
+href="https://www.ibm.com/docs/SSQNUZ_4.7.x/dstage/dsnav/topics/datastage-supported-conn.html">Supported
+data sources in DataStage (4.7.x)</a> · <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/cpd/access/data-sources.html">Supported
+data sources (5.4.x)</a> - <a
+href="https://www.ibm.com/docs/en/DSXDOC/wsj/manage-data/conn-watsonxd.html">IBM
+watsonx.data Presto connection</a> - <a
+href="https://www.ibm.com/docs/SSQNUZ_4.7.x/dstage/dsnav/topics/amazon-s3-connector.html">Amazon
+S3 connector (DataStage)</a> · <a
+href="https://www.ibm.com/docs/SSQNUZ_4.7.x/dstage/dsnav/topics/generic-s3-connector.html">Generic
+S3 connector</a> · <a
+href="https://dataplatform.cloud.ibm.com/docs/content/dstage/dsnav/topics/sequential_file_connector.html">Sequential
+file</a> - <a
+href="https://dataplatform.cloud.ibm.com/docs/content/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/t_parjdev_Editing_a_SCD_stage.html">Slowly
+Changing Dimension stage 편집</a> - <a
+href="https://www.ibm.com/docs/en/DSXDOC/dstage/dsnav/topics/elt-mode.html">ELT
+run mode in DataStage</a></p>
+<p><strong>SDK·블로그</strong> - <a
+href="https://ibm.github.io/ibm-watsonx-data-integration-sdk/chapters/05_preparing_data/pipelines/components.html">watsonx.data
+integration SDK: Pipeline components</a> - <a
+href="https://community.ibm.com/community/user/blogs/john-wen/2026/08/24/orchestrate-your-data-work-in-python-pipelines-in">Orchestrate
+your data work in Python: Pipelines (IBM Community, 2026-08)</a> - <a
+href="https://community.ibm.com/community/user/blogs/shreya-sisodia/2024/06/20/whats-new-with-datastage-on-cloud-pak-for-data-50">What's
+new with DataStage on CP4D 5.0 (IBM Community)</a> - <a
+href="https://community.ibm.com/community/user/blogs/caroline-garay/2024/04/17/populate-data-lakehouses-easier-than-ever-with-dat">Populate
+data lakehouses with DataStage (Iceberg/Delta, IBM Community)</a></p>
+<p><strong>Classic 기준 내용</strong>: v0.2에서 대부분 5.4 문서로
+대체했습니다. 남은 [Classic] 항목은 Next Gen 문서에서 해당 문장을 찾지
+못한 세부 속성(Transformer Otherwise·Stage variable, Lookup 실패 동작
+값, Modify 문법 등)입니다.</p>
+</div>
+</body>
+</html>

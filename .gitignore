@@ -16,3 +16,4 @@ offline-bundle/jdbc/ojdbc*.jar
 offline-bundle/jdbc/jcc-*.jar
 # Python wheels: brought in by USB, kept local only
 offline-bundle/python/wheels-*/
+docs/SBL_*.html

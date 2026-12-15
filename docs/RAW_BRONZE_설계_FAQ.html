@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RAW��BRONZE ������ FAQ</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+  body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;max-width:960px;margin:2em auto;padding:0 1em;line-height:1.65;color:#222}
+  h1{color:#0C2340;border-bottom:3px solid #0C2340;padding-bottom:.3em}
+  h2{color:#0C2340;border-bottom:1px solid #ccd;margin-top:2em}
+  h3{color:#0C2340}
+  table{border-collapse:collapse;margin:.8em 0;font-size:.93em}
+  th,td{border:1px solid #c8ccd6;padding:.35em .6em;vertical-align:top}
+  th{background:#eef1f6}
+  pre{background:#f5f6f8;border:1px solid #dde;padding:.8em;overflow-x:auto;font-size:.88em;line-height:1.35}
+  code{font-family:Consolas,monospace}
+  p strong:first-child{color:#0C2340}
+  nav#TOC{background:#f7f8fb;border:1px solid #dde;padding:.5em 1.2em;font-size:.92em}
+  </style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#rawbronze-파이프라인-설계-faq"
+id="toc-rawbronze-파이프라인-설계-faq">RAW·BRONZE 파이프라인 설계
+FAQ</a>
+<ul>
+<li><a href="#0-한-장-요약" id="toc-0-한-장-요약">0. 한 장 요약</a></li>
+<li><a href="#1-전체-구조" id="toc-1-전체-구조">1. 전체 구조</a></li>
+<li><a href="#2-raw-적재" id="toc-2-raw-적재">2. RAW 적재</a></li>
+<li><a href="#3-bronze-표준화" id="toc-3-bronze-표준화">3. BRONZE
+표준화</a></li>
+<li><a href="#4-메타카탈로그" id="toc-4-메타카탈로그">4.
+메타·카탈로그</a></li>
+<li><a href="#5-품질-게이트와-오류" id="toc-5-품질-게이트와-오류">5.
+품질 게이트와 오류</a></li>
+<li><a href="#6-poc로-확인할-것-rawbronze"
+id="toc-6-poc로-확인할-것-rawbronze">6. PoC로 확인할 것
+(RAW·BRONZE)</a></li>
+<li><a href="#부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택"
+id="toc-부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택">부록 A.
+Parquet 스테이징 + Hive 카탈로그 (대안, 현재 미채택)</a></li>
+<li><a href="#부록-b-iceberg-물리-구조와-커밋"
+id="toc-부록-b-iceberg-물리-구조와-커밋">부록 B. Iceberg 물리 구조와
+커밋</a></li>
+<li><a href="#부록-c-대상-테이블-1개--run의-뜻"
+id="toc-부록-c-대상-테이블-1개--run의-뜻">부록 C. "대상 테이블 1개 /
+Run"의 뜻</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="rawbronze-파이프라인-설계-faq">RAW·BRONZE 파이프라인 설계
+FAQ</h1>
+<p>기준: 설계서 v0.529 (2026-12-15) · DataStage 5.4 · watsonx.data 2.4 ·
+Presto(Java) 표시: <strong>[PoC]</strong> = 문서로 확인하지 못해
+현장에서 검증할 항목, (p.N) = 설계서 장표 번호</p>
+<hr />
+<h2 id="0-한-장-요약">0. 한 장 요약</h2>
+<pre><code> Legacy DB (Oracle, Db2, SAP ...)
+      |  DataStage PX (ETL)  : 1 run = 1 table
+      v
+ src2raw_{db_type}_{load_mthd}   &lt;- generic RCP job, params from etl_tbl_meta
+   DB connector -&gt; Transformer(+4 sys cols) -&gt; wxd connector (Ingest)
+      |
+      v
+ raw_iceberg.{src}.{table}        &lt;- same names as source, lowercase
+      |  QG1 : source vs RAW row count
+      |  Presto(Java) SQL (ELT)   : 1 mapping = 1 SQL
+      v
+ SQL exec job : FULL src -&gt; DELETE + INSERT ... SELECT
+                INCR/CT src -&gt; MERGE (latest state)
+      |
+      v
+ brz_iceberg.{subject}.{std_table} &lt;- N sources -&gt; 1 standard table
+      |  QG2 : count, sum, code mapping
+      v
+ SILVER ...
+
+ Control : seq_master_daily -&gt; seq_raw_daily -&gt; seq_brz_{subject}_daily
+ Meta    : etl_* tables in Iceberg (definition = overwrite, state = append)</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>RAW</th>
+<th>BRONZE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>하는 일</td>
+<td>원천을 구조 그대로 복사</td>
+<td>표준 명칭·코드로 바꾸고 여러 원천을 합침</td>
+</tr>
+<tr class="even">
+<td>엔진</td>
+<td>DataStage PX (ETL)</td>
+<td>Presto(Java) SQL (ELT)</td>
+</tr>
+<tr class="odd">
+<td>구현</td>
+<td>범용 RCP Job 몇 개 + 메타 Loop</td>
+<td>매핑 메타 → 생성 SQL → SQL 실행 Job</td>
+</tr>
+<tr class="even">
+<td>실행 단위</td>
+<td>대상 테이블 1개 / Run (Loop가 범용 Job을 테이블별로 호출)</td>
+<td>매핑 1건 = SQL 1개</td>
+</tr>
+<tr class="odd">
+<td>적재</td>
+<td>base_dt 파티션 DELETE 후 Ingest Append (커밋 2회)</td>
+<td>FULL 원천: src_sys_cd + base_dt 파티션 DELETE 후 INSERT · INCR·CT
+원천: MERGE(최신 상태)</td>
+</tr>
+<tr class="even">
+<td>테이블 추가 시</td>
+<td>etl_tbl_meta 1행 + RAW DDL</td>
+<td>매핑 정의 + SQL 재생성</td>
+</tr>
+<tr class="odd">
+<td>게이트</td>
+<td>QG1 건수 대조</td>
+<td>QG2 건수·집계·코드 매핑</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-전체-구조">1. 전체 구조</h2>
+<p><strong>Q1. RAW와 BRONZE는 왜 엔진을 다르게 쓰나요?</strong> RAW는
+외부 DB에서 데이터를 가져와야 하므로 DB 커넥터와 병렬 읽기가 있는
+DataStage가 맡습니다. BRONZE는 Iceberg에서 Iceberg로 옮기는 일이라
+Presto SQL 한 문장으로 끝납니다. 데이터가 DataStage를 거치지 않아
+빠르고, 변환 로직이 SQL로 남아 검토하기 쉽습니다.</p>
+<p><strong>Q2. RAW는 ETL(DataStage PX), BRONZE는 ELT(Presto Java)로 보면
+되나요? 각각의 제약은?</strong> 네. RAW는 데이터가 DataStage PX 엔진을
+지나 Iceberg에 쓰이는 <strong>ETL</strong>입니다. BRONZE는 데이터가
+레이크 안(Iceberg → Iceberg)에서만 움직이고 DataStage는 SQL을 던지기만
+하는 <strong>ELT</strong>입니다. DataStage에도 "ELT 모드"(Flow를 SQL로
+바꿔 대상 DB에 푸시다운하는 실행 모드)가 있지만 다른 개념이고, 우리
+설계에서는 쓰지 않습니다. RCP Flow는 그 모드로 실행할 수도 없습니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>ETL · DataStage PX (RAW)</th>
+<th>ELT · Presto Java (BRONZE)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>데이터 경로</td>
+<td>원천 DB → PX 엔진 → Iceberg (Ingest)</td>
+<td>Iceberg → Presto 워커 → Iceberg</td>
+</tr>
+<tr class="even">
+<td>실행</td>
+<td>범용 RCP Job, 대상 테이블 1개 / Run</td>
+<td>SQL 실행 Job(Row Generator + Static statement), Run SQL 노드
+없음</td>
+</tr>
+<tr class="odd">
+<td>컬럼</td>
+<td>RCP라 컬럼별 변환 불가, 시스템 컬럼 4개만 파생. 한 Link라도 RCP가
+꺼지면 컬럼이 말없이 빠짐</td>
+<td>매핑 메타로 컬럼·변환식을 SQL에 명시</td>
+</tr>
+<tr class="even">
+<td>이름·타입</td>
+<td>원천 대소문자 그대로 전달, PX 기본 타입 매핑 → RAW DDL 선생성</td>
+<td>식별자 소문자(mixed-case OFF), 타입은 CAST로 통제</td>
+</tr>
+<tr class="odd">
+<td>쓰기</td>
+<td>Ingest Append, 파티션 교체는 DELETE 후 Append(커밋 2회)</td>
+<td>FULL 원천은 파티션 DELETE+INSERT, INCR·CT 원천은 MERGE(Java 엔진만,
+C++ 불가)</td>
+</tr>
+<tr class="even">
+<td>오류 행</td>
+<td>Ingest에 Reject 링크 없음 → QG1 건수 대조</td>
+<td>Reject 없음 → 미매핑 'ZZ' 적재·집계 통보, QG2</td>
+</tr>
+<tr class="odd">
+<td>동시성</td>
+<td>같은 테이블 Run은 순차, 테이블 간 병렬(max_conc)</td>
+<td>같은 표준 테이블 SQL은 순차(N:1 원천별), 테이블 간 병렬</td>
+</tr>
+<tr class="even">
+<td>자원</td>
+<td>원천 DB 세션·undo, 분할 수만큼 늘어나는 Writer 메모리</td>
+<td>MERGE·JOIN이 워커 heap 사용, spill <strong>[PoC]</strong></td>
+</tr>
+<tr class="odd">
+<td>유지보수</td>
+<td>컬럼 Lineage 없음(DDL·information_schema로 관리)</td>
+<td>DELETE·MERGE가 delete 파일을 쌓아 compaction 필요</td>
+</tr>
+</tbody>
+</table>
+<p><strong>설계서 v0.529 위치:</strong> ETL/ELT 구분은 p.5(처리 엔진
+행)와 p.16. ETL 제약은 p.19 "RCP 제약사항과 대응"에 모여 있습니다. ELT
+제약은 한 장에 모여 있지 않고 p.24(BRONZE 실행 원칙), p.36(오류 처리),
+p.38(MERGE 사용 기준), p.26(Iceberg 상태 테이블 유의사항)에 나뉘어
+있습니다.</p>
+<p><strong>Q3. Pipeline은 몇 단으로 구성하나요?</strong> 3단이
+기본입니다. <code>seq_master_daily</code>(Zone 순서, QG 분기) → Zone
+Pipeline(<code>seq_raw_daily</code>,
+<code>seq_brz_{subject}_daily</code>) → Job입니다. Pipeline 하나는 Zone
+하나만 처리하고, Zone 사이 연결은 Master에서만 정의합니다. (p.6,
+p.11)</p>
+<p><strong>Q4. 이름은 왜 전부 소문자인가요?</strong> watsonx.data 2.4의
+mixed-case 설정이 기본 OFF이고, OFF일 때 Presto는 식별자를 소문자로
+처리합니다. 그래서 RAW 테이블·컬럼도 원천 이름을 소문자로 저장합니다. 이
+설정은 엔진 전체에 적용되고 운영 중 바꾸지 말라는 IBM 권고가 있어 OFF로
+확정했습니다. 코드값(SUCCESS, WINDOW, src_sys_cd의 'EQUIS' 등)은
+데이터라 대문자를 유지합니다. (p.10)</p>
+<p><strong>Q5. As-Is(Azure Data Factory) 수집 패턴은 RAW에서 어떻게
+바뀌나요?</strong> As-Is ADF의 세 패턴은 RAW 범용 Job의 적재 방식으로
+그대로 옮겨집니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>As-Is (ADF)</th>
+<th>To-Be RAW</th>
+<th>달라지는 점</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>전체 적재 (Truncate 후 재적재)</td>
+<td>FULL · <code>src2raw_{db}_full</code></td>
+<td>Truncate 없이 base_dt 파티션 단위로 적재. 다른 일자 데이터는 그대로
+남고, 실패하면 스냅샷으로 복구</td>
+</tr>
+<tr class="even">
+<td>증분 적재 (워터마크 이후)</td>
+<td>INCR · <code>src2raw_{db}_incr</code></td>
+<td>워터마크 테이블 대신 run_log의 SUCCESS 이력으로 산출(v_watermark),
+재실행 시 같은 구간 재사용</td>
+</tr>
+<tr class="odd">
+<td>MS-SQL CHANGETABLE 조인 (Change Tracking)</td>
+<td>CT · <code>src2raw_mssql_ct</code></td>
+<td>아래 참고</td>
+</tr>
+</tbody>
+</table>
+<p>MS-SQL 패턴은 CDC가 아니라 <strong>Change
+Tracking</strong>입니다(현장 확인).
+<code>CHANGETABLE(CHANGES 테이블, @last_ver)</code>를 원본과 조인해 변경
+행을 가져옵니다. 대상 테이블 목록은
+<code>sys.change_tracking_tables</code>로 확인합니다. -
+<strong>워터마크:</strong> 시각이 아니라 버전 번호입니다. FROM = 마지막
+성공 버전, TO = 추출 시작 때의
+<code>CHANGE_TRACKING_CURRENT_VERSION()</code>. Job 파라미터
+from_wm·to_wm에 버전 번호를 넘기고, 버전 구간은 run_log의
+<code>extract_from_ver</code>·<code>extract_to_ver</code>(bigint)에
+기록합니다. - <strong>삭제:</strong> SYS_CHANGE_OPERATION(I·U·D)으로
+삭제도 잡히므로 chg_type_cd에 넣습니다. CHANGETABLE에 원본을 LEFT
+JOIN하므로 삭제(D) 행은 키만 적재됩니다. - <strong>보존 기간:</strong>
+마지막 성공 버전이 <code>CHANGE_TRACKING_MIN_VALID_VERSION()</code>보다
+작아지면(장기 실패 등) 변경분을 잃으므로 FULL 재적재로 전환합니다. -
+설계서 v0.527 p.7에 수집 패턴 FULL·INCR·CT·API 4종으로 반영되어
+있습니다.</p>
+<hr />
+<h2 id="2-raw-적재">2. RAW 적재</h2>
+<p><strong>Q6. 테이블이 수백 개인데 Job은 몇 개인가요?</strong> DB 유형
+× 적재 방식 수만큼입니다. 예: <code>src2raw_ora_full</code>,
+<code>src2raw_ora_incr</code>, <code>src2raw_db2_full</code>,
+<code>src2raw_db2_incr</code> = 4개. 테이블이 늘어도 Job은 그대로이고
+etl_tbl_meta에 1행을 추가하고 RAW DDL만 만들면 됩니다. (p.17, p.18)</p>
+<p><strong>Q7. 컬럼 정의 없이 어떻게 적재하나요? (RCP)</strong>
+RCP(Runtime Column Propagation)를 켜면 커넥터가 실행 시점에 원천 SELECT
+결과의 컬럼(이름, 타입, 길이)을 읽어 다음 Stage로 그대로 넘깁니다.
+Job에는 시스템 컬럼 4개만 정의합니다.</p>
+<pre><code>DB connector (SELECT #src_cols# FROM #src_tbl# WHERE #incr_cond#)
+  -&gt; Transformer : btch_id, base_dt, ld_dtm, src_sys_cd 추가
+  -&gt; (선택) Java Integration : enc_cols 암호화
+  -&gt; wxd connector : Ingest, Append, #tgt_tbl#</code></pre>
+<p>경로상 모든 Link에 RCP가 켜져 있어야 합니다. 하나라도 꺼지면 오류
+없이 원천 컬럼이 빠지고 시스템 컬럼만 적재됩니다. 그래서 Job 템플릿을
+고정하고 적재 후 컬럼 수를 검증합니다. (p.18, p.19)</p>
+<p><strong>Q8. RCP를 쓰면 못 하는 것은?</strong> - ELT 모드로 실행할 수
+없습니다. ETL 모드만 됩니다. 그래서 RCP는 RAW에만 씁니다. - 정의하지
+않은 컬럼은 변환할 수 없고 통과만 합니다. Join, Lookup, Sort, 중복
+제거처럼 키가 필요한 Stage도 쓰지 않습니다. - 원천 타입명과
+길이(VARCHAR2(100) 등)는 전달되지 않습니다. 그래서 RAW 테이블은 DDL로
+미리 만들고, 원천 타입과 길이는 컬럼 COMMENT에 남깁니다. - 컬럼 단위
+Lineage가 생기지 않습니다. 컬럼 기준은 DDL(Git)과
+information_schema입니다. (p.19)</p>
+<p><strong>Q9. RAW 테이블을 왜 미리 만들어 두나요?</strong> 자동
+생성하면 PX 기본 타입 매핑이 적용되어 NUMBER 정밀도, TIMESTAMP(9),
+Oracle DATE 같은 타입이 바뀔 수 있습니다. DDL로 미리 만들면 타입을
+통제하고 Git으로 관리할 수 있습니다. Oracle DATE는 시각이 있으므로
+date가 아니라 timestamp로 만듭니다.</p>
+<p><strong>Q10. Oracle·Db2 대문자 컬럼명은 소문자 RAW 테이블에 어떻게
+맞추나요?</strong> RCP는 원천 이름을 대소문자 그대로 넘깁니다. Ingest가
+이름을 대소문자 구분 없이 매핑하는지는 문서에 없습니다
+<strong>[PoC]</strong>. 안 되면 추출 SQL에 따옴표로 감싼 소문자
+별칭(<code>"dev_id"</code>)을 붙여 해결합니다. 따옴표가 없으면
+Oracle·Db2가 별칭을 다시 대문자로 바꿉니다.</p>
+<p><strong>Q11. 원천에 컬럼이 추가되면?</strong>
+<code>SELECT *</code>이면 새 컬럼이 경고 없이 넘어옵니다. RAW DDL에 없는
+컬럼이 오류가 날지 무시될지는 <strong>[PoC]</strong>입니다. 원천
+딕셔너리와 RAW information_schema를 정기적으로 비교하는 스크립트로
+감지하고 DDL에 반영합니다.</p>
+<p><strong>Q12. 시스템 컬럼은 무엇을 넣나요?</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>컬럼</th>
+<th>타입</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>btch_id</td>
+<td>string</td>
+<td>배치 ID (재실행하면 새로 채번)</td>
+</tr>
+<tr class="even">
+<td>base_dt</td>
+<td>date</td>
+<td>기준일자. 파티션이자 재적재 키</td>
+</tr>
+<tr class="odd">
+<td>ld_dtm</td>
+<td>timestamp(6)</td>
+<td>적재 일시 (KST)</td>
+</tr>
+<tr class="even">
+<td>src_sys_cd</td>
+<td>string</td>
+<td>원천 시스템 코드 (대문자 코드값, 예: 'EQUIS')</td>
+</tr>
+<tr class="odd">
+<td>chg_type_cd</td>
+<td>string</td>
+<td>I·U·D, CDC 대상만</td>
+</tr>
+</tbody>
+</table>
+<p>Transformer에서 앞의 4개를 파생합니다. 삭제·교체 기준은 btch_id가
+아니라 base_dt입니다. btch_id는 재실행할 때 바뀌기 때문입니다.
+(p.23)</p>
+<h3 id="raw-쓰기-방식">RAW 쓰기 방식</h3>
+<p><strong>Q13. Ingest 모드는 어디서 설정하나요?</strong> Flow 안의
+<strong>watsonx.data(Presto) 커넥터</strong>를 쓰기 쪽(Target)에 놓고
+<strong>Write mode = Ingest</strong>를 고릅니다. <strong>Table
+action</strong>은 별도 항목으로 Append, Create, Replace, Truncate 중에
+고르며, RAW는 Append입니다. - Ingest는 <strong>커넥터가</strong> Parquet
+파일을 스토리지에 직접 쓰고 watsonx.data 메타스토어에 커밋합니다. Presto
+엔진을 거치지 않습니다. 우리가 파일을 따로 쓰거나 올릴 필요가 없습니다.
+- 입력은 대상 테이블 이름(<code>catalog.schema.table</code>)뿐입니다.
+커넥터가 watsonx.data에서 그 테이블의 버킷 위치를 찾아 씁니다. 접속
+정보도 watsonx.data 인스턴스 계정 하나이고, 버킷 Access Key는 넣지
+않습니다. - watsonx.data 콘솔의 "Ingestion"(파일을 먼저 올려 두면
+Spark가 테이블로 적재하는 기능)과는 이름만 같고 다른 기능입니다. -
+Reject 링크가 없고, 문서에 "Iceberg 테이블은 동시 쓰기를 지원하지
+않는다"고 되어 있습니다. - <strong>base_dt 파티션 교체 = 커밋
+2회:</strong> Ingest Append는 덮어쓰지 않으므로, 먼저 그 base_dt를
+DELETE하고(Before SQL 또는 SQL 실행 Job, 커밋 1) Ingest로
+Append합니다(커밋 2). 두 커밋 사이에는 그 날짜가 빈 상태로 보일 수 있고,
+Append가 실패하면 DELETE 전 snapshot_id로 되돌립니다. -
+<strong>[PoC]</strong> Ingest + RCP의 컬럼 매핑 방식(이름 또는 위치),
+대소문자, 기존 파티션 스펙 반영, Ingest에서 Before SQL(base_dt DELETE)
+실행 여부(안 되면 SQL 실행 Job으로 먼저 DELETE).</p>
+<p><strong>Q14. Write mode는 꼭 골라야 하나요? INSERT 문으로 넣을 수는
+없나요?</strong> 쓰기 커넥터에는 Write mode가 반드시 하나
+적용됩니다(기본값은 문서에 없음). 이 커넥터에는 일반 DB 커넥터의
+"Insert" 모드가 <strong>없습니다</strong>. 선택지는 Ingest, Update,
+Merge, Update statement, Update statement with table action, Static
+statement입니다. - INSERT로 넣으려면 <strong>Update statement</strong>
+모드에 사용자 SQL로 INSERT를 적습니다. 행마다 값을 바인딩해 Presto로
+실행합니다. RCP Job은 컬럼 정의가 없으므로 컬럼 목록이 든 INSERT 문을
+메타에서 테이블별로 만들어 파라미터로 넘겨야 합니다. 바인딩
+표기(ORCHESTRATE.컬럼)가 Next Gen에서 통하는지는
+<strong>[PoC]</strong>입니다. - <strong>Static statement</strong>는 SQL
+한 문장을 한 번 실행합니다. RAW→BRONZE의 INSERT…SELECT에는 맞지만,
+원천에서 읽은 행을 넣는 용도는 아닙니다. - INSERT 방식은 Ingest보다 훨씬
+느리고 작은 파일·스냅샷이 많이 생깁니다. 그래서 Ingest가 PoC에서 막힐
+때의 마지막 대안으로 둡니다.</p>
+<p><strong>Q15. 임시 저장소에 Parquet로 쓴 뒤 Presto로 적재하는
+방식은?</strong> 필요하지 않습니다. Ingest가 이미 "Parquet를 쓰고
+Iceberg에 커밋"까지 하므로, 같은 일을 두 단계로 나눌 이유가 없습니다.
+기술적으로는 가능하지만(S3 커넥터로 임시 버킷에 Parquet → Hive 카탈로그
+external table → Presto <code>INSERT … SELECT</code>), 데이터를 두 번
+쓰고 Hive 카탈로그·임시 버킷·정리 작업이 늘어납니다. PrestoDB Iceberg
+커넥터에는 Parquet 파일을 그대로 붙이는 <code>add_files</code>가 없어서
+이 경로를 쓰면 반드시 한 번 더 쓰게 됩니다. Ingest의 컬럼 매핑이나
+파티션 반영이 PoC에서 막힐 때만 다시 검토합니다. 구성 방법과 장단점은
+부록 A에 남겨 두었습니다.</p>
+<p><strong>Q16. 그래서 RAW 쓰기 후보와 우선순위는?</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>순위</th>
+<th>방식</th>
+<th>언제</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>Ingest → RAW 테이블 직접</td>
+<td>기본</td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>스테이징 → Presto INSERT…SELECT (Q15)</td>
+<td>①의 매핑·파티션이 PoC에서 막힐 때만 검토</td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td>Update statement INSERT</td>
+<td>마지막 대안</td>
+</tr>
+</tbody>
+</table>
+<p>S3 커넥터의 Iceberg 직접 쓰기는 어느 카탈로그에 커밋하는지 문서에
+없어 후보에서 뺐습니다.</p>
+<h3 id="실행-순서와-성능">실행 순서와 성능</h3>
+<p><strong>Q17. 수백 개 테이블은 어떤 순서로 도나요?</strong>
+<code>seq_raw_daily</code> 안에서 3단 Loop로 돕니다.</p>
+<pre><code>Loop 1  source   : src_prio order        (etl_src_meta)   skip if outside run_window
+  Loop 2  wave   : exec_wave 1 -&gt; 2 -&gt; 3 (serial)          dependent tables go to later wave
+    Loop 3 table : exec_ord order, parallel up to max_conc of the source
+      -&gt; Run src2raw_* job (1 table)</code></pre>
+<p>L 그룹(대용량)이 먼저 시작해 전체 시간을 줄입니다. 중첩 Loop와 Loop
+안 분기, Parallelism 값의 파라미터 지정은 <strong>[PoC]</strong>입니다.
+안 되면 원천 단위 하위 Pipeline으로 나눕니다. (p.20)</p>
+<p><strong>Q18. 큰 테이블 하나는 어떻게 빨리 읽나요?</strong> 커넥터의
+분할 읽기(Enable partitioned reads)로 노드마다 범위를 나눠 동시에
+읽습니다. 방식은 위에서부터 처음 맞는 것을 고릅니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>원천 조건</th>
+<th>part_mthd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Oracle 파티션 테이블</td>
+<td>ORA_PART</td>
+</tr>
+<tr class="even">
+<td>Db2 DPF 테이블</td>
+<td>DB2_PART</td>
+</tr>
+<tr class="odd">
+<td>인덱스 있는 정수 PK·증가 키</td>
+<td>RANGE</td>
+</tr>
+<tr class="even">
+<td>적합한 키 없는 Oracle</td>
+<td>ROWID_RANGE (DBA_EXTENTS 권한)</td>
+</tr>
+<tr class="odd">
+<td>인덱스 없는 정수 키</td>
+<td>MODULUS (노드마다 Full Scan)</td>
+</tr>
+<tr class="even">
+<td>그 외</td>
+<td>NONE</td>
+</tr>
+</tbody>
+</table>
+<p>row_cnt 기준으로 자동 산정합니다. 1천만 건 이상 L(4분할), 1백만~1천만
+M, 그 미만 S. 원천 세션 수 = 동시 Run의 part_cnt 합계이고 원천 허용 세션
+안에 들어가야 합니다. (p.20, p.21)</p>
+<p><strong>Q19. 대용량을 읽으면 메모리가 터지지 않나요?</strong> 커서를
+한 번 열고 Fetch size 단위로 받아 바로 쓰기까지 흘려보내므로, 메모리는
+행 수가 아니라 fetch size × 버퍼 × 파티션 수에 비례합니다.
+Sort·Aggregator 같은 블로킹 Stage는 RAW Job에 넣지 않습니다. 주의할 것은
+원천 DB의 undo(ORA-01555), 세션 수, 스트리밍하지 않는 JDBC 드라이버(PG는
+autocommit off, MySQL은 useCursorFetch 필요)입니다.</p>
+<h3 id="증분과-재실행">증분과 재실행</h3>
+<p><strong>Q20. 증분(INCR)은 어떻게 하나요?</strong> Pipeline이
+<code>v_watermark</code>(마지막 SUCCESS의 extract_to)로 FROM을 구하고,
+TO는 배치 기준 시각으로 정합니다. FROM~TO를 run_log에 먼저 기록한 뒤
+Job에 <code>from_wm</code>, <code>to_wm</code>으로 넘깁니다. 원천 SQL은
+<code>upd_dt &gt;= FROM AND upd_dt &lt; TO</code>(반열린 구간)입니다.
+실패하면 SUCCESS가 없으니 다음 실행이 같은 FROM부터 다시 읽어 누락이
+없습니다. 삭제 건은 변경일시로 못 잡으므로 주기적 전체 대사나 CDC로
+보완합니다. (p.22)</p>
+<p><strong>Q21. 재실행해도 중복이 안 생기나요?</strong> 네. 네 가지
+규칙으로 보장합니다. 1. 교체 키는 base_dt로 고정합니다 (btch_id 사용 안
+함). 2. 증분 구간은 run_log에 기록한 FROM~TO를 그대로 재사용합니다. 3.
+SUCCESS는 데이터 커밋과 QG 통과 뒤에만 기록합니다. 4. DELETE 전
+snapshot_id를 기록해 두고, 실패하면 그 스냅샷으로 되돌립니다
+<strong>[PoC]</strong>.</p>
+<p>300개 중 3개가 실패하면 3개만 같은 base_dt로 RERUN하고, 성공한
+297개는 건너뜁니다. 과거 일자 재처리는 원천을 다시 읽지 않고 보존된
+RAW에서 BRONZE를 다시 만듭니다. (p.23, p.37)</p>
+<p><strong>Q22. 같은 RAW 테이블을 동시에 두 번 쓰면?</strong> Iceberg
+커밋은 "메타스토어의 포인터 하나를 바꾸는 일"이라 한쪽이 충돌로
+실패합니다. 그래서 같은 테이블은 항상 순차로 실행하고, 시작할 때
+v_batch_latest가 STARTED인지 보고 중복 실행을 막습니다.</p>
+<hr />
+<h2 id="3-bronze-표준화">3. BRONZE 표준화</h2>
+<p><strong>Q23. BRONZE는 어떻게 실행하나요?</strong> 매핑
+메타(etl_map_tbl, etl_map_col, etl_code_map)에서 Python 생성기가 원천별
+SQL을 미리 만들어 Git에 둡니다. <code>seq_brz_{subject}_daily</code>가
+Loop로 <strong>SQL 실행 Job</strong>을 호출해 Presto(Java)로 실행합니다.
+SQL 실행 Job은 Row Generator(1행) → watsonx.data 커넥터(Static
+statement) 구조입니다. Pipeline에는 "Run SQL" 노드가 없습니다.
+(p.24)</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode sql"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> brz_iceberg.qual.deviation</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">WHERE</span> src_sys_cd <span class="op">=</span> <span class="st">&#39;EQUIS&#39;</span> <span class="kw">AND</span> base_dt <span class="op">=</span> <span class="dt">DATE</span> <span class="st">&#39;#base_dt#&#39;</span>;</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> brz_iceberg.qual.deviation (<span class="op">..</span>.)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">trim</span>(s.dev_id), <span class="op">..</span>., <span class="fu">coalesce</span>(c.std_val, <span class="st">&#39;ZZ&#39;</span>), <span class="op">..</span>.</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">FROM</span> raw_iceberg.equis.tb_deviation s</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">LEFT</span> <span class="kw">JOIN</span> <span class="op">..</span>. etl_code_map c <span class="kw">ON</span> <span class="op">..</span>.</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a> <span class="kw">WHERE</span> s.base_dt <span class="op">=</span> <span class="dt">DATE</span> <span class="st">&#39;#base_dt#&#39;</span>;</span></code></pre></div>
+<p><strong>Q24. 카탈로그가 다른 RAW와 BRONZE를 한 SQL에서 쓸 수
+있나요?</strong> 네. <code>raw_iceberg</code>와
+<code>brz_iceberg</code>를 같은 Presto(Java) 엔진에 연결하면
+<code>catalog.schema.table</code> 이름으로 한 문장에서 읽고 씁니다. 다만
+두 테이블을 한 트랜잭션으로 묶을 수는 없습니다. 한 문장이 대상 테이블
+하나의 커밋입니다.</p>
+<p><strong>Q25. 여러 원천을 표준 테이블 하나로 합칠 때(N:1)는?</strong>
+UNION 하나로 합치지 않고 <strong>원천마다 SQL 1개</strong>를 만들어
+순서대로 실행합니다. 원천별로 따로 재실행할 수 있고, 한 원천이 늦거나
+실패해도 다른 원천은 적재됩니다. 키는 <code>src_sys_cd + src_id</code>,
+파티션은 <code>src_sys_cd + base_dt</code>입니다. 같은 표준 테이블에
+쓰는 SQL은 같은 exec_grp로 묶어 순차 실행하고(커밋 충돌 방지), 다른 표준
+테이블끼리는 병렬로 돕니다.</p>
+<p><strong>Q26. DELETE+INSERT와 MERGE는 언제 쓰나요?</strong> 원천의 RAW
+적재 방식으로 정합니다. - <strong>FULL 원천:</strong> RAW 파티션에
+그날의 전체가 있으므로 BRONZE도 <code>src_sys_cd + base_dt</code> 파티션
+DELETE+INSERT입니다(reproc_scope = WINDOW, 일자별 병렬 재처리 가능). -
+<strong>INCR·CT 원천:</strong> RAW 파티션에는 그날 바뀐 행만 있으므로,
+BRONZE는 키(<code>src_sys_cd + src_id</code>) 기준 MERGE로 최신 상태를
+유지합니다(FORWARD, 시작일부터 base_dt 순으로 순차 재처리). CT의 D 행은
+MERGE에서 삭제 또는 삭제 표시로 반영합니다. MERGE는 Presto(Java)에서만
+되고 delete file이 쌓이므로 rewrite_data_files를 주기적으로 돌립니다. ON
+절에 파티션 조건을 넣어 범위를 줄입니다. (p.38)</p>
+<p><strong>Q27. 코드가 매핑되지 않으면?</strong> <code>'ZZ'</code>를
+넣고 원천 코드값도 같이 적재합니다. 행은 버리지 않고 그대로 적재하며,
+미매핑 건은 집계해 통보합니다. code_map을 보완한 뒤 해당 범위만
+재처리합니다. BRONZE Presto SQL에는 Reject 링크가 없으므로 행 단위
+격리는 하지 않습니다.</p>
+<p><strong>Q28. Presto 메모리는 괜찮나요?</strong> 단순 INSERT…SELECT는
+스트리밍이라 메모리를 거의 쓰지 않습니다. 큰 JOIN, GROUP BY,
+MERGE(내부적으로 JOIN)가 Heap 사이징 기준입니다. base_dt 파티션 단위로
+잘라 실행하고, spill-to-disk와 워커 수는 <strong>[PoC]</strong>로
+정합니다.</p>
+<hr />
+<h2 id="4-메타카탈로그">4. 메타·카탈로그</h2>
+<p><strong>Q29. 메타스토어와 카탈로그는 무엇인가요?</strong>
+메타스토어는 "테이블 정의를 적어 두는 장부"이고, 카탈로그는 그 장부에
+"어떤 형식으로" 테이블을 등록할지 정한 단위입니다. 데이터 파일은 어느
+쪽이든 오브젝트 스토리지에 있습니다. - <strong>메타스토어</strong>:
+watsonx.data에 내장된 Hive Metastore(HMS) 호환 서비스입니다. Presto,
+Spark, DataStage Ingest가 모두 이걸 보고 테이블을 찾습니다. 이름, 컬럼,
+위치, 포맷 같은 정의만 담습니다. - <strong>카탈로그</strong>: SQL
+<code>catalog.schema.table</code>의 맨 앞입니다. "버킷 하나 + 테이블
+형식(Iceberg, Hive)"으로 만들고 엔진에 연결해야 조회됩니다.</p>
+<p><strong>Q30. Hive 카탈로그와 Iceberg 카탈로그는 어떻게
+다른가요?</strong> 둘 다 같은 메타스토어를 쓰고, 적는 양이 다릅니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Hive 카탈로그</th>
+<th>Iceberg 카탈로그</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>메타스토어에 적는 것</td>
+<td>정의 전체</td>
+<td>현재 metadata.json 위치만</td>
+</tr>
+<tr class="even">
+<td>테이블 내용</td>
+<td>그 경로에 지금 있는 파일 전부</td>
+<td>스냅샷이 가리키는 파일 목록</td>
+</tr>
+<tr class="odd">
+<td>커밋·스냅샷</td>
+<td>없음 (쓰는 중에 읽으면 일부만 보임)</td>
+<td>포인터를 원자적으로 바꿔 커밋</td>
+</tr>
+<tr class="even">
+<td>파티션</td>
+<td>디렉터리, 파일 추가 후 동기화 필요</td>
+<td>메타데이터 안에서 관리</td>
+</tr>
+<tr class="odd">
+<td>용도</td>
+<td>외부 파일을 테이블처럼 읽기</td>
+<td>정식 데이터 저장소</td>
+</tr>
+</tbody>
+</table>
+<p>우리 설계에서는 Hive 카탈로그를 쓰지 않습니다. 업무 테이블은 모두
+Iceberg입니다.</p>
+<p><strong>Q31. 메타스토어가 있는데 etl_* 메타 테이블이 꼭
+필요한가요?</strong> 필요합니다. 메타스토어는 <strong>"무엇이
+있는가"</strong>(기술 메타)를, etl_*는 <strong>"무엇을, 어떤 순서로,
+어떻게 돌리고, 결과가 어땠는가"</strong>(제어 메타)를 적습니다. -
+메타스토어로 할 수 있는 것: <code>information_schema.columns</code>로
+BRONZE SQL의 컬럼 목록 생성과 스키마 비교(그래서 컬럼 메타 테이블은 두지
+않음), <code>"tbl$snapshots"</code>로 롤백 기준,
+<code>"tbl$partitions"</code>로 QG 건수 보조. - 메타스토어로 못 하는 것:
+원천 접속·추출 조건·분할 컬럼, 실행 순서(src_prio, exec_wave, max_conc),
+N:1 매핑, 실행 이력과 watermark. - 범용 Job 하나가 수백 테이블을 Loop로
+도는 구조라면 Loop가 읽을 목록이 반드시 있어야 합니다. 최소 구성은
+<strong>etl_tbl_meta(원천 정보 포함) + etl_run_log</strong> 두 개이고,
+etl_src_meta, etl_batch_ctl, BRONZE 매핑 메타는 규모와 요건에 따라
+합치거나 뺄 수 있습니다.</p>
+<p><strong>Q32. 메타 테이블은 어디에 어떻게 저장하나요?</strong> RDB
+없이 Iceberg에 둡니다. - <strong>정의 메타</strong>(etl_src_meta,
+etl_tbl_meta, etl_map_*): 엑셀 정의서 → 생성기 → 배포 때 전체
+교체(overwrite). 직접 수정 금지. - <strong>상태
+메타</strong>(etl_batch_ctl, etl_run_log): UPDATE 없이 이벤트 행만
+추가합니다(STARTED → SUCCESS/FAILED, Run당 2행). 최신 상태는
+<code>v_run_latest</code>, 다음 증분 시작점은 <code>v_watermark</code>
+View로 구합니다. UPDATE·MERGE를 반복하면 Iceberg에 delete file이 쌓이고
+동시 충돌이 늘어서 append-only로 정했습니다. (p.26)</p>
+<p><strong>Q33. 데이터 커밋과 상태 기록이 따로 놀면?</strong> 순서로
+막습니다. STARTED 기록 → 데이터 커밋(snapshot_id 확보) → QG → SUCCESS
+기록. SUCCESS가 빠지면 같은 구간을 다시 읽을 뿐이고(파티션 교체라 안전),
+데이터 없이 SUCCESS가 찍히는 일은 생기지 않습니다. 강제 종료로 남은
+STARTED는 N시간이 지나면 FAILED로 봅니다. 배치 중에는 메타를 배포하지
+않고, 배치 시작 때 메타 snapshot_id를 batch_ctl에 기록합니다. (p.27)</p>
+<hr />
+<h2 id="5-품질-게이트와-오류">5. 품질 게이트와 오류</h2>
+<p><strong>Q34. QG1과 QG2는 무엇을 보나요?</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>게이트</th>
+<th>구간</th>
+<th>검증</th>
+<th>실패 시</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>QG1</td>
+<td>원천 → RAW</td>
+<td>원천과 RAW 건수 대조</td>
+<td>원인 분석 후 해당 테이블 재수집</td>
+</tr>
+<tr class="even">
+<td>QG2</td>
+<td>RAW → BRONZE</td>
+<td>건수·핵심 컬럼 집계 대조, 코드 매핑 적용</td>
+<td>미매핑 집계 통보, 매핑 보완 후 재처리</td>
+</tr>
+</tbody>
+</table>
+<p>판정 기준(허용 오차 등)은 데이터 아키텍처 정의서를 따르고,
+파이프라인은 실행·기록(run_log의 qg_result)·분기를 맡습니다. (p.32)</p>
+<p><strong>Q35. RAW·BRONZE에서 한 테이블이 실패하면 전체가
+멈추나요?</strong> 아닙니다. RAW·BRONZE는 실패 대상을 run_log에 기록하고
+나머지를 계속 돌립니다. 끝난 뒤 RERUN으로 실패한 것만 같은 base_dt로
+다시 돌립니다. SILVER·GOLD는 선행이 실패하면 하위를 멈춥니다. 행 단위
+격리({테이블}_err)는 Transformer Reject가 가능한 Job에만 적용합니다. RAW
+Ingest와 BRONZE Presto SQL에는 Reject 링크가 없으므로, RAW는 QG1 건수
+대조로, BRONZE는 코드 미매핑 'ZZ' 적재와 집계 통보(Q27), QG2로 품질을
+관리합니다. (p.36)</p>
+<hr />
+<h2 id="6-poc로-확인할-것-rawbronze">6. PoC로 확인할 것
+(RAW·BRONZE)</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구분</th>
+<th>항목</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RCP</td>
+<td>Transformer의 미정의 컬럼 통과와 파생 컬럼 추가, RCP 설정
+위치·기본값</td>
+</tr>
+<tr class="even">
+<td>Ingest</td>
+<td>RCP 컬럼 매핑(이름/위치), 대소문자, 파티션 스펙, Before SQL 실행,
+원천 컬럼 추가 시 동작</td>
+</tr>
+<tr class="odd">
+<td>쓰기 대안</td>
+<td>(①이 막힐 때만) Update statement INSERT 성능과 바인딩 표기, 스테이징
+경로</td>
+</tr>
+<tr class="even">
+<td>Pipeline</td>
+<td>메타 조회 결과를 Loop 목록으로 전달, 중첩 Loop·Loop 안 분기,
+Parallelism 파라미터</td>
+</tr>
+<tr class="odd">
+<td>분할 읽기</td>
+<td>방식별 성능, ROWID 권한, Array/Fetch size</td>
+</tr>
+<tr class="even">
+<td>암호화</td>
+<td>enc_cols를 범용 Job에서 동적으로 처리 가능 여부</td>
+</tr>
+<tr class="odd">
+<td>Iceberg</td>
+<td>파티션 DELETE + Ingest Append 2커밋 동작, snapshot 롤백, MERGE 성능,
+expire·orphan 정리, Presto 메모리</td>
+</tr>
+<tr class="even">
+<td>메타</td>
+<td>상태 테이블 동시 append 실패율, FOR VERSION AS OF 조회, 고아 STARTED
+기준 시간</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택">부록 A.
+Parquet 스테이징 + Hive 카탈로그 (대안, 현재 미채택)</h2>
+<p>Ingest가 막힐 때를 대비해 알아 두는 경로입니다. 기본안(Ingest)에서는
+쓰지 않습니다. (Q15)</p>
+<pre><code>DataStage (S3 connector, Parquet) --&gt; s3://stg-bucket/{src}/{table}/base_dt=.../*.parquet
+                                              ^
+hive_stg catalog --- metastore: name, columns, location, format (full definition)
+                                              |
+Presto:  DELETE FROM raw_iceberg... WHERE base_dt = ...
+         INSERT INTO raw_iceberg.{src}.{table} SELECT ... FROM hive_stg.{src}.{table}
+                                              |
+                                              v
+                              s3://raw-bucket/... (Iceberg, 1 commit)</code></pre>
+<p><strong>구성 순서</strong> 1. Infrastructure manager에서 임시 버킷을
+추가하고 카탈로그 유형을 Apache Hive로 지정합니다(예:
+<code>hive_stg</code>). 콘솔은 버킷과 카탈로그를 1:1로 묶으므로 Iceberg
+버킷과 분리합니다. 2. 이 카탈로그를 기존 Presto(Java) 엔진에 연결합니다.
+새 엔진은 필요 없습니다. 3. 파일 경로에 external table을 정의합니다.
+<code>CREATE TABLE hive_stg.lims.x (col1 varchar, ...) WITH (format='PARQUET', external_location='s3a://stg-bucket/lims/x/')</code>
+4. Presto로 DELETE 후 INSERT…SELECT를 실행합니다. RAW→BRONZE와 같은 SQL
+실행 Job을 쓸 수 있습니다. 5. 임시 파일과 external table을 정리합니다.
+external table을 DROP해도 파일은 남습니다.</p>
+<p><strong>Hive 테이블의 특성</strong> - 스냅샷·트랜잭션이 없습니다.
+쓰는 도중에 읽으면 일부만 보일 수 있습니다. - 경로의 파일을 바꾸면
+테이블 내용도 바로 바뀝니다. 배치마다 경로를
+나누면(<code>.../batch_id=.../</code>) 재처리와 정리가 쉽습니다. -
+파티션 경로를 쓰면 파일 추가 후 파티션 동기화 CALL이 필요합니다.</p>
+<p><strong>왜 이렇게 해야 하나:</strong> PrestoDB Iceberg 커넥터에는
+Parquet 파일을 그대로 Iceberg에 붙이는
+<code>add_files</code>(Spark·Trino에는 있음)가 없고,
+<code>register_table</code>은 Iceberg 메타데이터가 이미 있는 테이블만
+등록합니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>장점</th>
+<th>단점</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>스테이징</td>
+<td>테이블당 커밋 1회, 컬럼 매핑·소문자·캐스팅을 SQL로 통제, 적재만
+실패하면 원천 재조회 불필요, 적재 전 검증 가능</td>
+<td>두 번 쓰고 저장, 테이블별 스테이징 DDL 필요(메타에서 생성), Hive
+카탈로그·임시 버킷·정리 운영, Presto 부하</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Hive 카탈로그를 쓸 수 없으면 Iceberg 스테이징 테이블(Ingest +
+Replace) → Presto INSERT…SELECT로 대신할 수 있습니다. Replace는 이전
+스냅샷과 파일을 남기므로 expire·orphan 정리를 함께 돌립니다.</li>
+<li><strong>[PoC]</strong> 현장에서 Hive 카탈로그·버킷 추가 허용,
+external_location 허용, DataStage가 쓴 Parquet의 decimal·timestamp를
+Presto Hive가 그대로 읽는지.</li>
+</ul>
+<h2 id="부록-b-iceberg-물리-구조와-커밋">부록 B. Iceberg 물리 구조와
+커밋</h2>
+<p><strong>메타스토어는 Oracle data dictionary와 비슷합니다.</strong>
+"테이블이 무엇이고 어디 있는지"를 적어 두는 곳입니다. 다른 점은 세
+가지입니다. - 엔진 밖의 별도 서비스라 Presto, Spark, DataStage Ingest가
+같이 봅니다. - 직접 조회하지 않고 Presto의
+<code>information_schema.columns</code>(≈ ALL_TAB_COLUMNS),
+<code>"tbl$snapshots"</code> 등으로 봅니다. - Iceberg 테이블은
+메타스토어에 "현재 metadata.json 위치"만 있고, 컬럼·스냅샷·파일 목록은
+스토리지의 메타데이터 파일에 있습니다. 권한·세션·통계는 메타스토어에
+없고, 권한은 watsonx.data Access control이 관리합니다.</p>
+<p><strong>Iceberg는 서버가 아니라 파일 배치 규칙입니다.</strong>
+스토리지에는 파일만 생깁니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>파일</th>
+<th>형식</th>
+<th>언제 생기나</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>데이터 파일</td>
+<td>Parquet (기본값)</td>
+<td>INSERT·Ingest 때마다 새 파일</td>
+</tr>
+<tr class="even">
+<td>delete 파일</td>
+<td>Parquet</td>
+<td>DELETE·MERGE 때 (Presto는 merge-on-read: 원본 대신 "지울 행 목록"을
+씀)</td>
+</tr>
+<tr class="odd">
+<td>metadata.json</td>
+<td>JSON</td>
+<td>커밋마다 1개 (스키마, 파티션 스펙, 스냅샷 목록)</td>
+</tr>
+<tr class="even">
+<td>manifest list, manifest</td>
+<td>Avro</td>
+<td>커밋마다 (스냅샷별 파일 목록, 파일별 건수·min/max)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ingest로 3일 적재한 RAW 테이블의 모습</strong> (base_dt
+파티션, 4노드 분할 읽기)</p>
+<pre><code>s3://raw-bucket/lims/sample_result/
+  data/
+    base_dt=2026-12-13/  00000-node0-....parquet ... 00003-node3-....parquet
+    base_dt=2026-12-14/  (4 files)
+    base_dt=2026-12-15/  (4 files, rerun; old 12/15 files unreferenced until cleanup)
+  metadata/
+    00001-....metadata.json   &lt;- CREATE TABLE (DDL)
+    00002-....metadata.json   &lt;- 12/13 commit
+    00003-....metadata.json   &lt;- 12/14 commit
+    00004-....metadata.json   &lt;- 12/15 delete before rerun
+    00005-....metadata.json   &lt;- 12/15 rerun commit (current)
+    snap-&lt;id&gt;-....avro        &lt;- manifest list (1 per snapshot)
+    &lt;uuid&gt;-m0.avro            &lt;- manifest
+
+ wxd metastore: lims.sample_result -&gt; metadata/00005-....metadata.json</code></pre>
+<ul>
+<li><strong>커밋</strong> = Parquet를 먼저 쓰고, 새 manifest와
+metadata.json을 만든 뒤, 메타스토어 포인터를 v4→v5로 바꾸는 일입니다.
+포인터가 바뀌기 전에는 아무도 새 데이터를 보지 못하므로 실패해도 반쯤 쓴
+데이터가 보이지 않습니다.</li>
+<li><strong>롤백</strong> = 포인터를 예전 스냅샷으로 돌리는 일이라
+데이터를 다시 쓰지 않습니다.</li>
+<li><strong>정리:</strong> 지난 metadata와 참조되지 않는 Parquet는
+<code>expire_snapshots</code>, <code>remove_orphan_files</code>로, 작은
+파일과 delete 파일은 <code>rewrite_data_files</code>로 정리합니다.
+스토리지에서 파일을 손으로 지우거나 넣으면 테이블이 깨집니다.</li>
+</ul>
+<p><strong>동시 쓰기:</strong> 한 Job Run 안에서 노드들이 Parquet 파일을
+병렬로 쓰는 것은 문제가 없습니다(커밋은 마지막에 1회). 충돌은 서로 다른
+Run이나 SQL 2개가 같은 테이블에 각자 커밋할 때 납니다. 둘 다 같은 버전을
+보고 다음 버전을 만들려 하므로 늦게 끝난 쪽이 실패합니다. 그래서 같은
+테이블은 순차, 다른 테이블끼리는 병렬입니다.</p>
+<p><strong>Ingest는 누가 파일을 쓰나:</strong> 커넥터가 씁니다. 대상
+테이블 이름만 주면 커넥터가 watsonx.data에서 버킷 위치를 찾아 Parquet를
+쓰고 커밋합니다. 우리가 파일을 따로 올리지 않습니다. watsonx.data 콘솔의
+"Ingestion"(올려 둔 파일을 Spark가 적재)과는 다른 기능입니다.</p>
+<ul>
+<li><strong>[PoC]</strong> Ingest가 파티션 스펙대로
+<code>base_dt=</code> 경로에 쓰는지, 노드별 파일 + Append 커밋 1회인지 →
+적재 직후 <code>"tbl$snapshots"</code>, <code>"tbl$files"</code>,
+<code>"tbl$partitions"</code>로 확인.</li>
+</ul>
+<h2 id="부록-c-대상-테이블-1개--run의-뜻">부록 C. "대상 테이블 1개 /
+Run"의 뜻</h2>
+<p>Run 하나는 대상 테이블 딱 하나만 처리합니다.
+<code>seq_raw_daily</code>의 Loop가 같은 범용 Job을 파라미터만 바꿔
+테이블별로 호출하고, 그 호출 하나하나가 Job Run입니다. Oracle로 치면
+Job은 프로시저 정의, Run은 <code>EXEC proc('tb_deviation')</code> 1회
+호출입니다.</p>
+<pre><code>Job (1)     : src2raw_ora_full
+Job Run (N) : run #1 tgt=raw_iceberg.equis.tb_deviation
+              run #2 tgt=raw_iceberg.crms.tb_customer
+              run #3 tgt=raw_iceberg.sap.mara  (4 partitions, still 1 run)
+seq_raw_daily Loop reads etl_tbl_meta and calls the generic job per table</code></pre>
+<p><strong>주어는 Run입니다.</strong> Run 하나가 여러 테이블을 다루지는
+않지만, 테이블 하나에 Run이 여러 번 생길 수는 있습니다. - 실패 후 RERUN
+(같은 base_dt로 다시 실행) - API 수집의 기간·페이지 분할 호출 - CT
+테이블이 최소 유효 버전을 넘겨 FULL로 재적재할 때 - 초기 적재를 구간으로
+나눠 여러 번 실행할 때</p>
+<p>Run 하나는 대상 1개에만 씁니다(RAW는 DELETE와 Append로 커밋 2회).
+run_log에는 Run마다 이벤트 행 2개(STARTED, SUCCESS 또는 FAILED)를
+남깁니다. 이렇게 나누면 실패한 테이블만 다시 돌릴 수 있고, 테이블끼리
+병렬로 돌리며, 같은 테이블에 쓰기가 겹치지 않게 통제하고, 테이블별로
+이력을 추적할 수 있습니다. 같은 테이블의 Run 여러 개는 항상 순차로
+실행합니다.</p>
+</body>
+</html>

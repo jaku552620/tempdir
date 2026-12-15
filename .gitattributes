@@ -5,3 +5,4 @@
 *.tgz binary
 *.gz binary
 *.part* binary
+*.html text eol=lf
