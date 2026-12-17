@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>RAW 반복 실행 예시</title>
+<style>
+body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR',sans-serif;color:#1f2a37;margin:24px;max-width:1180px}
+h1{font-size:20px;color:#0C2340;margin:0 0 4px} h2{font-size:16px;color:#0C2340;margin:30px 0 8px;border-left:4px solid #0C2340;padding-left:8px}
+p,li{font-size:13.5px;line-height:1.6} p.sub{color:#5b6573;margin:0 0 14px}
+svg{width:100%;height:auto;display:block;margin:6px 0}
+table{border-collapse:collapse;font-size:12.5px;width:100%;margin:6px 0}
+th,td{border:1px solid #cfd6df;padding:6px 8px;text-align:left} th{background:#0C2340;color:#fff}
+td.c{text-align:center} tr.big td{background:#eef1f5}
+.box{background:#F4F6F9;border-radius:8px;padding:10px 14px;font-size:13px;margin:8px 0}
+.warn{background:#FFF6E5;border-radius:8px;padding:10px 14px;font-size:13px;margin:8px 0}
+</style></head><body>
+<h1>RAW 반복 실행 예시: 메타 → 실제 실행</h1>
+<p class="sub">원천 3개 · 테이블 16개 예시로, 메타에 무엇을 넣으면 반복 1·2·3이 실제로 어떻게 돌아가는지 보여 줌 (테이블명·건수·시간은 설명용 가정)</p>
+
+<h2>1. 메타에 넣는 값 (예시)</h2>
+<p><b>원천 정보</b>: 원천 시스템마다 1행. 반복 1이 이 표를 읽음</p>
+<table><tr><th>원천</th><th>DB 유형</th><th>우선순위</th><th>동시 실행 상한</th><th>수집 허용 시간대</th><th>의미</th></tr>
+<tr><td>ERP</td><td>Oracle</td><td class="c">1</td><td class="c">4</td><td>00:00 ~ 05:00</td><td>먼저 수집, 테이블 4개까지 동시에</td></tr>
+<tr><td>MES</td><td>MS-SQL</td><td class="c">1</td><td class="c">3</td><td>00:00 ~ 05:00</td><td>ERP와 같은 순위라 동시에 시작</td></tr>
+<tr><td>QMS</td><td>Oracle</td><td class="c">2</td><td class="c">2</td><td>01:00 ~ 05:00</td><td>순위 1 원천이 모두 끝난 뒤 시작</td></tr></table>
+<p><b>수집 대상</b>: 테이블마다 1행. 반복 2·3이 이 표를 읽음</p>
+<table><tr><th>원천</th><th>테이블</th><th>건수(약)</th><th>수집 방식</th><th>실행 그룹</th><th>그룹 내 순서</th><th>분할 수</th><th>분할 기준</th></tr>
+<tr class="big"><td>ERP</td><td>tb_lot_hist</td><td>3,200만</td><td>증분</td><td class="c">1</td><td class="c">1</td><td class="c">4</td><td>lot_id 범위</td></tr>
+<tr class="big"><td>ERP</td><td>tb_order</td><td>800만</td><td>증분</td><td class="c">1</td><td class="c">2</td><td class="c">2</td><td>order_no 범위</td></tr>
+<tr><td>ERP</td><td>code_a ~ code_f (6개)</td><td>각 1만 이하</td><td>전체</td><td class="c">2</td><td class="c">1~6</td><td class="c">1</td><td>-</td></tr>
+<tr class="big"><td>MES</td><td>tb_test_result</td><td>1,500만</td><td>변경 추적</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td>-</td></tr>
+<tr><td>MES</td><td>equip · line · recipe · shift</td><td>각 10만 이하</td><td>전체</td><td class="c">2</td><td class="c">1~4</td><td class="c">1</td><td>-</td></tr>
+<tr><td>QMS</td><td>deviation · capa</td><td>각 5만 이하</td><td>전체 · 증분</td><td class="c">1</td><td class="c">1~2</td><td class="c">1</td><td>-</td></tr></table>
+<div class="box">건수는 사람이 적지 않고 원천에서 주기적으로 조회해 채우고, 실행 그룹·분할 수는 건수 기준 규칙으로 정함 (예: 1,000만 건 이상 → 그룹 1·분할 4, 500만 이상 → 그룹 1·분할 2, 그 외 → 그룹 2·분할 1). 담당자는 예외만 손으로 조정함</div>
+
+<h2>2. 반복 1·2·3이 메타를 어떻게 쓰나</h2>
+<svg viewBox="0 0 1180 330" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker></defs>
+<rect x="10" y="10" width="1160" height="310" rx="10" fill="#F4F6F9" stroke="#5F7186"/>
+<text x="26" y="34" font-size="13" font-weight="bold" fill="#5F7186">RAW 파이프라인</text>
+<!-- L1 -->
+<rect x="26" y="48" width="360" height="256" rx="8" fill="#fff" stroke="#5F7186" stroke-dasharray="6 3"/>
+<text x="40" y="70" font-size="13" font-weight="bold" fill="#5F7186">반복 1  원천 시스템</text>
+<text x="40" y="92" font-size="11.5" fill="#1f2a37">읽는 메타: 원천 정보 (우선순위 · 상한)</text>
+<text x="40" y="114" font-size="11.5" fill="#1f2a37">• 우선순위 1 → 2 → … 순서대로</text>
+<text x="40" y="134" font-size="11.5" fill="#1f2a37">• 같은 우선순위 원천끼리는 동시에</text>
+<rect x="40" y="150" width="150" height="34" rx="5" fill="#5F7186"/><text x="115" y="172" font-size="11.5" fill="#fff" text-anchor="middle">순위 1: ERP · MES</text>
+<line x1="192" y1="167" x2="220" y2="167" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="222" y="150" width="150" height="34" rx="5" fill="#7f90a4"/><text x="297" y="172" font-size="11.5" fill="#fff" text-anchor="middle">순위 2: QMS</text>
+<text x="40" y="214" font-size="11" fill="#5b6573">구현: 우선순위 순서 반복(순차) 안에</text>
+<text x="40" y="232" font-size="11" fill="#5b6573">원천별 반복(병렬) → 원천마다</text>
+<text x="40" y="250" font-size="11" fill="#5b6573">"원천 1개 처리" 하위 파이프라인 호출</text>
+<text x="40" y="274" font-size="11" fill="#5b6573">원천이 늘어도 메타 1행 추가로 끝</text>
+<line x1="388" y1="176" x2="406" y2="176" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<!-- L2 -->
+<rect x="408" y="48" width="360" height="256" rx="8" fill="#fff" stroke="#1428A0" stroke-dasharray="6 3"/>
+<text x="422" y="70" font-size="13" font-weight="bold" fill="#1428A0">반복 2  실행 그룹 (원천 1개 안)</text>
+<text x="422" y="92" font-size="11.5" fill="#1f2a37">읽는 메타: 수집 대상의 실행 그룹</text>
+<text x="422" y="114" font-size="11.5" fill="#1f2a37">• 그룹 1 → 그룹 2 순서대로</text>
+<text x="422" y="134" font-size="11.5" fill="#1f2a37">• 앞 그룹이 다 끝나야 다음 그룹</text>
+<rect x="422" y="150" width="150" height="34" rx="5" fill="#1428A0"/><text x="497" y="172" font-size="11.5" fill="#fff" text-anchor="middle">그룹 1: 대용량</text>
+<line x1="574" y1="167" x2="602" y2="167" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="604" y="150" width="150" height="34" rx="5" fill="#6f7fd0"/><text x="679" y="172" font-size="11.5" fill="#fff" text-anchor="middle">그룹 2: 소량</text>
+<text x="422" y="214" font-size="11" fill="#5b6573">왜 나누나: 오래 걸리는 테이블을 먼저</text>
+<text x="422" y="232" font-size="11" fill="#5b6573">시작해 전체 종료 시각을 당기고, 큰 테이블</text>
+<text x="422" y="250" font-size="11" fill="#5b6573">끼리 원천 DB에 한꺼번에 몰리지 않게 함</text>
+<text x="422" y="274" font-size="11" fill="#5b6573">구현: 그룹 목록 반복(순차)</text>
+<line x1="770" y1="176" x2="788" y2="176" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<!-- L3 -->
+<rect x="790" y="48" width="366" height="256" rx="8" fill="#fff" stroke="#007E99" stroke-dasharray="6 3"/>
+<text x="804" y="70" font-size="13" font-weight="bold" fill="#007E99">반복 3  테이블 (그룹 1개 안)</text>
+<text x="804" y="92" font-size="11.5" fill="#1f2a37">읽는 메타: 수집 대상 (순서 · 방식 · 분할)</text>
+<text x="804" y="114" font-size="11.5" fill="#1f2a37">• 동시에 최대 "원천 상한"개까지</text>
+<text x="804" y="134" font-size="11.5" fill="#1f2a37">• 테이블 1개 = Job Run 1건</text>
+<g font-size="10.5" text-anchor="middle">
+<rect x="804" y="150" width="80" height="34" rx="5" fill="#007E99"/><text x="844" y="171" fill="#fff">Run</text>
+<rect x="890" y="150" width="80" height="34" rx="5" fill="#007E99"/><text x="930" y="171" fill="#fff">Run</text>
+<rect x="976" y="150" width="80" height="34" rx="5" fill="#007E99"/><text x="1016" y="171" fill="#fff">Run</text>
+<rect x="1062" y="150" width="80" height="34" rx="5" fill="#007E99"/><text x="1102" y="171" fill="#fff">Run</text></g>
+<text x="804" y="214" font-size="11" fill="#5b6573">구현: 테이블 목록 반복(병렬, 병렬 수 =</text>
+<text x="804" y="232" font-size="11" fill="#5b6573">원천 상한) → Run DataStage job 노드에</text>
+<text x="804" y="250" font-size="11" fill="#5b6573">테이블 · 컬럼 · 구간 · 분할 값을 넘김</text>
+<text x="804" y="274" font-size="11" fill="#5b6573">자리가 비면 다음 테이블이 들어감</text>
+</svg>
+
+<h2>3. 실제 실행 모습 (타임라인)</h2>
+<svg viewBox="0 0 1180 382" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker></defs><text x="22" y="30" font-size="13" font-weight="bold" fill="#0C2340">하루 RAW 실행 타임라인 (예시 메타 기준 · 시간은 설명용 가정)</text><rect x="10" y="70" width="1160" height="114" fill="#F4F6F9"/><text x="22" y="123.0" font-size="13" font-weight="bold" fill="#0C2340">ERP (Oracle)</text><text x="22" y="141.0" font-size="11" fill="#5b6573">우선순위 1 · 상한 4</text><text x="202" y="92" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 1</text><text x="202" y="118" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 2</text><text x="202" y="144" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 3</text><text x="202" y="170" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 4</text><rect x="210" y="75" width="547" height="21" rx="4" fill="#5F7186"/><text x="216" y="90" font-size="10.5" fill="#fff">tb_lot_hist  3,200만 · 증분 · 분할 4</text><rect x="210" y="101" width="327" height="21" rx="4" fill="#7f90a4"/><text x="216" y="116" font-size="10.5" fill="#fff">tb_order  800만 · 증분 · 분할 2</text><rect x="760" y="75" width="52" height="21" rx="4" fill="#c9d3de"/><text x="766" y="90" font-size="10.5" fill="#0C2340">code_a</text><rect x="760" y="101" width="52" height="21" rx="4" fill="#c9d3de"/><text x="766" y="116" font-size="10.5" fill="#0C2340">code_b</text><rect x="760" y="127" width="52" height="21" rx="4" fill="#c9d3de"/><text x="766" y="142" font-size="10.5" fill="#0C2340">code_c</text><rect x="760" y="153" width="52" height="21" rx="4" fill="#c9d3de"/><text x="766" y="168" font-size="10.5" fill="#0C2340">code_d</text><rect x="815" y="75" width="52" height="21" rx="4" fill="#c9d3de"/><text x="821" y="90" font-size="10.5" fill="#0C2340">code_e</text><rect x="815" y="101" width="52" height="21" rx="4" fill="#c9d3de"/><text x="821" y="116" font-size="10.5" fill="#0C2340">code_f</text><rect x="10" y="190" width="1160" height="88" fill="#fff"/><text x="22" y="230.0" font-size="13" font-weight="bold" fill="#0C2340">MES (MS-SQL)</text><text x="22" y="248.0" font-size="11" fill="#5b6573">우선순위 1 · 상한 3</text><text x="202" y="212" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 1</text><text x="202" y="238" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 2</text><text x="202" y="264" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 3</text><rect x="210" y="195" width="437" height="21" rx="4" fill="#5F7186"/><text x="216" y="210" font-size="10.5" fill="#fff">tb_test_result  1,500만 · 변경 추적</text><rect x="650" y="195" width="52" height="21" rx="4" fill="#c9d3de"/><text x="656" y="210" font-size="10.5" fill="#0C2340">equip</text><rect x="650" y="221" width="52" height="21" rx="4" fill="#c9d3de"/><text x="656" y="236" font-size="10.5" fill="#0C2340">line</text><rect x="650" y="247" width="52" height="21" rx="4" fill="#c9d3de"/><text x="656" y="262" font-size="10.5" fill="#0C2340">recipe</text><rect x="705" y="195" width="52" height="21" rx="4" fill="#c9d3de"/><text x="711" y="210" font-size="10.5" fill="#0C2340">shift</text><rect x="10" y="284" width="1160" height="62" fill="#F4F6F9"/><text x="22" y="311.0" font-size="13" font-weight="bold" fill="#0C2340">QMS (Oracle)</text><text x="22" y="329.0" font-size="11" fill="#5b6573">우선순위 2 · 상한 2</text><text x="202" y="306" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 1</text><text x="202" y="332" font-size="9.5" fill="#9aa3ad" text-anchor="end">자리 2</text><rect x="870" y="289" width="41" height="21" rx="4" fill="#c9d3de"/><text x="876" y="304" font-size="10.5" fill="#0C2340">deviation</text><rect x="870" y="315" width="63" height="21" rx="4" fill="#c9d3de"/><text x="876" y="330" font-size="10.5" fill="#0C2340">capa</text><line x1="210" y1="62" x2="210" y2="352" stroke="#e1e6ec"/><text x="210" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">0분</text><line x1="320" y1="62" x2="320" y2="352" stroke="#e1e6ec"/><text x="320" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">10분</text><line x1="430" y1="62" x2="430" y2="352" stroke="#e1e6ec"/><text x="430" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">20분</text><line x1="540" y1="62" x2="540" y2="352" stroke="#e1e6ec"/><text x="540" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">30분</text><line x1="650" y1="62" x2="650" y2="352" stroke="#e1e6ec"/><text x="650" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">40분</text><line x1="760" y1="62" x2="760" y2="352" stroke="#e1e6ec"/><text x="760" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">50분</text><line x1="870" y1="62" x2="870" y2="352" stroke="#e1e6ec"/><text x="870" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">60분</text><line x1="980" y1="62" x2="980" y2="352" stroke="#e1e6ec"/><text x="980" y="56" font-size="10.5" fill="#5b6573" text-anchor="middle">70분</text><line x1="760" y1="70" x2="760" y2="184" stroke="#1428A0" stroke-width="2" stroke-dasharray="5 3"/><circle cx="760" cy="172" r="9" fill="#1428A0"/><text x="760" y="176" font-size="11" fill="#fff" font-weight="bold" text-anchor="middle">1</text><line x1="650" y1="190" x2="650" y2="278" stroke="#1428A0" stroke-width="2" stroke-dasharray="5 3"/><circle cx="650" cy="266" r="9" fill="#1428A0"/><text x="650" y="270" font-size="11" fill="#fff" font-weight="bold" text-anchor="middle">2</text><line x1="870" y1="70" x2="870" y2="346" stroke="#007E99" stroke-width="2" stroke-dasharray="5 3"/><circle cx="870" cy="334" r="9" fill="#007E99"/><text x="870" y="338" font-size="11" fill="#fff" font-weight="bold" text-anchor="middle">3</text><text x="210" y="370" font-size="11.5" fill="#1428A0" font-weight="bold">① ERP 그룹 1 종료 → 그룹 2 시작    ② MES 그룹 1 종료 → 그룹 2 시작</text><text x="730" y="370" font-size="11.5" fill="#007E99" font-weight="bold">③ 우선순위 1 원천 모두 종료 → 우선순위 2(QMS) 시작</text></svg>
+<div class="box">
+<b>읽는 법</b><br>
+• 시작(0분)에 ERP·MES가 동시에 시작함 (반복 1, 같은 우선순위)<br>
+• ERP는 그룹 1의 두 테이블이 먼저 돌고, 둘 다 끝난 50분에 그룹 2 소량 테이블 6개가 시작함. 상한 4라 4개 먼저, 자리가 나면 나머지 2개 (반복 2·3)<br>
+• MES는 상한 3이라 소량 테이블 3개 먼저, 1개는 다음 자리에 들어감<br>
+• QMS는 우선순위 2라 ERP·MES가 모두 끝난 60분에 시작함<br>
+• 한 테이블이 실패해도 같은 그룹의 다른 테이블은 계속 돌고, 실패 테이블은 실행 기록에 남아 나중에 그 테이블만 다시 실행함
+</div>
+<div class="warn"><b>그룹을 나눈 비용</b>: ERP tb_order는 30분에 끝났지만 그룹 2는 tb_lot_hist가 끝나는 50분까지 기다림. 5.4 문서상 병렬 반복(Loop in parallel)에는 "동시에 실행할 최대 작업 수(Parallelism)" 설정이 있어 상한만큼만 돌림. 끝난 자리에 다음 테이블이 바로 들어가는 방식이면, 그룹을 하나로 합치고 큰 테이블을 앞 순서에 두는 것만으로 이 대기를 없앨 수 있음 → 기술 검증 2번에서 확인 후 그룹 수를 정함</div>
+
+<h2>4. 대용량 테이블 1개는 어떻게 도나 (tb_lot_hist · 3,200만 건 · 분할 4)</h2>
+<svg viewBox="0 0 1180 300" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker></defs>
+<rect x="10" y="10" width="1160" height="280" rx="10" fill="#fff" stroke="#1428A0"/>
+<text x="26" y="34" font-size="13" font-weight="bold" fill="#1428A0">Job Run 1건 (반복 3에서 자리 1개만 차지)</text>
+<rect x="26" y="60" width="170" height="200" rx="8" fill="#fff" stroke="#7A8594"/>
+<text x="111" y="140" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">ERP 원천 DB</text>
+<text x="111" y="160" font-size="11" fill="#5b6573" text-anchor="middle">tb_lot_hist</text>
+<text x="111" y="178" font-size="11" fill="#5b6573" text-anchor="middle">세션 4개 사용</text>
+<g font-size="11">
+<line x1="198" y1="82" x2="256" y2="82" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="258" y="62" width="240" height="40" rx="6" fill="#5F7186"/><text x="272" y="79" fill="#fff" font-weight="bold">분할 0  읽기</text><text x="272" y="95" fill="#DDE3EA">lot_id 1 ~ 800만</text><line x1="500" y1="82" x2="556" y2="82" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="558" y="62" width="150" height="40" rx="6" fill="#007E99"/><text x="633" y="87" fill="#fff" text-anchor="middle">관리 컬럼 추가</text><line x1="710" y1="82" x2="770" y2="160" stroke="#5b6573" stroke-width="1.2" marker-end="url(#ar)"/><line x1="198" y1="131" x2="256" y2="131" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="258" y="111" width="240" height="40" rx="6" fill="#5F7186"/><text x="272" y="128" fill="#fff" font-weight="bold">분할 1  읽기</text><text x="272" y="144" fill="#DDE3EA">800만 ~ 1,600만</text><line x1="500" y1="131" x2="556" y2="131" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="558" y="111" width="150" height="40" rx="6" fill="#007E99"/><text x="633" y="136" fill="#fff" text-anchor="middle">관리 컬럼 추가</text><line x1="710" y1="131" x2="770" y2="160" stroke="#5b6573" stroke-width="1.2" marker-end="url(#ar)"/><line x1="198" y1="180" x2="256" y2="180" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="258" y="160" width="240" height="40" rx="6" fill="#5F7186"/><text x="272" y="177" fill="#fff" font-weight="bold">분할 2  읽기</text><text x="272" y="193" fill="#DDE3EA">1,600만 ~ 2,400만</text><line x1="500" y1="180" x2="556" y2="180" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="558" y="160" width="150" height="40" rx="6" fill="#007E99"/><text x="633" y="185" fill="#fff" text-anchor="middle">관리 컬럼 추가</text><line x1="710" y1="180" x2="770" y2="160" stroke="#5b6573" stroke-width="1.2" marker-end="url(#ar)"/><line x1="198" y1="229" x2="256" y2="229" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="258" y="209" width="240" height="40" rx="6" fill="#5F7186"/><text x="272" y="226" fill="#fff" font-weight="bold">분할 3  읽기</text><text x="272" y="242" fill="#DDE3EA">2,400만 ~ 3,200만</text><line x1="500" y1="229" x2="556" y2="229" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/><rect x="558" y="209" width="150" height="40" rx="6" fill="#007E99"/><text x="633" y="234" fill="#fff" text-anchor="middle">관리 컬럼 추가</text><line x1="710" y1="229" x2="770" y2="160" stroke="#5b6573" stroke-width="1.2" marker-end="url(#ar)"/></g>
+<rect x="772" y="110" width="190" height="100" rx="8" fill="#5F7186"/>
+<text x="867" y="140" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">RAW 적재</text>
+<text x="867" y="160" font-size="11" fill="#fff" text-anchor="middle">4갈래를 받아 파일로 기록</text>
+<text x="867" y="180" font-size="11" fill="#fff" text-anchor="middle">끝나면 커밋 1번</text>
+<line x1="964" y1="160" x2="992" y2="160" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="994" y="110" width="160" height="100" rx="8" fill="#fff" stroke="#5F7186" stroke-width="2"/>
+<text x="1074" y="146" font-size="12.5" font-weight="bold" fill="#5F7186" text-anchor="middle">RAW tb_lot_hist</text>
+<text x="1074" y="168" font-size="11" fill="#5b6573" text-anchor="middle">기준일자 파티션</text>
+<text x="1074" y="186" font-size="11" fill="#5b6573" text-anchor="middle">한 번에 반영</text>
+<text x="258" y="270" font-size="11" fill="#5b6573">4갈래는 실행 환경 안에서 동시에 처리됨 (Job은 1개, 처리 갈래만 4개)</text>
+</svg>
+<div class="box">
+• 분할은 "테이블 하나를 여러 갈래로 나눠 동시에 읽는 것"이고, 반복 3의 병렬은 "여러 테이블을 동시에 돌리는 것"이라 서로 다름<br>
+• 대용량 테이블도 Job Run은 1건이라 실행 기록·재실행 단위는 그대로 테이블 1개 × 기준일자<br>
+• 한 갈래라도 실패하면 Run 전체가 실패하고 커밋되지 않음 → 그 테이블만 처음부터 다시 실행<br>
+• 원천 DB에 열리는 세션 수 = 동시에 도는 Run 수 × 각 Run의 분할 수. ERP 예시는 그룹 1에서 4 + 2 = 6세션이므로, 원천 상한은 "Run 개수"와 "세션 수"를 함께 보고 정함
+</div>
+
+<h2>5. 메타 관리 관점에서 정리</h2>
+<table><tr><th>질문</th><th>답</th></tr>
+<tr><td>테이블이 추가되면?</td><td>수집 대상에 1행 추가. 그룹·분할은 건수 규칙으로 채워짐. Job·파이프라인은 그대로</td></tr>
+<tr><td>원천 시스템이 추가되면?</td><td>원천 정보에 1행 + 그 원천의 테이블 행들. DB 유형이 새로우면 그 유형의 범용 Job 한 쌍 추가</td></tr>
+<tr><td>원천 DB 부하 민원이 오면?</td><td>원천 정보의 동시 실행 상한을 낮추거나 수집 허용 시간대를 조정 (메타 변경만)</td></tr>
+<tr><td>특정 테이블이 너무 오래 걸리면?</td><td>분할 수를 올리거나 그룹 1로 올려 먼저 시작</td></tr>
+<tr><td>실행 중에 메타를 바꾸면?</td><td>바꾸지 않음. 메타 배포는 배치 시간 외에만 하고, 배치는 시작 시점 메타로 끝까지 실행</td></tr>
+</table>
+
+<h2>6. 동시 실행 관련 설정 (Software Hub 5.4 문서 기준)</h2>
+<p>동시 실행은 네 층에서 조절됨. 위에서 아래로 "몇 개를 동시에 시작할지 → 실행 환경이 몇 개를 받아 줄지 → Job 하나를 몇 갈래로 나눌지" 순서임</p>
+<svg viewBox="0 0 1180 150" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker></defs>
+<g font-size="12" text-anchor="middle">
+<rect x="10" y="20" width="270" height="110" rx="8" fill="#1428A0"/><text x="145" y="50" fill="#fff" font-weight="bold" font-size="13">① 파이프라인</text><text x="145" y="74" fill="#fff">반복 노드의 병렬 수</text><text x="145" y="94" fill="#DDE2F7">몇 개를 동시에 시작할지</text><text x="145" y="114" fill="#DDE2F7">(우리 설계의 상한이 여기)</text>
+<line x1="282" y1="75" x2="306" y2="75" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="308" y="20" width="270" height="110" rx="8" fill="#007E99"/><text x="443" y="50" fill="#fff" font-weight="bold" font-size="13">② Job</text><text x="443" y="74" fill="#fff">같은 Job 동시 Run 허용</text><text x="443" y="94" fill="#DDF0F4">Run 이름 · 우선순위 큐</text><text x="443" y="114" fill="#DDF0F4">실행 환경 선택</text>
+<line x1="580" y1="75" x2="604" y2="75" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="606" y="20" width="270" height="110" rx="8" fill="#0C2340"/><text x="741" y="50" fill="#fff" font-weight="bold" font-size="13">③ 실행 환경 (PX 인스턴스)</text><text x="741" y="74" fill="#fff">작업 부하 관리 (WLM)</text><text x="741" y="94" fill="#C9D3E0">CPU · 메모리 기준 대기열</text><text x="741" y="114" fill="#C9D3E0">Pod 수 · 크기</text>
+<line x1="878" y1="75" x2="902" y2="75" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="904" y="20" width="266" height="110" rx="8" fill="#5F7186"/><text x="1037" y="50" fill="#fff" font-weight="bold" font-size="13">④ Job 안 병렬</text><text x="1037" y="74" fill="#fff">파티션 수 · 분할 읽기</text><text x="1037" y="94" fill="#DDE3EA">Run 1건을 몇 갈래로</text><text x="1037" y="114" fill="#DDE3EA">원천 세션 수에 영향</text>
+</g></svg>
+<table>
+<tr><th style="width:9%">층</th><th style="width:20%">설정</th><th style="width:22%">의미 · 기본값</th><th style="width:24%">어디서 설정</th><th>우리 설계에서</th></tr>
+<tr><td rowspan="3">① 파이프라인</td><td>병렬 반복(Loop in parallel)의 <b>Parallelism</b></td><td>동시에 실행할 최대 작업 수 (1 이상)</td><td>파이프라인 캔버스 → 반복 노드 설정</td><td>반복 1(같은 순위 원천 병렬)과 반복 3(테이블 병렬 = 원천 상한)에 사용. 메타 값을 파라미터로 넣을 수 있는지는 기술 검증 2번</td></tr>
+<tr><td>순차 반복(Loop in sequence)</td><td>하나씩 차례로 실행</td><td>파이프라인 캔버스</td><td>반복 1의 우선순위 순서, 반복 2의 그룹 순서</td></tr>
+<tr><td>파이프라인 용량 한도</td><td>활성 파이프라인 전체 노드 수: Small 6,000 · Medium 9,000 · Large 12,000. 파이프라인 1개당 1,200 노드 이하 권고. 실행 72시간 초과 시 실패</td><td>Orchestration Pipelines 설치 크기 (관리자)</td><td>반복 횟수 × 반복 안 노드 수로 셈. 테이블 300개 × 노드 4개 = 1,200이라 한 파이프라인에 몰지 말고 원천별 하위 파이프라인으로 나눔</td></tr>
+<tr><td rowspan="3">② Job</td><td>다중 실행</td><td>모든 Job은 별도 설정 없이 동시에 여러 Run 가능. 같은 대상에 동시에 쓰지 않게 하는 것은 개발자 책임</td><td>설정 없음 (기본 동작)</td><td>범용 Job 1개를 테이블 수만큼 동시에 실행하는 근거. 같은 RAW 테이블에 동시에 쓰지 않도록 메타로 통제</td></tr>
+<tr><td>DSJobInvocationId</td><td>Run 이름으로 표시 (Jobs 대시보드에서 찾기용)</td><td>Job 파라미터 또는 환경 변수, 파이프라인에서 값 지정</td><td>테이블명을 넣어 어떤 Run이 어떤 테이블인지 바로 보이게 함</td></tr>
+<tr><td>작업 우선순위 큐 · 실행 환경</td><td>Job 우선순위 큐(낮음 · 보통 · 높음), 실행 환경 선택. DSJobRunEnvironmentName으로 Run마다 지정 가능</td><td>프로젝트(Manage → DataStage) · Flow(Settings) · Job(Settings) 순으로 상속, 하위가 우선</td><td>기본값 사용. 필요 시 RAW 대용량을 높음 큐로</td></tr>
+<tr><td rowspan="4">③ 실행 환경</td><td>작업 부하 관리(WLM) 정책</td><td>동시 실행 Job 수 20 · 큐별 Job 수 · 시작 속도(10초에 100개) · CPU 80% · 메모리 80% · 대기열 최대 1,000. 한도를 넘으면 실패가 아니라 대기</td><td>DataStage 인스턴스 설정, 또는 PX runtime Pod 안 wlm.config.xml 수정 후 WLM 재시작 (관리자)</td><td><b>주의: "동시 실행 Job 수"는 파이프라인에서 실행한 Job을 세지 않음.</b> 우리 Job은 모두 파이프라인에서 실행되므로 전체 상한은 반복 노드 병렬 수로 정함. CPU · 메모리 기준이 파이프라인 Job에도 적용되는지는 문서에 없어 기술 검증 4번에서 확인</td></tr>
+<tr><td>인스턴스 크기</td><td>Small: Compute 2개(3 vCPU · 12GB) · Medium: 2개(6 vCPU · 24GB) · Large: 3개(8 vCPU · 32GB), Conductor 1개. 사용자 지정 크기 가능</td><td>인스턴스 생성 화면, PX runtime CR (관리자)</td><td>사이징은 확정 필요 2번과 함께 결정</td></tr>
+<tr><td>Conductor Pod 수</td><td>Job 1개는 Conductor 1개가 맡음. 기본 1개, 늘리면 동시에 받을 수 있는 Job이 늘어남</td><td>oc scale + PX runtime CR의 replicas (관리자)</td><td>동시 Run이 많으면 2개 이상 검토 (기술 검증 4번)</td></tr>
+<tr><td>Compute Pod 자동 확장</td><td>최소 · 최대 Pod 수 (기본 2 · 2 = 확장 안 함)</td><td>wlm.config.xml의 computePodsMin · Max (관리자)</td><td>야간 배치 집중 시간에만 늘리는 용도로 검토</td></tr>
+<tr><td rowspan="2">④ Job 안 병렬</td><td>파티션 수</td><td>Run 1건이 몇 갈래로 처리되는지. APT_WLM_PARTITION_COUNT가 실행 환경 값을 덮어씀. APT_WLM_COMPUTE_PODS로 몇 개 Pod에 나눌지 지정</td><td>실행 환경 정의, Job · Flow 환경 변수</td><td>기본값 사용, 대용량 테이블만 조정</td></tr>
+<tr><td>커넥터 분할 읽기</td><td>원천 테이블을 키 범위 등으로 나눠 동시에 읽음</td><td>Flow의 원천 커넥터 속성 (값은 파라미터로)</td><td>메타의 분할 수 · 분할 기준을 Run마다 넘김. 원천 세션 수 = 동시 Run 수 × 분할 수</td></tr>
+</table>
+<div class="box"><b>정리</b>: 우리 설계에서 동시 실행 수를 실제로 정하는 값은 ① 반복 노드의 Parallelism임. ③ WLM은 파이프라인에서 실행한 Job 수는 세지 않으므로 "전체 동시 실행 상한" 역할을 기대하지 않고, CPU · 메모리가 넘칠 때 대기시키는 안전장치로 봄 (파이프라인 Job 적용 여부는 검증). 전체 상한이 필요하면 반복 1의 병렬 수 × 반복 3의 병렬 수로 계산해 맞춤</div>
+<p style="font-size:12px;color:#5b6573">출처 (IBM Software Hub 5.4 문서): Configuring workload management policies for DataStage · Dynamic workload management · Workload management environment variables · Enabling multiple conductor (PX runtime) pods · Customizing resources · Enabling auto-scaling · Running DataStage jobs (Multi-instance jobs) · Settings for the project, flow, and job level · Configuring pipeline nodes (Loops) · Known issues and limitations for Orchestration Pipelines</p>
+</body></html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BRONZE 존 표준화 설계도</title>
+<style>
+body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR',sans-serif;color:#1f2a37;margin:24px;background:#fff}
+h1{font-size:20px;color:#0C2340;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:#5b6573;font-size:13px}
+svg{max-width:1180px;width:100%;height:auto;display:block}
+table{border-collapse:collapse;font-size:13px;margin-top:10px;max-width:1180px;width:100%}
+th,td{border:1px solid #cfd6df;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#0C2340;color:#fff}
+td:first-child{font-weight:bold;color:#0C2340;white-space:nowrap}
+h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
+pre{background:#F4F6F9;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.5;max-width:1150px;overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>BRONZE 존 표준화 설계도</h1>
+<p class="sub">마스터 파이프라인 → BRONZE 파이프라인(표준 테이블 × 원천 반복) → 범용 SQL 실행 Job의 Run(점검 SQL · 적재 SQL) → Presto가 RAW를 읽어 BRONZE · 공통 오류 테이블에 기록</p>
+
+<p style="font-size:12px;color:#6B3FA0;margin:4px 0 0">«…» = 그 요소가 어떤 종류의 구성 요소인지 (스테레오타입). 노드는 파이프라인 캔버스, Stage는 Flow 캔버스</p>
+<svg viewBox="0 0 1180 900" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3261E"/></marker>
+    <marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker>
+  </defs>
+
+  <!-- ===== master band ===== -->
+  <rect x="10" y="10" width="1160" height="76" rx="10" fill="#0C2340"/>
+  <text x="28" y="34" font-size="13" font-weight="bold" fill="#fff">마스터 파이프라인 (매일 1회)</text>
+  <g font-size="12" font-weight="bold" text-anchor="middle">
+    <rect x="28" y="44" width="110" height="30" rx="5" fill="#5F7186"/><text x="83" y="64" fill="#fff">RAW</text>
+    <rect x="160" y="44" width="70" height="30" rx="15" fill="#fff"/><text x="195" y="64" fill="#0C2340">QG1</text>
+    <rect x="252" y="44" width="210" height="30" rx="5" fill="#9A6B3F" stroke="#fff"/><text x="357" y="64" fill="#fff">BRONZE 파이프라인 실행</text>
+    <rect x="484" y="44" width="250" height="30" rx="15" fill="#fff"/><text x="609" y="64" fill="#0C2340">QG2  건수 · 집계 · 오류 건수</text>
+    <rect x="756" y="44" width="130" height="30" rx="5" fill="#4A6785"/><text x="821" y="64" fill="#fff">SILVER</text>
+    <rect x="930" y="44" width="222" height="30" rx="5" fill="#B3261E"/><text x="1041" y="64" fill="#fff">불통과: 알림 후 SILVER 중단</text>
+  </g>
+  <line x1="140" y1="59" x2="157" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#arw)"/>
+  <line x1="232" y1="59" x2="249" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#arw)"/>
+  <line x1="464" y1="59" x2="481" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#arw)"/>
+  <line x1="736" y1="59" x2="753" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#arw)"/>
+  <text x="745" y="40" font-size="10" fill="#C9D3E0" text-anchor="middle">통과</text>
+  <path d="M 609 74 C 609 84, 900 84, 927 66" fill="none" stroke="#F2B8B5" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+  <line x1="357" y1="88" x2="357" y2="104" stroke="#9A6B3F" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- ===== BRONZE pipeline ===== -->
+  <rect x="10" y="106" width="890" height="436" rx="10" fill="#F8F4EF" stroke="#9A6B3F" stroke-width="1.5"/>
+  <text x="28" y="130" font-size="14" font-weight="bold" fill="#9A6B3F">BRONZE 파이프라인 (계층 파이프라인)</text>
+
+  <rect x="28" y="146" width="180" height="150" rx="8" fill="#fff" stroke="#7A8594"/>
+  <text x="118" y="170" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">① 메타 조회</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="40" y="194">• 표준 테이블 목록</text>
+    <text x="50" y="210" fill="#5b6573">적재 순서 · 적재 방식</text>
+    <text x="40" y="232">• 표준 테이블별 원천 목록</text>
+    <text x="50" y="248" fill="#5b6573">원천 코드 · RAW 성공 여부</text>
+    <text x="40" y="270">• 원천별 SQL 2개</text>
+    <text x="50" y="286" fill="#5b6573">점검 SQL · 적재 SQL</text>
+  </g>
+  <line x1="210" y1="220" x2="236" y2="220" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- loop A -->
+  <rect x="238" y="140" width="648" height="394" rx="8" fill="#fff" stroke="#9A6B3F" stroke-dasharray="6 3"/>
+  <text x="252" y="160" font-size="12" font-weight="bold" fill="#9A6B3F">② 반복 A  표준 테이블별 (병렬, 서로 다른 표준 테이블끼리는 동시에)</text>
+  <!-- loop B -->
+  <rect x="254" y="170" width="616" height="354" rx="8" fill="#fff" stroke="#007E99" stroke-dasharray="6 3"/>
+  <text x="268" y="190" font-size="12" font-weight="bold" fill="#007E99">반복 B  원천별 (순차, 같은 표준 테이블에는 한 번에 하나만 기록)</text>
+
+  <!-- inside -->
+  <rect x="268" y="230" width="96" height="56" rx="6" fill="#0C2340"/>
+  <text x="316" y="254" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">시작 기록</text>
+  <text x="316" y="272" font-size="10" fill="#C9D3E0" text-anchor="middle">테이블 × 원천</text>
+  <line x1="366" y1="258" x2="382" y2="258" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="384" y="206" width="138" height="104" rx="8" fill="#1428A0"/>
+  <text x="453" y="228" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">Run DataStage job</text>
+  <text x="453" y="248" font-size="11.5" fill="#fff" text-anchor="middle">① 점검 SQL</text>
+  <text x="453" y="268" font-size="10.5" fill="#C9D3E0" text-anchor="middle">오류 행을</text>
+  <text x="453" y="284" font-size="10.5" fill="#C9D3E0" text-anchor="middle">공통 오류 테이블에</text>
+  <line x1="524" y1="258" x2="540" y2="258" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="542" y="206" width="138" height="104" rx="8" fill="#1428A0"/>
+  <text x="611" y="228" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">Run DataStage job</text>
+  <text x="611" y="248" font-size="11.5" fill="#fff" text-anchor="middle">② 적재 SQL</text>
+  <text x="611" y="268" font-size="10.5" fill="#C9D3E0" text-anchor="middle">모든 행을</text>
+  <text x="611" y="284" font-size="10.5" fill="#C9D3E0" text-anchor="middle">BRONZE 테이블에</text>
+  <text x="532" y="326" font-size="10.5" fill="#1428A0" text-anchor="middle">같은 범용 SQL 실행 Job을 SQL만 바꿔 두 번 호출</text>
+
+  <rect x="708" y="206" width="148" height="50" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+  <text x="782" y="228" font-size="12" font-weight="bold" fill="#007E99" text-anchor="middle">성공 기록</text>
+  <text x="782" y="246" font-size="10" fill="#1f2a37" text-anchor="middle">처리 건수 · 오류 건수</text>
+  <rect x="708" y="266" width="148" height="56" rx="6" fill="#FBEDEC" stroke="#B3261E"/>
+  <text x="782" y="288" font-size="12" font-weight="bold" fill="#B3261E" text-anchor="middle">실패 기록 · 알림</text>
+  <text x="782" y="306" font-size="10" fill="#1f2a37" text-anchor="middle">SQL 오류 시 이 원천만</text>
+  <line x1="682" y1="244" x2="705" y2="234" stroke="#007E99" stroke-width="1.5" marker-end="url(#art)"/>
+  <line x1="682" y1="280" x2="705" y2="292" stroke="#B3261E" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- N:1 example -->
+  <rect x="268" y="344" width="588" height="104" rx="8" fill="#FAF6F1"/>
+  <text x="282" y="364" font-size="11.5" font-weight="bold" fill="#9A6B3F">예) 표준 테이블 "품질 이슈"에 원천 2개를 통합 (N:1)</text>
+  <g font-size="11">
+    <rect x="282" y="374" width="150" height="28" rx="4" fill="#5F7186"/><text x="357" y="393" fill="#fff" text-anchor="middle">RAW  QMS.deviation</text>
+    <rect x="282" y="410" width="150" height="28" rx="4" fill="#5F7186"/><text x="357" y="429" fill="#fff" text-anchor="middle">RAW  MES.nc_report</text>
+    <line x1="434" y1="388" x2="470" y2="388" stroke="#5b6573" marker-end="url(#ar)"/>
+    <line x1="434" y1="424" x2="470" y2="424" stroke="#5b6573" marker-end="url(#ar)"/>
+    <rect x="472" y="374" width="150" height="28" rx="4" fill="#fff" stroke="#1428A0"/><text x="547" y="393" fill="#1428A0" text-anchor="middle">반복 B 1회차: QMS용 SQL</text>
+    <rect x="472" y="410" width="150" height="28" rx="4" fill="#fff" stroke="#1428A0"/><text x="547" y="429" fill="#1428A0" text-anchor="middle">반복 B 2회차: MES용 SQL</text>
+    <line x1="624" y1="388" x2="660" y2="400" stroke="#5b6573" marker-end="url(#ar)"/>
+    <line x1="624" y1="424" x2="660" y2="412" stroke="#5b6573" marker-end="url(#ar)"/>
+    <rect x="662" y="380" width="180" height="52" rx="6" fill="#9A6B3F"/><text x="752" y="402" fill="#fff" font-weight="bold" text-anchor="middle">BRONZE 품질 이슈</text><text x="752" y="420" fill="#F3E8DC" text-anchor="middle">원천 코드로 구분</text>
+  </g>
+
+  <g font-size="11" fill="#5b6573">
+    <text x="268" y="472">• 원천마다 SQL을 따로 실행하므로 원천 하나만 다시 돌릴 수 있음</text>
+    <text x="268" y="490">• 그날 RAW 수집에 실패한 원천은 건너뛰고 기록 (어제 데이터를 다시 덮지 않음)</text>
+    <text x="268" y="508">• SQL로 표현하기 어려운 테이블만 예외로 전용 DataStage Job(ETL)을 호출</text>
+  </g>
+
+  <!-- right stores -->
+  <rect x="916" y="106" width="254" height="138" rx="10" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <text x="932" y="130" font-size="13" font-weight="bold" fill="#0C2340">정의 메타 (배포 때만 바뀜)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="932" y="154">• 매핑 정보: 원천 → 표준 컬럼</text>
+    <text x="942" y="170" fill="#5b6573">변환식 · 코드 변환 · 키</text>
+    <text x="932" y="192">• SQL: 표준 테이블 × 원천마다</text>
+    <text x="942" y="208" fill="#5b6573">점검 · 적재 2개, 매핑 버전</text>
+    <text x="932" y="230">• 적재 방식: 교체 · MERGE</text>
+  </g>
+  <rect x="916" y="256" width="254" height="128" rx="10" fill="#fff" stroke="#007E99" stroke-width="1.5"/>
+  <text x="932" y="280" font-size="13" font-weight="bold" fill="#007E99">실행 기록 (실행마다 쌓임)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="932" y="304">• RAW와 같은 기록 구조</text>
+    <text x="932" y="326">• 단위: 표준 테이블 × 원천 × 기준일자</text>
+    <text x="932" y="348">• 처리 건수 · 오류 건수 · 결과</text>
+    <text x="932" y="370">• 재실행 대상 = 실패한 조합</text>
+  </g>
+  <rect x="916" y="396" width="254" height="146" rx="10" fill="#fff" stroke="#B3261E" stroke-width="1.5"/>
+  <text x="932" y="420" font-size="13" font-weight="bold" fill="#B3261E">BRONZE 공통 오류 테이블</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="932" y="444">• 모든 표준 테이블의 오류 행을 한 곳에</text>
+    <text x="932" y="466">• 대상 테이블 · 원천 · 원천 키</text>
+    <text x="942" y="482" fill="#5b6573">오류 유형 · 컬럼 · 원래 값 · 행 전체</text>
+    <text x="932" y="504">• QG2가 오류 건수로 판정</text>
+    <text x="932" y="524">• 분석용 (오류 행만 재처리하지 않음)</text>
+  </g>
+  <line x1="858" y1="231" x2="913" y2="320" stroke="#007E99" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#art)"/>
+  <line x1="858" y1="294" x2="913" y2="340" stroke="#B3261E" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+  <!-- ===== Job run detail ===== -->
+    <path d="M 878 534 L 878 548" stroke="#1428A0" stroke-width="1.8" stroke-dasharray="5 3" fill="none" marker-end="url(#arb)"/>
+  <rect x="10" y="550" width="1160" height="340" rx="10" fill="#fff" stroke="#1428A0" stroke-width="1.5"/>
+  <text x="28" y="576" font-size="14" font-weight="bold" fill="#1428A0">Job Run 1건 안 (범용 SQL 실행 Job · 데이터는 DataStage를 거치지 않고 Presto 안에서 처리)</text>
+
+  <rect x="28" y="598" width="220" height="150" rx="8" fill="#1428A0"/>
+  <text x="138" y="622" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">범용 SQL 실행 Job</text>
+  <g font-size="11" fill="#fff">
+    <text x="42" y="648">받는 값</text>
+    <text x="52" y="666" fill="#C9D3E0">· 실행할 SQL (메타에서 조회)</text>
+    <text x="52" y="684" fill="#C9D3E0">· 기준일자 · 배치 번호 · 원천 코드</text>
+    <text x="42" y="708">하는 일</text>
+    <text x="52" y="726" fill="#C9D3E0">· SQL을 Presto에 보내고 결과 확인</text>
+  </g>
+  <line x1="250" y1="672" x2="296" y2="672" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="273" y="662" font-size="10" fill="#5b6573" text-anchor="middle">SQL</text>
+
+  <rect x="298" y="598" width="170" height="150" rx="8" fill="#0C2340"/>
+  <text x="383" y="630" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Presto 엔진</text>
+  <text x="383" y="652" font-size="11" fill="#C9D3E0" text-anchor="middle">(watsonx.data)</text>
+  <text x="383" y="684" font-size="11" fill="#fff" text-anchor="middle">RAW 카탈로그를 읽고</text>
+  <text x="383" y="702" font-size="11" fill="#fff" text-anchor="middle">BRONZE 카탈로그에 기록</text>
+
+  <!-- RAW input -->
+  <rect x="500" y="598" width="140" height="150" rx="8" fill="#fff" stroke="#5F7186" stroke-width="2"/>
+  <text x="570" y="640" font-size="13" font-weight="bold" fill="#5F7186" text-anchor="middle">RAW 테이블</text>
+  <text x="570" y="662" font-size="11" fill="#5b6573" text-anchor="middle">해당 원천</text>
+  <text x="570" y="680" font-size="11" fill="#5b6573" text-anchor="middle">해당 기준일자 파티션</text>
+  <line x1="498" y1="660" x2="470" y2="660" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="484" y="650" font-size="10" fill="#5b6573" text-anchor="middle">읽기</text>
+
+  <!-- two SQL boxes -->
+  <rect x="670" y="598" width="236" height="150" rx="8" fill="#FBEDEC"/>
+  <text x="684" y="620" font-size="12.5" font-weight="bold" fill="#B3261E">① 점검 SQL</text>
+  <g font-size="11" fill="#1f2a37">
+    <text x="684" y="642">1) 오류 테이블에서 같은 대상 ·</text>
+    <text x="694" y="658">원천 · 기준일자 기록 삭제</text>
+    <text x="684" y="680">2) 규칙 위반 행만 골라 추가</text>
+    <text x="694" y="696" fill="#5b6573">형 변환 실패 · 코드 미매핑</text>
+    <text x="694" y="712" fill="#5b6573">키 누락 · 키 중복</text>
+    <text x="684" y="736" fill="#B3261E">→ 공통 오류 테이블</text>
+  </g>
+  <rect x="920" y="598" width="236" height="150" rx="8" fill="#F3E8DC"/>
+  <text x="934" y="620" font-size="12.5" font-weight="bold" fill="#9A6B3F">② 적재 SQL</text>
+  <g font-size="11" fill="#1f2a37">
+    <text x="934" y="642">전체 적재 원천: 같은 기준일자 ·</text>
+    <text x="944" y="658">원천 삭제 후 전체 추가</text>
+    <text x="934" y="680">증분 · 변경 추적 원천: MERGE</text>
+    <text x="934" y="702">변환 실패 값은 빈 값 + 오류 표시</text>
+    <text x="934" y="718">미매핑 코드는 'ZZ'</text>
+    <text x="934" y="736" fill="#9A6B3F">→ BRONZE 표준 테이블</text>
+  </g>
+  <line x1="468" y1="700" x2="668" y2="700" stroke="#5b6573" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
+
+  <!-- error notes -->
+  <rect x="28" y="762" width="1128" height="116" rx="8" fill="#FBEDEC"/>
+  <text x="44" y="784" font-size="12.5" font-weight="bold" fill="#B3261E">오류가 나면</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="44" y="806">• 행 오류(값 이상)는 적재를 멈추지 않음: 행은 모두 넣고, 오류 행은 공통 오류 테이블에 남김 → QG2에서 오류 건수가 기준을 넘으면 SILVER 중단</text>
+    <text x="44" y="826">• SQL 오류(문법 · 권한 · 엔진 장애)는 Job 실패 → 그 표준 테이블 × 원천만 실패 기록, 다른 원천 · 다른 표준 테이블은 계속</text>
+    <text x="44" y="846">• 다시 실행은 같은 SQL을 같은 기준일자로 한 번 더: 오류 기록도 지우고 다시 쓰므로 몇 번을 돌려도 결과가 같음</text>
+    <text x="44" y="866">• 원인이 매핑이면 매핑 · SQL을 고쳐 배포한 뒤 그 표준 테이블을 다시 실행 (오류 행만 골라 고치지 않음)</text>
+  </g>
+<text x="1160" y="26" font-size="10" font-style="italic" fill="#C9B8E8" text-anchor="end">«Pipeline · 마스터»</text><text x="890" y="124" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Pipeline · BRONZE 계층»</text><text x="118" y="142" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="880" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 병렬»</text><text x="864" y="190" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 순차»</text><text x="316" y="226" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="453" y="202" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run DataStage job 노드»</text><text x="611" y="202" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run DataStage job 노드»</text><text x="782" y="202" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="782" y="263" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="932" y="240" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="start">«메타 테이블»</text><text x="932" y="380" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="start">«실행 기록 테이블»</text><text x="932" y="538" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="start">«Iceberg 테이블»</text><text x="1160" y="576" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Job Run (SQL 실행 Job → Flow)»</text><text x="138" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Job»</text><text x="383" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Presto 엔진»</text><text x="570" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Iceberg 테이블»</text><text x="788" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«SQL · 메타에 보관»</text><text x="1038" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«SQL · 메타에 보관»</text></svg>
+
+<h2>SQL 모양 (예시: 원천 QMS → 표준 테이블 품질 이슈, 전체 적재)</h2>
+<pre>-- ① 점검 SQL
+DELETE FROM bronze.공통_오류 WHERE 대상='품질이슈' AND 원천='QMS' AND 기준일자=#base_dt#;
+INSERT INTO bronze.공통_오류 (기준일자, 배치, 대상, 원천, 원천키, 오류유형, 컬럼, 원래값, 행전체)
+SELECT #base_dt#, #batch_id#, '품질이슈', 'QMS', r.dev_no, 'CAST_FAIL', 'occur_dt', r.occur_dt, json(r)
+  FROM raw.qms_deviation r
+ WHERE r.기준일자 = #base_dt# AND r.occur_dt IS NOT NULL AND try_cast(r.occur_dt AS date) IS NULL
+UNION ALL  ... (코드 미매핑 · 키 누락 · 키 중복도 같은 방식)
+
+-- ② 적재 SQL
+DELETE FROM bronze.품질이슈 WHERE 기준일자=#base_dt# AND 원천='QMS';
+INSERT INTO bronze.품질이슈 (기준일자, 원천, 원천키, 발생일, 등급코드, 오류표시, ...)
+SELECT #base_dt#, 'QMS', r.dev_no, try_cast(r.occur_dt AS date), coalesce(m.표준코드, 'ZZ'), ...
+  FROM raw.qms_deviation r LEFT JOIN 코드매핑 m ON ...
+ WHERE r.기준일자 = #base_dt#;</pre>
+<p style="font-size:12px;color:#5b6573">※ 테이블 · 컬럼 이름은 설명용. 실제 SQL은 매핑 정보로 미리 준비해 메타에 등록하고, #base_dt# 같은 값은 실행할 때 채움. SQL 본문을 Job에 넘기는 방식은 기술 검증 2번에서 확인</p>
+
+<h2>RAW와 비교</h2>
+<table>
+<tr><th>구분</th><th>RAW</th><th>BRONZE</th></tr>
+<tr><td>처리 엔진</td><td>DataStage (ETL, 데이터가 Job을 통과)</td><td>Presto SQL (ELT, 데이터는 watsonx.data 안에서만 이동)</td></tr>
+<tr><td>범용 Job</td><td>DB 유형 × 수집 방식마다 수집 Job</td><td>SQL 실행 Job 1개 (SQL만 바꿔 호출)</td></tr>
+<tr><td>반복 구조</td><td>원천 시스템 → 실행 그룹 → 테이블</td><td>표준 테이블(병렬) → 원천(순차)</td></tr>
+<tr><td>동시 실행 제한 이유</td><td>원천 DB 부하 (원천별 상한)</td><td>같은 Iceberg 테이블에 동시에 쓰면 충돌 → 같은 표준 테이블은 순차</td></tr>
+<tr><td>행 오류</td><td>걸러 내지 않음, 기록 실패 시 Run 실패</td><td>행은 모두 적재, 오류 행은 공통 오류 테이블에 기록</td></tr>
+<tr><td>재실행 단위</td><td>테이블 × 기준일자</td><td>표준 테이블 × 원천 × 기준일자</td></tr>
+<tr><td>품질 점검</td><td>QG1: 원천 대비 건수</td><td>QG2: RAW 대비 건수 · 핵심 집계 · 오류 건수</td></tr>
+</table>
+
+<h2>짚어 둘 점</h2>
+<table>
+<tr><th>항목</th><th>내용</th></tr>
+<tr><td>공통 오류 테이블 동시 기록</td><td>반복 A가 병렬이라 여러 표준 테이블의 점검 SQL이 공통 오류 테이블 하나에 동시에 기록함. Iceberg는 동시 기록 시 충돌 후 재시도하므로, 실행 기록 동시 추가와 같은 문제임 → 기술 검증 3번에 함께 포함. 충돌이 잦으면 반복 A의 병렬 수를 낮추거나 오류 기록을 원천별로 모아 한 번에 씀</td></tr>
+<tr><td>Presto 부하</td><td>병렬 수 = 동시에 도는 SQL 수. JOIN · MERGE가 많은 표준 테이블은 Presto 메모리를 많이 쓰므로 반복 A의 병렬 수는 Presto 엔진 크기로 정함 (기술 검증 4번)</td></tr>
+<tr><td>RAW 실패 원천</td><td>그날 RAW가 실패한 원천의 SQL을 그대로 돌리면 빈 데이터로 교체될 수 있어, 실행 기록에서 RAW 성공 여부를 보고 건너뜀</td></tr>
+</table>
+
+<h2 style="font-size:18px;margin-top:40px">상세 1. 메타에서 SQL을 조회해 Job에 넘기기까지 (표준 테이블 "품질 이슈" 예시)</h2>
+<p style="font-size:13px;color:#5b6573">RAW는 테이블 정보를 넘겼지만 BRONZE는 실행할 SQL 자체를 넘김. 이름 · 값은 설명용</p>
+<svg viewBox="0 0 1180 480" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs><rect x="10" y="10" width="330" height="230" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="326" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="end">«메타 테이블»</text><text x="24" y="32" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="start">SQL 메타 (표준 테이블 × 원천 × 단계)</text><rect x="22" y="44" width="306" height="20" rx="8" fill="#0C2340" stroke="#0C2340" stroke-width="1.5"/><text x="28" y="58" font-size="10.5" fill="#fff" text-anchor="start" font-family="Consolas, monospace">대상      원천  단계   SQL 본문       버전</text><text x="28" y="82" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">품질이슈  QMS   CHECK  DELETE…INSERT  3</text><text x="28" y="100" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">품질이슈  QMS   LOAD   DELETE…INSERT  3</text><text x="28" y="118" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">품질이슈  MES   CHECK  …             3</text><text x="28" y="136" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">품질이슈  MES   LOAD   …             3</text><text x="28" y="154" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">설비마스터 …</text><text x="24" y="192" font-size="11" fill="#5b6573" text-anchor="start">+ 실행 기록: 오늘 RAW 성공 원천</text><text x="24" y="210" font-size="11" fill="#5b6573" text-anchor="start">+ 표준 테이블 메타: 적재 순서 · 방식</text><text x="24" y="228" font-size="11" fill="#5b6573" text-anchor="start">SQL 안의 기준일자는 #base_dt# 자리로 보관</text><line x1="342" y1="125" x2="370" y2="125" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="372" y="10" width="370" height="230" rx="8" fill="#F4F6F9" stroke="#7A8594" stroke-width="1.5"/><text x="728" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="end">«Run Bash script 노드»</text><text x="386" y="32" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="start">① 대상 조회 (원천 1개 단위로 묶음)</text><text x="386" y="58" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">SELECT 대상, 원천, 단계, SQL본문</text><text x="386" y="75" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">  FROM SQL메타 s JOIN 실행기록 r ...</text><text x="386" y="92" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace"> WHERE s.대상 = :표준테이블</text><text x="386" y="109" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">   AND r.RAW결과 = 'SUCCESS'</text><text x="386" y="126" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace"> ORDER BY 원천순서, 단계</text><text x="386" y="160" font-size="11" fill="#0C2340" text-anchor="start">SQL 본문 안의 #base_dt# · #batch_id#를</text><text x="386" y="178" font-size="11" fill="#0C2340" text-anchor="start">오늘 값으로 바꿔 채운 뒤 JSON 목록으로 출력</text><text x="386" y="202" font-size="10.5" fill="#B3261E" text-anchor="start">※ 파라미터 값 안의 #…#는 Job이 다시 치환하지</text><text x="396" y="218" font-size="10.5" fill="#B3261E" text-anchor="start">않으므로 조회 노드가 미리 채움</text><line x1="744" y1="125" x2="772" y2="125" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="774" y="10" width="396" height="230" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/><text x="1156" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="end">«노드 출력 변수 (JSON)»</text><text x="788" y="32" font-size="12.5" font-weight="bold" fill="#1428A0" text-anchor="start">조회 결과 (목록 1건 = 원천 1개)</text><text x="788" y="58" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">[ {"src":"QMS",</text><text x="788" y="75" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">   "check_sql":"DELETE … ; INSERT …",</text><text x="788" y="92" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">   "load_sql":"DELETE … ; INSERT …"},</text><text x="788" y="109" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">  {"src":"MES", "check_sql":…,</text><text x="788" y="126" font-size="10.5" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">   "load_sql":…} ]</text><text x="788" y="160" font-size="11" fill="#5b6573" text-anchor="start">원천 1개에 SQL 2개 (점검 · 적재)</text><text x="788" y="178" font-size="11" fill="#5b6573" text-anchor="start">RAW 실패 원천은 목록에서 빠짐</text><line x1="972" y1="242" x2="972" y2="268" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="10" y="270" width="1160" height="200" rx="8" fill="#fff" stroke="#007E99" stroke-width="1.5" stroke-dasharray="7 4"/><text x="1156" y="292" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 순차»</text><text x="24" y="292" font-size="12.5" font-weight="bold" fill="#007E99" text-anchor="start">② 반복 B  원천별 순차 (같은 표준 테이블에는 한 번에 하나만 기록)</text><rect x="24" y="316" width="160" height="52" rx="8" fill="#0C2340" stroke="#0C2340" stroke-width="1.5"/><text x="104.0" y="334" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="104.0" y="352" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">시작 기록</text><line x1="186" y1="342" x2="212" y2="342" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="214" y="306" width="250" height="72" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="339.0" y="324" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run DataStage job 노드»</text><text x="339.0" y="342" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">SQL 실행 Job (1회차)</text><text x="339" y="368" font-size="10" fill="#C9D3E0" text-anchor="middle" font-family="Consolas, monospace">sql_text ← 항목.check_sql</text><line x1="466" y1="342" x2="492" y2="342" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="494" y="306" width="250" height="72" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="619.0" y="324" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run DataStage job 노드»</text><text x="619.0" y="342" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">SQL 실행 Job (2회차)</text><text x="619" y="368" font-size="10" fill="#C9D3E0" text-anchor="middle" font-family="Consolas, monospace">sql_text ← 항목.load_sql</text><line x1="746" y1="330" x2="772" y2="318" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><line x1="746" y1="354" x2="772" y2="366" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="774" y="296" width="180" height="44" rx="8" fill="#007E99" stroke="#007E99" stroke-width="1.5"/><text x="864.0" y="314" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="864.0" y="332" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">성공 기록</text><rect x="774" y="348" width="180" height="44" rx="8" fill="#B3261E" stroke="#B3261E" stroke-width="1.5"/><text x="864.0" y="366" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="864.0" y="384" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">실패 기록 · 알림</text><text x="970" y="320" font-size="11" fill="#0C2340" text-anchor="start">같은 Job 1개를</text><text x="970" y="338" font-size="11" fill="#0C2340" text-anchor="start">SQL만 바꿔 두 번 호출</text><text x="970" y="362" font-size="11" fill="#B3261E" text-anchor="start">점검이 실패하면</text><text x="970" y="380" font-size="11" fill="#B3261E" text-anchor="start">적재로 가지 않음</text><text x="24" y="410" font-size="12" font-weight="bold" fill="#1428A0" text-anchor="start">넘기는 Job 파라미터</text><text x="36" y="432" font-size="11" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">#sql_text#  ← 조회 결과 항목 (값이 다 채워진 SQL)</text><text x="36" y="452" font-size="11" fill="#1f2a37" text-anchor="start" font-family="Consolas, monospace">#ps_wxd#   ← Parameter Set (watsonx.data 접속, 개발 · 운영별)</text><text x="640" y="432" font-size="10.5" fill="#B3261E" text-anchor="start">※ 긴 SQL을 파라미터로 넘길 때 길이 한도 · 따옴표 처리는</text><text x="650" y="450" font-size="10.5" fill="#B3261E" text-anchor="start">기술 검증 2번. 막히면 Bash 노드에서 Presto CLI로 직접 실행</text></svg>
+<h2 style="font-size:18px">상세 2. 범용 SQL 실행 Flow 캔버스</h2>
+<p style="font-size:13px;color:#5b6573">파이프라인에는 SQL 실행 노드가 없어서, SQL만 받아 Presto에 보내는 작은 Flow 1개를 만들고 모든 BRONZE SQL을 이 Job으로 실행함</p>
+<svg viewBox="0 0 1180 424" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs><rect x="10" y="10" width="1160" height="220" rx="8" fill="#F4F6F9" stroke="#cfd6df" stroke-width="1.5"/><text x="1156" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="end">«Flow (DataStage flow)»</text><text x="24" y="32" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="start">Flow: sql_exec (범용 SQL 실행, 데이터가 DataStage를 지나지 않음)</text><rect x="24" y="50" width="300" height="166" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="174" y="68" font-size="10.5" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Row Generator Stage»</text><text x="174" y="90" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">행 1개 만들기</text><text x="38" y="118" font-size="11" fill="#fff" text-anchor="start">· 출력 행 수: 1</text><text x="38" y="138" font-size="11" fill="#fff" text-anchor="start">· 컬럼 1개 (더미)</text><text x="38" y="166" font-size="11" fill="#E6E9EE" text-anchor="start">아래 커넥터를 '쓰기'로 한 번</text><text x="38" y="184" font-size="11" fill="#E6E9EE" text-anchor="start">실행시키기 위한 시작점</text><line x1="326" y1="132" x2="392" y2="132" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><text x="359" y="124" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link»</text><rect x="394" y="50" width="500" height="166" rx="8" fill="#5F7186" stroke="#5F7186" stroke-width="1.5"/><text x="644" y="68" font-size="10.5" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Connector Stage · 대상»</text><text x="644" y="90" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">watsonx.data 커넥터 (Presto)</text><text x="408" y="118" font-size="11" fill="#fff" text-anchor="start">· 접속: #ps_wxd# (Presto 엔진 경유)</text><text x="408" y="138" font-size="11" fill="#fff" text-anchor="start">· 쓰기 모드: Static statement (SQL 문 그대로 실행)</text><text x="408" y="158" font-size="11" fill="#fff" text-anchor="start">· SQL 문: #sql_text#</text><text x="408" y="182" font-size="11" fill="#fff" text-anchor="start">· 실행된 SQL의 성공 · 실패가 곧 Job 결과</text><text x="408" y="202" font-size="11" fill="#DDE3EA" text-anchor="start">· Reject Link 없음 (행 단위가 아니라 SQL 단위)</text><rect x="910" y="50" width="246" height="166" rx="8" fill="#fff" stroke="#B3261E" stroke-width="1.5"/><text x="924" y="74" font-size="12.5" font-weight="bold" fill="#B3261E" text-anchor="start">이 Flow의 특징</text><text x="924" y="98" font-size="11" fill="#0C2340" text-anchor="start">· 행 데이터가 Link를 타지 않음</text><text x="924" y="118" font-size="11" fill="#0C2340" text-anchor="start">· 읽기 · 변환 · 기록이 모두</text><text x="934" y="134" font-size="11" fill="#0C2340" text-anchor="start">Presto 안에서 실행 (ELT)</text><text x="924" y="158" font-size="11" fill="#0C2340" text-anchor="start">· Flow 1개로 모든 BRONZE</text><text x="934" y="174" font-size="11" fill="#0C2340" text-anchor="start">SQL 실행</text><text x="924" y="198" font-size="10.5" fill="#B3261E" text-anchor="start">※ 구성 방식은 기술 검증 2번</text><rect x="10" y="244" width="1160" height="170" rx="8" fill="#fff" stroke="#007E99" stroke-width="1.5"/><text x="24" y="268" font-size="13" font-weight="bold" fill="#007E99" text-anchor="start">Job Run 1건이 실행될 때 (QMS → 품질이슈, 적재 SQL 예시)</text><rect x="24" y="284" width="268" height="116" rx="8" fill="#F4F6F9" stroke="#F4F6F9" stroke-width="1.5"/><text x="36" y="306" font-size="12" font-weight="bold" fill="#0C2340" text-anchor="start">1. 파라미터 받음</text><text x="36" y="330" font-size="11" fill="#1f2a37" text-anchor="start">#sql_text# = DELETE … ;</text><text x="36" y="348" font-size="11" fill="#1f2a37" text-anchor="start">INSERT INTO bronze.품질이슈 …</text><text x="36" y="366" font-size="11" fill="#5b6573" text-anchor="start">(기준일자 이미 채워짐)</text><line x1="294" y1="342" x2="310" y2="342" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="312" y="284" width="268" height="116" rx="8" fill="#F4F6F9" stroke="#F4F6F9" stroke-width="1.5"/><text x="324" y="306" font-size="12" font-weight="bold" fill="#0C2340" text-anchor="start">2. Presto로 전송</text><text x="324" y="330" font-size="11" fill="#1f2a37" text-anchor="start">커넥터가 SQL을 Presto 엔진에</text><text x="324" y="348" font-size="11" fill="#1f2a37" text-anchor="start">보냄. DataStage 실행 환경은</text><text x="324" y="366" font-size="11" fill="#5b6573" text-anchor="start">결과만 기다림</text><line x1="582" y1="342" x2="598" y2="342" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="600" y="284" width="268" height="116" rx="8" fill="#E8F4F7" stroke="#E8F4F7" stroke-width="1.5"/><text x="612" y="306" font-size="12" font-weight="bold" fill="#0C2340" text-anchor="start">3. Presto가 처리</text><text x="612" y="330" font-size="11" fill="#1f2a37" text-anchor="start">RAW 카탈로그 읽기 →</text><text x="612" y="348" font-size="11" fill="#1f2a37" text-anchor="start">변환 · 코드 매핑 →</text><text x="612" y="366" font-size="11" fill="#5b6573" text-anchor="start">BRONZE 카탈로그 기록 · 커밋</text><line x1="870" y1="342" x2="886" y2="342" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="888" y="284" width="268" height="116" rx="8" fill="#F4F6F9" stroke="#F4F6F9" stroke-width="1.5"/><text x="900" y="306" font-size="12" font-weight="bold" fill="#0C2340" text-anchor="start">4. 결과 반환</text><text x="900" y="330" font-size="11" fill="#1f2a37" text-anchor="start">성공: 처리 건수</text><text x="900" y="348" font-size="11" fill="#1f2a37" text-anchor="start">실패: 오류 메시지 → Job 실패</text><text x="900" y="366" font-size="11" fill="#5b6573" text-anchor="start">→ 파이프라인 실패 연결로</text></svg>
+<h2 style="font-size:18px">파이프라인 안의 계층 (포함 관계)</h2>
+<p style="font-size:13px;color:#5b6573">BRONZE 파이프라인 ⊃ 반복 A(병렬) ⊃ 표준 테이블 1개 하위 파이프라인 ⊃ 반복 B(순차) ⊃ 점검 · 적재 Job 실행</p>
+<svg viewBox="0 0 1180 660" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif"><defs><marker id="b7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs><rect x="10" y="10" width="1160" height="640" rx="8" fill="#F8F4EF" stroke="#9A6B3F" stroke-width="2"/><text x="24" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Pipeline»</text><text x="100" y="32" font-size="14" font-weight="bold" fill="#9A6B3F" text-anchor="start">BRONZE 파이프라인 (계층)</text><rect x="30" y="50" width="210" height="48" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="135.0" y="68" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="135.0" y="86" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">표준 테이블 목록 조회</text><line x1="242" y1="74" x2="272" y2="74" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="274" y="46" width="876" height="590" rx="8" fill="#fff" stroke="#007E99" stroke-width="1.5" stroke-dasharray="7 4"/><text x="290" y="68" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 병렬»</text><text x="410" y="68" font-size="12.5" font-weight="bold" fill="#007E99" text-anchor="start">반복 A  표준 테이블별 (Parallelism = Presto 동시 SQL 상한)</text><rect x="294" y="84" width="250" height="48" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="419.0" y="102" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Pipeline 노드»</text><text x="419.0" y="120" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">표준 테이블 1개 처리 호출</text><text x="556" y="106" font-size="11" fill="#5b6573" text-anchor="start">표준 테이블 이름을 파라미터로 넘김</text><line x1="419" y1="134" x2="419" y2="154" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="290" y="156" width="844" height="466" rx="8" fill="#F8F4EF" stroke="#9A6B3F" stroke-width="2"/><text x="306" y="178" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Pipeline»</text><text x="374" y="178" font-size="13" font-weight="bold" fill="#9A6B3F" text-anchor="start">표준 테이블 1개 처리 (하위 파이프라인, 표준 테이블마다 재사용)</text><rect x="306" y="192" width="240" height="48" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="426.0" y="210" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="426.0" y="228" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">원천별 SQL 조회 · 값 채움</text><text x="556" y="214" font-size="11" fill="#5b6573" text-anchor="start">RAW 성공 원천만, 원천 순서대로</text><line x1="426" y1="242" x2="426" y2="260" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="306" y="262" width="812" height="346" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="7 4"/><text x="322" y="284" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 순차»</text><text x="442" y="284" font-size="12.5" font-weight="bold" fill="#1428A0" text-anchor="start">반복 B  원천별 (같은 표준 테이블에는 한 번에 하나)</text><text x="322" y="306" font-size="11" fill="#5b6573" text-anchor="start">반복 1회 = 원천 1개. 안의 노드가 차례로 실행됨</text><rect x="322" y="322" width="150" height="52" rx="8" fill="#0C2340" stroke="#0C2340" stroke-width="1.5"/><text x="397.0" y="340" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="397.0" y="358" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">시작 기록</text><line x1="474" y1="348" x2="494" y2="348" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="496" y="316" width="190" height="64" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="591.0" y="334" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run DataStage job 노드»</text><text x="591.0" y="352" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">점검 SQL 실행</text><line x1="688" y1="348" x2="708" y2="348" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="710" y="316" width="190" height="64" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="805.0" y="334" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run DataStage job 노드»</text><text x="805.0" y="352" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">적재 SQL 실행</text><line x1="902" y1="336" x2="922" y2="328" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><line x1="902" y1="360" x2="922" y2="368" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="924" y="306" width="180" height="44" rx="8" fill="#007E99" stroke="#007E99" stroke-width="1.5"/><text x="1014.0" y="324" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="1014.0" y="342" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">성공 기록</text><rect x="924" y="358" width="180" height="44" rx="8" fill="#B3261E" stroke="#B3261E" stroke-width="1.5"/><text x="1014.0" y="376" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="1014.0" y="394" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">실패 기록 · 알림</text><line x1="591" y1="382" x2="591" y2="440" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#b7)"/><line x1="805" y1="382" x2="805" y2="440" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#b7)"/><text x="600" y="420" font-size="11" fill="#1428A0" text-anchor="start">Job Run 1건씩 (같은 Job, SQL만 다름)</text><rect x="322" y="442" width="780" height="150" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/><text x="336" y="462" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Job»</text><text x="382" y="462" font-size="12" font-weight="bold" fill="#1428A0" text-anchor="start">sql_exec</text><text x="450" y="462" font-size="12" fill="#0C2340" text-anchor="start">→</text><text x="470" y="462" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Flow»</text><text x="518" y="462" font-size="12" font-weight="bold" fill="#1428A0" text-anchor="start">범용 SQL 실행 Flow</text><rect x="336" y="476" width="190" height="56" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="431.0" y="494" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Row Generator Stage»</text><text x="431.0" y="512" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">행 1개</text><line x1="528" y1="504" x2="560" y2="504" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><text x="544" y="496" font-size="9.5" fill="#6B3FA0" text-anchor="middle">Link</text><rect x="562" y="476" width="240" height="56" rx="8" fill="#5F7186" stroke="#5F7186" stroke-width="1.5"/><text x="682.0" y="494" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Connector Stage · 대상»</text><text x="682.0" y="512" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">watsonx.data (Static statement)</text><line x1="804" y1="504" x2="840" y2="504" stroke="#5b6573" stroke-width="1.5" marker-end="url(#b7)"/><rect x="842" y="476" width="240" height="56" rx="8" fill="#0C2340" stroke="#0C2340" stroke-width="1.5"/><text x="962.0" y="494" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Presto 엔진»</text><text x="962.0" y="512" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">RAW 읽기 → BRONZE · 오류 기록</text><text x="336" y="560" font-size="11" fill="#5b6573" text-anchor="start">SQL은 Presto 안에서 실행되고, 결과(성공 · 실패)만 Job으로 돌아옴</text><text x="336" y="578" font-size="11" fill="#5b6573" text-anchor="start">예외 테이블(SQL로 어려운 처리)은 이 자리에 전용 ETL Job을 호출</text><text x="30" y="140" font-size="11" fill="#5b6573" text-anchor="start">점선 상자 = 반복</text><text x="30" y="158" font-size="11" fill="#007E99" text-anchor="start">청록 점선 = 병렬</text><text x="30" y="176" font-size="11" fill="#1428A0" text-anchor="start">파란 점선 = 순차</text><text x="30" y="194" font-size="11" fill="#9A6B3F" text-anchor="start">실선 상자 = 파이프라인</text></svg>
+<table>
+<tr><th>층</th><th>스테레오타입</th><th>반복 대상</th><th>방식</th><th>왜 이 방식인가</th></tr>
+<tr><td>반복 A</td><td>Loop 노드 · 병렬</td><td>표준 테이블</td><td>병렬 (상한)</td><td>서로 다른 Iceberg 테이블은 동시에 써도 충돌 없음. 상한은 Presto 엔진 크기로 정함</td></tr>
+<tr><td>하위 파이프라인</td><td>Run Pipeline 노드 → Pipeline</td><td>표준 테이블 1개</td><td>-</td><td>파이프라인당 노드 수 한도, 표준 테이블별 실행 이력 분리</td></tr>
+<tr><td>반복 B</td><td>Loop 노드 · 순차</td><td>원천</td><td>순차</td><td>같은 표준 테이블에 동시에 쓰면 Iceberg 커밋 충돌</td></tr>
+<tr><td>반복 1회 안</td><td>Run Bash script → Run DataStage job ×2 → Run Bash script</td><td>원천 1개</td><td>차례로</td><td>시작 기록 → 점검 SQL → 적재 SQL → 성공 · 실패 기록</td></tr>
+</table>
+
+<h2 style="font-size:18px">RAW와 구성 요소 비교</h2>
+<table>
+<tr><th>스테레오타입</th><th>RAW</th><th>BRONZE</th></tr>
+<tr><td>Pipeline (하위)</td><td>원천 1개 처리</td><td>표준 테이블 1개 처리</td></tr>
+<tr><td>Loop 노드</td><td>우선순위(순차) ⊃ 원천(병렬) / 그룹(순차) ⊃ 테이블(병렬)</td><td>표준 테이블(병렬) / 원천(순차)</td></tr>
+<tr><td>Run Bash script 노드</td><td>대상 조회 · 실행 기록</td><td>SQL 조회 · 값 채움 · 실행 기록</td></tr>
+<tr><td>Run DataStage job 노드</td><td>반복 1회에 1번 (수집)</td><td>반복 1회에 2번 (점검 · 적재)</td></tr>
+<tr><td>Job · Flow</td><td>DB 유형 × 방식마다 1개, RCP</td><td>sql_exec 1개</td></tr>
+<tr><td>Stage</td><td>원천 커넥터 → Transformer → watsonx.data 커넥터 (Ingest)</td><td>Row Generator → watsonx.data 커넥터 (Static statement)</td></tr>
+<tr><td>데이터가 지나가는 곳</td><td>DataStage 실행 환경 (ETL)</td><td>Presto 엔진 (ELT)</td></tr>
+</table>
+</body>
+</html>

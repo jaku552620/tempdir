@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>RAW 존 수집 설계도</title>
+<style>
+body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR',sans-serif;color:#1f2a37;margin:24px;background:#fff}
+h1{font-size:20px;color:#0C2340;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:#5b6573;font-size:13px}
+svg{max-width:1180px;width:100%;height:auto;display:block}
+table{border-collapse:collapse;font-size:13px;margin-top:10px;max-width:1180px;width:100%}
+th,td{border:1px solid #cfd6df;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#0C2340;color:#fff}
+td:first-child{font-weight:bold;color:#0C2340;white-space:nowrap}
+h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
+</style>
+</head>
+<body>
+<h1>RAW 존 수집 설계도</h1>
+<p class="sub">마스터 파이프라인 → RAW 파이프라인(메타를 읽어 3단 반복) → 범용 수집 Job의 Run(테이블 1개) → RAW 테이블 · 실행 기록</p><p style="font-size:12px;color:#6B3FA0;margin:4px 0 0">«…» = 캔버스 · 프로젝트에서 그 요소가 어떤 종류의 구성 요소인지 (스테레오타입)</p>
+
+<svg viewBox="0 0 1180 860" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3261E"/></marker>
+    <marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker>
+  </defs>
+
+  <!-- ===== master band ===== -->
+  <rect x="10" y="10" width="1160" height="76" rx="10" fill="#0C2340"/>
+  <text x="28" y="34" font-size="13" font-weight="bold" fill="#fff">마스터 파이프라인 (매일 1회)</text>
+  <g font-size="12" font-weight="bold" text-anchor="middle">
+    <rect x="28" y="44" width="150" height="30" rx="5" fill="#fff"/><text x="103" y="64" fill="#0C2340">배치 시작 · 기준일자</text>
+    <rect x="210" y="44" width="200" height="30" rx="5" fill="#5F7186" stroke="#fff"/><text x="310" y="64" fill="#fff">RAW 파이프라인 실행</text>
+    <rect x="442" y="44" width="170" height="30" rx="15" fill="#fff"/><text x="527" y="64" fill="#0C2340">QG1  원천 대비 건수</text>
+    <rect x="644" y="44" width="170" height="30" rx="5" fill="#9A6B3F"/><text x="729" y="64" fill="#fff">BRONZE 파이프라인</text>
+    <rect x="900" y="44" width="250" height="30" rx="5" fill="#B3261E"/><text x="1025" y="64" fill="#fff">불통과: 알림 후 BRONZE 중단</text>
+  </g>
+  <line x1="180" y1="59" x2="207" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="412" y1="59" x2="439" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="614" y1="59" x2="641" y2="59" stroke="#fff" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="628" y="40" font-size="10" fill="#C9D3E0" text-anchor="middle">통과</text>
+  <path d="M 527 74 C 527 84, 880 84, 897 66" fill="none" stroke="#F2B8B5" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+  <!-- connector from master to RAW pipeline -->
+  <line x1="310" y1="88" x2="310" y2="104" stroke="#5F7186" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- ===== RAW pipeline ===== -->
+  <rect x="10" y="106" width="890" height="420" rx="10" fill="#F4F6F9" stroke="#5F7186" stroke-width="1.5"/>
+  <text x="28" y="130" font-size="14" font-weight="bold" fill="#5F7186">RAW 파이프라인 (계층 파이프라인)</text>
+
+  <!-- meta lookup -->
+  <rect x="28" y="146" width="180" height="150" rx="8" fill="#fff" stroke="#7A8594"/>
+  <text x="118" y="170" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">① 메타 조회</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="40" y="194">• 원천 시스템 목록</text>
+    <text x="50" y="210" fill="#5b6573">우선순위 · 동시 실행 상한</text>
+    <text x="40" y="232">• 수집 대상 테이블</text>
+    <text x="50" y="248" fill="#5b6573">수집 방식 · 실행 그룹 · 순서</text>
+    <text x="50" y="264" fill="#5b6573">증분 컬럼 · 분할 방법</text>
+    <text x="40" y="286">• 테이블별 다음 수집 구간</text>
+  </g>
+  <line x1="210" y1="220" x2="236" y2="220" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- loop 1 -->
+  <rect x="238" y="140" width="648" height="372" rx="8" fill="#fff" stroke="#5F7186" stroke-dasharray="6 3"/>
+  <text x="252" y="160" font-size="12" font-weight="bold" fill="#5F7186">② 반복 1  원천 시스템별 (우선순위 순, 같은 순위끼리 병렬)</text>
+  <!-- loop 2 -->
+  <rect x="254" y="170" width="616" height="330" rx="8" fill="#FAFBFC" stroke="#1428A0" stroke-dasharray="6 3"/>
+  <text x="268" y="190" font-size="12" font-weight="bold" fill="#1428A0">반복 2  실행 그룹별 (큰 테이블 먼저, 그룹은 순서대로)</text>
+  <!-- loop 3 -->
+  <rect x="270" y="200" width="584" height="286" rx="8" fill="#fff" stroke="#007E99" stroke-dasharray="6 3"/>
+  <text x="284" y="220" font-size="12" font-weight="bold" fill="#007E99">반복 3  테이블별 (병렬, 원천별 동시 실행 상한 준수)</text>
+
+  <!-- inside loop3 -->
+  <rect x="286" y="296" width="104" height="56" rx="6" fill="#0C2340"/>
+  <text x="338" y="320" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">시작 기록</text>
+  <text x="338" y="338" font-size="10" fill="#C9D3E0" text-anchor="middle">수집 구간 확정</text>
+  <line x1="392" y1="324" x2="414" y2="324" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <rect x="416" y="236" width="230" height="176" rx="8" fill="#1428A0"/>
+  <text x="531" y="260" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Run DataStage job 노드</text>
+  <g font-size="11" fill="#fff">
+    <text x="430" y="284">Job 선택: DB 유형 × 수집 방식</text>
+    <text x="440" y="300" fill="#C9D3E0">예) Oracle 전체용 범용 Job</text>
+    <text x="430" y="324">넘기는 값</text>
+    <text x="440" y="340" fill="#C9D3E0">· 원천 테이블 · 컬럼 목록</text>
+    <text x="440" y="356" fill="#C9D3E0">· RAW 테이블 · 기준일자 · 배치 번호</text>
+    <text x="440" y="372" fill="#C9D3E0">· 수집 구간(증분) · 분할 방법</text>
+    <text x="430" y="396">→ Job Run 1건 생성 (아래 상세)</text>
+  </g>
+
+  <rect x="676" y="246" width="164" height="56" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+  <text x="758" y="270" font-size="12" font-weight="bold" fill="#007E99" text-anchor="middle">성공 기록</text>
+  <text x="758" y="288" font-size="10" fill="#1f2a37" text-anchor="middle">적재 완료 후에만 · 건수</text>
+  <rect x="676" y="340" width="164" height="70" rx="6" fill="#FBEDEC" stroke="#B3261E"/>
+  <text x="758" y="362" font-size="12" font-weight="bold" fill="#B3261E" text-anchor="middle">실패 기록 · 알림</text>
+  <text x="758" y="380" font-size="10" fill="#1f2a37" text-anchor="middle">자동 재시도 후에도 실패 시</text>
+  <text x="758" y="396" font-size="10" fill="#1f2a37" text-anchor="middle">나머지 테이블은 계속</text>
+  <line x1="648" y1="290" x2="673" y2="276" stroke="#007E99" stroke-width="1.5" marker-end="url(#art)"/>
+  <line x1="648" y1="360" x2="673" y2="372" stroke="#B3261E" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="662" y="272" font-size="10" fill="#007E99" text-anchor="middle">성공</text>
+  <text x="660" y="392" font-size="10" fill="#B3261E" text-anchor="middle">실패</text>
+
+  <g font-size="11" fill="#5b6573">
+    <text x="286" y="438">• 테이블이 늘면 메타에 등록만 추가 (Job은 그대로)</text>
+    <text x="286" y="456">• 암호화 대상 컬럼이 있는 테이블은 범용 Job 대신 전용 Job 호출</text>
+    <text x="286" y="474">• 실패 시 같은 수집 구간으로 다시 실행 (누락·중복 없음)</text>
+  </g>
+
+  <!-- ===== right: meta & run records ===== -->
+  <rect x="916" y="106" width="254" height="150" rx="10" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <text x="932" y="130" font-size="13" font-weight="bold" fill="#0C2340">정의 메타 (배포 때만 바뀜)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="932" y="154">• 원천 정보: 우선순위 · 상한</text>
+    <text x="932" y="174">• 수집 대상: 방식 · 그룹 · 분할</text>
+    <text x="932" y="194">• 접속 정보는 Connection 자산</text>
+    <text x="932" y="214">• 컬럼 구조는 RAW 테이블 정의</text>
+    <text x="942" y="232" fill="#5b6573">(테이블은 미리 생성)</text>
+  </g>
+  <rect x="916" y="272" width="254" height="254" rx="10" fill="#fff" stroke="#007E99" stroke-width="1.5"/>
+  <text x="932" y="296" font-size="13" font-weight="bold" fill="#007E99">실행 기록 (실행마다 쌓임)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="932" y="320">• 수정하지 않고 행을 계속 추가</text>
+    <text x="942" y="338" fill="#5b6573">시작 → 성공 또는 실패</text>
+    <text x="932" y="362">• 테이블 · 기준일자 · 구간 · 건수</text>
+    <text x="932" y="386">• 조회해서 계산하는 값</text>
+    <text x="942" y="404" fill="#5b6573">· 테이블별 최신 상태</text>
+    <text x="942" y="422" fill="#5b6573">· 다음 증분 시작점</text>
+    <text x="952" y="438" fill="#5b6573">(마지막 성공 구간의 끝)</text>
+    <text x="942" y="456" fill="#5b6573">· 재실행 대상 (실패 테이블)</text>
+    <text x="932" y="480">• QG1이 이 기록으로 건수 대조</text>
+  </g>
+  <!-- arrows to stores -->
+  <text x="560" y="98" font-size="10" fill="#0C2340" text-anchor="middle"></text>
+  <line x1="842" y1="274" x2="913" y2="330" stroke="#007E99" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#art)"/>
+  <line x1="842" y1="375" x2="913" y2="380" stroke="#B3261E" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+  <!-- ===== Job run detail ===== -->
+  <line x1="636" y1="414" x2="636" y2="548" stroke="#1428A0" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arb)"/>
+  <rect x="10" y="550" width="1160" height="300" rx="10" fill="#fff" stroke="#1428A0" stroke-width="1.5"/>
+  <text x="28" y="576" font-size="14" font-weight="bold" fill="#1428A0">Job Run 1건 안 (범용 수집 Job · 테이블 1개 · RCP로 컬럼을 미리 정의하지 않음)</text>
+
+  <!-- source -->
+  <rect x="28" y="600" width="140" height="120" rx="8" fill="#fff" stroke="#7A8594"/>
+  <text x="98" y="640" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">원천 DB</text>
+  <text x="98" y="662" font-size="11" fill="#5b6573" text-anchor="middle">Oracle · MS-SQL</text>
+  <text x="98" y="680" font-size="11" fill="#5b6573" text-anchor="middle">SAP · API 등</text>
+  <line x1="170" y1="660" x2="196" y2="660" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- read -->
+  <rect x="198" y="596" width="250" height="128" rx="8" fill="#5F7186"/>
+  <text x="323" y="618" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">원천 읽기  (DB 커넥터)</text>
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="212" y="630" width="70" height="22" rx="4" fill="#fff"/><text x="247" y="645" fill="#5F7186">분할 0</text>
+    <rect x="288" y="630" width="70" height="22" rx="4" fill="#fff"/><text x="323" y="645" fill="#5F7186">분할 1</text>
+    <rect x="364" y="630" width="70" height="22" rx="4" fill="#fff"/><text x="399" y="645" fill="#5F7186">분할 N</text>
+  </g>
+  <g font-size="11" fill="#fff">
+    <text x="212" y="676">· 넘겨받은 컬럼 목록으로 조회</text>
+    <text x="212" y="694">· 증분은 수집 구간 조건 추가</text>
+    <text x="212" y="712">· 큰 테이블은 키 범위로 나눠 병렬</text>
+  </g>
+  <line x1="450" y1="660" x2="476" y2="660" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- transformer -->
+  <rect x="478" y="596" width="220" height="128" rx="8" fill="#007E99"/>
+  <text x="588" y="618" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">관리 컬럼 추가</text>
+  <text x="588" y="636" font-size="11" fill="#DDF0F4" text-anchor="middle">(Transformer)</text>
+  <g font-size="11" fill="#fff">
+    <text x="492" y="660">· 배치 번호 · 기준일자</text>
+    <text x="492" y="678">· 적재 일시 · 원천 코드</text>
+    <text x="492" y="700">· 원천 컬럼은 손대지 않고 통과</text>
+  </g>
+  <line x1="700" y1="660" x2="726" y2="660" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- write -->
+  <rect x="728" y="596" width="250" height="128" rx="8" fill="#5F7186"/>
+  <text x="853" y="618" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">RAW 적재  (watsonx.data 커넥터)</text>
+  <text x="853" y="636" font-size="11" fill="#DDE3EA" text-anchor="middle">(Ingest 모드 - Presto 엔진 미사용)</text>
+  <g font-size="11" fill="#fff">
+    <text x="742" y="660">· 1) 같은 기준일자 데이터 삭제</text>
+    <text x="742" y="678">· 2) 새 데이터 추가 (한 번에 커밋)</text>
+    <text x="742" y="700">· 다시 돌려도 결과가 같음</text>
+  </g>
+  <line x1="980" y1="660" x2="1006" y2="660" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- RAW table -->
+  <rect x="1008" y="600" width="146" height="120" rx="8" fill="#fff" stroke="#5F7186" stroke-width="2"/>
+  <text x="1081" y="634" font-size="13" font-weight="bold" fill="#5F7186" text-anchor="middle">RAW 테이블</text>
+  <text x="1081" y="656" font-size="11" fill="#5b6573" text-anchor="middle">Iceberg</text>
+  <text x="1081" y="674" font-size="11" fill="#5b6573" text-anchor="middle">기준일자 파티션</text>
+  <text x="1081" y="692" font-size="11" fill="#5b6573" text-anchor="middle">원천 구조 그대로</text>
+
+  <!-- error notes -->
+  <rect x="28" y="740" width="1126" height="96" rx="8" fill="#FBEDEC"/>
+  <text x="44" y="762" font-size="12.5" font-weight="bold" fill="#B3261E">오류가 나면</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="44" y="784">• 행 단위로 걸러 내지 않음: 범용 Job은 컬럼을 모르고, watsonx.data 커넥터에는 Reject 연결이 없음 → 값 검사·오류 행 기록은 BRONZE에서</text>
+    <text x="44" y="804">• 한 행이라도 기록에 실패하면 이 Run 전체가 실패하고 커밋되지 않음 → 원인은 Job 로그로 확인, RAW 테이블 타입을 넉넉히 잡아 예방</text>
+    <text x="44" y="824">• 접속·시간 초과 같은 일시 오류는 자동 재시도 → 그래도 실패하면 실패 기록 · 알림, 같은 수집 구간으로 그 테이블만 다시 실행</text>
+  </g>
+<text x="1160" y="26" font-size="10" font-style="italic" fill="#C9B8E8" text-anchor="end">«Pipeline · 마스터»</text><text x="890" y="124" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Pipeline · RAW 계층»</text><text x="118" y="142" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="880" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 병렬»</text><text x="864" y="190" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 순차»</text><text x="848" y="220" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 병렬»</text><text x="338" y="290" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="531" y="232" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run DataStage job 노드»</text><text x="758" y="242" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="758" y="336" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="932" y="250" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="start">«메타 테이블»</text><text x="932" y="518" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="start">«실행 기록 테이블»</text><text x="1160" y="576" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Job Run (Job → Flow)»</text><text x="98" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connection»</text><text x="323" y="592" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 원천»</text><text x="588" y="592" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Transformer Stage»</text><text x="853" y="592" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 대상»</text><text x="1081" y="594" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Iceberg 테이블»</text></svg>
+
+<h2>RAW 범용 Job 구성 (DB 유형 × 수집 방식마다 Flow · Job 한 쌍)</h2>
+<table>
+<tr><th>수집 방식</th><th>적용 대상</th><th>원천 읽기 조건</th><th>RAW 적재</th></tr>
+<tr><td>전체 적재</td><td>소량 기준정보, 변경 식별 컬럼이 없는 테이블</td><td>전체 조회</td><td rowspan="3">같은 기준일자 삭제 후 추가</td></tr>
+<tr><td>증분 적재</td><td>변경 일시 컬럼이 있는 테이블</td><td>수집 구간 (마지막 성공 끝 이상 ~ 이번 끝 미만)</td></tr>
+<tr><td>변경 추적 (MS-SQL)</td><td>Change Tracking이 켜진 테이블</td><td>변경 버전 구간</td></tr>
+<tr><td>암호화 전용</td><td>민감 컬럼이 있는 테이블</td><td>컬럼을 정의한 전용 Job, RAW에 쓰기 전 암호화</td><td>위와 같음</td></tr>
+</table>
+
+<h2 style="font-size:18px;margin-top:40px">상세 1. 메타에서 대상을 조회해 Job에 넘기기까지</h2>
+<p style="font-size:13px;color:#5b6573">예: ERP 원천의 그룹 1 테이블을 조회해 테이블마다 범용 Job을 실행 (이름 · 값은 설명용)</p>
+<svg viewBox="0 0 1180 470" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<!-- meta tables -->
+<rect x="10" y="10" width="300" height="200" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+<text x="24" y="34" font-size="13" font-weight="bold" fill="#0C2340">정의 메타 (수집 대상)</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#1f2a37">
+<rect x="22" y="44" width="276" height="20" fill="#0C2340"/><text x="28" y="58" fill="#fff">원천  테이블       방식  그룹 분할</text>
+<text x="28" y="80">ERP   TB_LOT_HIST  INCR  1    4</text>
+<text x="28" y="100">ERP   TB_ORDER     INCR  1    2</text>
+<text x="28" y="120">ERP   CODE_A       FULL  2    1</text>
+<text x="28" y="140">MES   ...</text></g>
+<text x="24" y="168" font-size="11" fill="#5b6573">+ 실행 기록에서 계산한 다음 수집 구간</text>
+<text x="24" y="186" font-size="11" fill="#5b6573">+ RAW 테이블 정의에서 만든 컬럼 목록</text>
+<line x1="312" y1="110" x2="346" y2="110" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a2)"/>
+<!-- lookup node -->
+<rect x="348" y="10" width="300" height="200" rx="8" fill="#F4F6F9" stroke="#7A8594"/>
+<text x="362" y="34" font-size="13" font-weight="bold" fill="#0C2340">① 대상 조회 노드</text>
+<text x="362" y="54" font-size="11" fill="#5b6573">(Run Bash script 노드 → Presto 조회)</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#1f2a37">
+<text x="362" y="80">SELECT ... FROM 수집대상</text>
+<text x="362" y="96"> WHERE 원천='ERP' AND 그룹=1</text>
+<text x="362" y="112">   AND 사용여부='Y'</text>
+<text x="362" y="128"> ORDER BY 순서</text></g>
+<text x="362" y="156" font-size="11" fill="#1f2a37">결과를 JSON 목록으로 출력해</text>
+<text x="362" y="174" font-size="11" fill="#1f2a37">노드 출력 변수에 담음</text>
+<text x="362" y="198" font-size="10.5" fill="#B3261E">※ 노드 간 목록 전달은 기술 검증 2번</text>
+<line x1="650" y1="110" x2="684" y2="110" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a2)"/>
+<!-- json -->
+<rect x="686" y="10" width="484" height="200" rx="8" fill="#fff" stroke="#1428A0"/>
+<text x="700" y="34" font-size="13" font-weight="bold" fill="#1428A0">조회 결과 (목록 1건 = 테이블 1개)</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#1f2a37">
+<text x="700" y="58">[ {"src_tbl":"TB_LOT_HIST", "raw_tbl":"tb_lot_hist",</text>
+<text x="712" y="74">"src_cols":"LOT_ID AS \"lot_id\", QTY AS \"qty\", ...",</text>
+<text x="712" y="90">"where":"UPD_DT &gt;= ... AND UPD_DT &lt; ...",</text>
+<text x="712" y="106">"part_cnt":4, "part_col":"LOT_ID" },</text>
+<text x="700" y="124">  {"src_tbl":"TB_ORDER", ... "part_cnt":2 },</text>
+<text x="700" y="140">  ... ]</text></g>
+<text x="700" y="168" font-size="11" fill="#5b6573">컬럼 목록은 원천 대문자 → RAW 소문자 별칭으로 미리 만들어 둠</text>
+<text x="700" y="186" font-size="11" fill="#5b6573">(SELECT * 를 쓰지 않음 → 컬럼 이름 · 순서가 RAW와 항상 일치)</text>
+<line x1="928" y1="212" x2="928" y2="240" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a2)"/>
+<!-- loop -->
+<rect x="10" y="242" width="1160" height="218" rx="8" fill="#fff" stroke="#007E99" stroke-dasharray="6 3"/>
+<text x="24" y="264" font-size="13" font-weight="bold" fill="#007E99">② 병렬 반복 노드 (Loop in parallel · 목록 입력 = 조회 결과 · Parallelism = 원천 상한 4)</text>
+<rect x="24" y="278" width="250" height="166" rx="6" fill="#E8F4F7"/>
+<text x="36" y="300" font-size="12" font-weight="bold" fill="#007E99">반복 1회 = 목록 1건</text>
+<text x="36" y="322" font-size="11" fill="#1f2a37">현재 항목의 필드를 꺼내</text>
+<text x="36" y="340" font-size="11" fill="#1f2a37">다음 노드의 Job 파라미터에 연결</text>
+<text x="36" y="368" font-size="11" fill="#5b6573">빈 자리가 생기면 다음 항목 실행</text>
+<text x="36" y="386" font-size="11" fill="#5b6573">최대 4개 동시</text>
+<line x1="276" y1="360" x2="306" y2="360" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="308" y="278" width="250" height="166" rx="6" fill="#1428A0"/>
+<text x="433" y="302" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">③ Run DataStage job 노드</text>
+<text x="322" y="328" font-size="11" fill="#fff">Job: src2raw_oracle_incr</text>
+<text x="322" y="348" font-size="11" fill="#C9D3E0">(DB 유형 × 방식으로 선택)</text>
+<text x="322" y="374" font-size="11" fill="#fff">Run 이름: 테이블명</text>
+<text x="322" y="394" font-size="11" fill="#C9D3E0">(DSJobInvocationId)</text>
+<text x="322" y="420" font-size="11" fill="#fff">→ Job Run 1건 생성</text>
+<line x1="560" y1="360" x2="590" y2="360" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="592" y="278" width="564" height="166" rx="6" fill="#fff" stroke="#1428A0"/>
+<text x="606" y="300" font-size="12" font-weight="bold" fill="#1428A0">넘기는 Job 파라미터</text>
+<g font-size="11" fill="#1f2a37">
+<text x="606" y="322"><tspan font-weight="bold">테이블마다 다른 값 (반복 항목에서)</tspan></text>
+<text x="616" y="340" font-family="Consolas, monospace">#src_tbl# #src_cols# #where_cond# #raw_tbl# #part_cnt# #part_col#</text>
+<text x="606" y="366"><tspan font-weight="bold">배치 공통 값 (마스터 파이프라인에서)</tspan></text>
+<text x="616" y="384" font-family="Consolas, monospace">#base_dt# #batch_id# #src_sys_cd#</text>
+<text x="606" y="410"><tspan font-weight="bold">환경 값 (Parameter Set)</tspan></text>
+<text x="616" y="428" font-family="Consolas, monospace">원천 Connection · watsonx.data 인스턴스 · 스키마 (개발 · 운영별)</text></g>
+<text x="300" y="34" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«메타 테이블»</text><text x="640" y="34" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Run Bash script 노드»</text><text x="1160" y="34" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«노드 출력 변수 (JSON)»</text><text x="1160" y="264" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Loop 노드 · 병렬»</text><text x="1146" y="300" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Job 파라미터»</text></svg>
+
+<h2 style="font-size:18px">상세 1→2 연결. 메타 값이 커넥터의 #...# 자리에 들어가는 과정</h2>
+<p style="font-size:13px;color:#5b6573">메타는 Flow 안이 아니라 Flow 앞단(파이프라인)에서 읽음. Job이 시작될 때 파라미터 값으로 #...#가 치환된 뒤 커넥터가 실행됨</p>
+<svg viewBox="0 0 1180 250" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<rect x="10" y="10" width="250" height="230" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+<text x="24" y="34" font-size="12.5" font-weight="bold" fill="#0C2340">메타 테이블 (1행)</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#1f2a37">
+<text x="24" y="60">src_tbl  = TB_LOT_HIST</text><text x="24" y="80">src_cols = LOT_ID AS "lot_id",</text><text x="24" y="96">           QTY AS "qty", ...</text>
+<text x="24" y="116">raw_tbl  = tb_lot_hist</text><text x="24" y="136">part_cnt = 4</text>
+<text x="24" y="160" fill="#5b6573">실행 기록 →</text><text x="24" y="176">where_cond = UPD_DT &gt;= ...</text></g>
+<line x1="262" y1="125" x2="290" y2="125" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a4)"/>
+<text x="276" y="115" font-size="10" fill="#5b6573" text-anchor="middle">조회</text>
+<rect x="292" y="10" width="270" height="230" rx="8" fill="#1428A0"/>
+<text x="306" y="34" font-size="12.5" font-weight="bold" fill="#fff">파이프라인 (Flow 앞단)</text>
+<text x="306" y="58" font-size="11" fill="#fff">① 대상 조회 노드가 메타를 읽음</text>
+<text x="306" y="80" font-size="11" fill="#fff">② 반복 노드가 1행씩 꺼냄</text>
+<text x="306" y="102" font-size="11" fill="#fff">③ Run DataStage job 노드의</text>
+<text x="316" y="118" font-size="11" fill="#fff">파라미터 칸에 값을 연결</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#C9D3E0">
+<text x="316" y="144">src_tbl  ← 항목.src_tbl</text><text x="316" y="160">src_cols ← 항목.src_cols</text>
+<text x="316" y="176">raw_tbl  ← 항목.raw_tbl</text><text x="316" y="192">base_dt  ← 파이프라인 파라미터</text></g>
+<text x="306" y="222" font-size="10.5" fill="#fff">→ 값이 채워진 Job Run 시작 요청</text>
+<line x1="564" y1="125" x2="592" y2="125" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a4)"/>
+<rect x="594" y="10" width="270" height="230" rx="8" fill="#F4F6F9" stroke="#7A8594"/>
+<text x="608" y="34" font-size="12.5" font-weight="bold" fill="#0C2340">Job Run 시작 시 치환</text>
+<text x="608" y="58" font-size="11" fill="#1f2a37">Flow에 적힌 SQL</text>
+<g font-size="10.5" font-family="Consolas, monospace"><text x="608" y="78" fill="#5b6573">SELECT #src_cols#</text><text x="608" y="94" fill="#5b6573">  FROM #src_tbl#</text><text x="608" y="110" fill="#5b6573"> WHERE #where_cond#</text></g>
+<text x="608" y="138" font-size="11" fill="#1f2a37">실제 실행되는 SQL</text>
+<g font-size="10.5" font-family="Consolas, monospace" fill="#1428A0"><text x="608" y="158">SELECT LOT_ID AS "lot_id",</text><text x="608" y="174">       QTY AS "qty", ...</text><text x="608" y="190">  FROM TB_LOT_HIST</text><text x="608" y="206"> WHERE UPD_DT &gt;= ...</text></g>
+<line x1="866" y1="125" x2="894" y2="125" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a4)"/>
+<rect x="896" y="10" width="274" height="230" rx="8" fill="#5F7186"/>
+<text x="910" y="34" font-size="12.5" font-weight="bold" fill="#fff">Oracle 커넥터 실행</text>
+<text x="910" y="60" font-size="11" fill="#fff">치환된 SQL을 원천에 보내고</text>
+<text x="910" y="78" font-size="11" fill="#fff">결과 컬럼으로 RCP 스키마 생성</text>
+<text x="910" y="100" font-size="11" fill="#fff">(상세 2의 1단계)</text>
+<text x="910" y="134" font-size="11" fill="#DDE3EA">Flow 안에서 메타를 읽지 않는 이유</text>
+<text x="910" y="154" font-size="10.5" fill="#DDE3EA">· #...# 값은 Job 시작 시 한 번 정해지고,</text>
+<text x="920" y="170" font-size="10.5" fill="#DDE3EA">Flow 안의 조회 결과로 같은 Run의</text>
+<text x="920" y="186" font-size="10.5" fill="#DDE3EA">커넥터 SQL을 바꿀 수 없음</text>
+<text x="910" y="208" font-size="10.5" fill="#DDE3EA">· 메타 조회는 반복 전에 1번이면 충분</text>
+<text x="920" y="224" font-size="10.5" fill="#DDE3EA">(테이블마다 조회하지 않음)</text>
+<text x="250" y="34" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«메타 테이블»</text><text x="552" y="34" font-size="10" font-style="italic" fill="#C9B8E8" text-anchor="end">«Pipeline»</text><text x="854" y="34" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Job Run»</text><text x="1160" y="34" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="end">«Connector Stage»</text></svg>
+<h2 style="font-size:18px">상세 2. 범용 수집 Flow 캔버스와 RCP</h2>
+<p style="font-size:13px;color:#5b6573">Flow에는 컬럼을 하나도 정의하지 않음. 모든 Link에서 RCP(Runtime Column Propagation)를 켜 두면, 실행 시점에 원천 조회 결과의 컬럼이 Link를 따라 그대로 넘어감</p>
+<svg viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<rect x="10" y="10" width="1160" height="250" rx="10" fill="#F4F6F9" stroke="#cfd6df"/>
+<text x="24" y="32" font-size="13" font-weight="bold" fill="#0C2340">Flow: src2raw_oracle_incr (캔버스)</text>
+<!-- stage 1 -->
+<rect x="24" y="48" width="330" height="200" rx="8" fill="#5F7186"/>
+<text x="189" y="72" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Oracle 커넥터 (원천)</text>
+<g font-size="11" fill="#fff"><text x="38" y="96">· 접속: 원천 Connection (#ps_src#)</text>
+<text x="38" y="116">· 읽기 방식: SQL 문</text>
+<text x="48" y="134" font-family="Consolas, monospace" font-size="10.5" fill="#DDE3EA">SELECT #src_cols# FROM #src_tbl#</text>
+<text x="48" y="150" font-family="Consolas, monospace" font-size="10.5" fill="#DDE3EA"> WHERE #where_cond#</text>
+<text x="38" y="172">· 분할 읽기: 사용, 방식 = 키 범위</text>
+<text x="48" y="190" fill="#DDE3EA">분할 컬럼 #part_col# · 분할 수 #part_cnt#</text>
+<text x="38" y="212">· 컬럼 정의: 없음</text>
+<text x="38" y="232">· 출력 Link: RCP 켬</text></g>
+<line x1="356" y1="148" x2="410" y2="148" stroke="#ffffff" stroke-width="3"/>
+<line x1="356" y1="148" x2="410" y2="148" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a3)"/>
+<text x="383" y="140" font-size="10" fill="#007E99" text-anchor="middle">RCP</text>
+<!-- stage 2 -->
+<rect x="412" y="48" width="330" height="200" rx="8" fill="#007E99"/>
+<text x="577" y="72" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Transformer</text>
+<g font-size="11" fill="#fff"><text x="426" y="96">· 입력 컬럼: 정의 없음 → 그대로 통과</text>
+<text x="426" y="118">· 파생 컬럼 4개만 정의</text>
+<text x="436" y="136" font-family="Consolas, monospace" font-size="10.5" fill="#DDF0F4">btch_id   = #batch_id#</text>
+<text x="436" y="152" font-family="Consolas, monospace" font-size="10.5" fill="#DDF0F4">base_dt   = #base_dt#</text>
+<text x="436" y="168" font-family="Consolas, monospace" font-size="10.5" fill="#DDF0F4">ld_dtm    = 현재 일시</text>
+<text x="436" y="184" font-family="Consolas, monospace" font-size="10.5" fill="#DDF0F4">src_sys_cd= #src_sys_cd#</text>
+<text x="426" y="210">· 원천 컬럼 변환 없음</text>
+<text x="426" y="232">· 출력 Link: RCP 켬</text></g>
+<line x1="744" y1="148" x2="798" y2="148" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a3)"/>
+<text x="771" y="140" font-size="10" fill="#007E99" text-anchor="middle">RCP</text>
+<!-- stage 3 -->
+<rect x="800" y="48" width="356" height="200" rx="8" fill="#5F7186"/>
+<text x="978" y="72" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">watsonx.data 커넥터 (대상)</text>
+<g font-size="11" fill="#fff"><text x="814" y="96">· 접속: watsonx.data 인스턴스 (#ps_wxd#)</text>
+<text x="814" y="116">· 쓰기 모드: Ingest (Presto 엔진 미사용)</text>
+<text x="814" y="136">· 테이블: raw.#raw_tbl# · 동작: Append</text>
+<text x="814" y="156">· Before SQL (적재 전 실행)</text>
+<text x="824" y="174" font-family="Consolas, monospace" font-size="10.5" fill="#DDE3EA">DELETE FROM raw.#raw_tbl#</text>
+<text x="824" y="190" font-family="Consolas, monospace" font-size="10.5" fill="#DDE3EA"> WHERE base_dt = #base_dt#</text>
+<text x="814" y="212">· 컬럼 정의: 없음 (미리 만든 테이블에</text>
+<text x="824" y="230">  이름으로 맞춰 기록)</text></g>
+
+<!-- runtime RCP walkthrough -->
+<rect x="10" y="276" width="1160" height="274" rx="10" fill="#fff" stroke="#007E99" stroke-width="1.5"/>
+<text x="24" y="300" font-size="13" font-weight="bold" fill="#007E99">실행 시점에 컬럼이 전달되는 순서 (tb_lot_hist 예시)</text>
+<g font-size="11">
+<rect x="24" y="316" width="250" height="160" rx="6" fill="#F4F6F9"/>
+<text x="36" y="338" font-weight="bold" fill="#0C2340">1. 원천 조회 결과</text>
+<text x="36" y="358" fill="#5b6573">커넥터가 SELECT를 보내고</text>
+<text x="36" y="374" fill="#5b6573">결과 집합의 컬럼 정보를 받음</text>
+<g font-family="Consolas, monospace" font-size="10.5" fill="#1f2a37">
+<text x="36" y="400">lot_id   number(18)</text>
+<text x="36" y="416">qty      number(10,2)</text>
+<text x="36" y="432">upd_dt   date</text>
+<text x="36" y="448">...</text></g>
+<text x="36" y="468" font-size="10" fill="#5b6573">이름은 SELECT 별칭(소문자)대로</text>
+<line x1="276" y1="396" x2="300" y2="396" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="302" y="316" width="270" height="160" rx="6" fill="#F4F6F9"/>
+<text x="314" y="338" font-weight="bold" fill="#0C2340">2. Link 1 (RCP)</text>
+<text x="314" y="358" fill="#5b6573">위 컬럼을 DataStage 타입으로 바꿔</text>
+<text x="314" y="374" fill="#5b6573">스키마를 만들어 다음 Stage로 전달</text>
+<g font-family="Consolas, monospace" font-size="10.5" fill="#1f2a37">
+<text x="314" y="400">lot_id   decimal(18,0)</text>
+<text x="314" y="416">qty      decimal(10,2)</text>
+<text x="314" y="432">upd_dt   timestamp</text></g>
+<text x="314" y="460" font-size="10" fill="#5b6573">개발자는 컬럼을 하나도 적지 않음</text>
+<line x1="574" y1="396" x2="598" y2="396" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="600" y="316" width="270" height="160" rx="6" fill="#E8F4F7"/>
+<text x="612" y="338" font-weight="bold" fill="#007E99">3. Transformer 출력 (RCP)</text>
+<text x="612" y="358" fill="#5b6573">받은 컬럼 전부 + 파생 4개</text>
+<g font-family="Consolas, monospace" font-size="10.5" fill="#1f2a37">
+<text x="612" y="384">lot_id · qty · upd_dt · ...</text>
+<text x="612" y="402" fill="#007E99">+ btch_id · base_dt</text>
+<text x="612" y="418" fill="#007E99">+ ld_dtm · src_sys_cd</text></g>
+<line x1="872" y1="396" x2="896" y2="396" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="898" y="316" width="258" height="160" rx="6" fill="#F4F6F9"/>
+<text x="910" y="338" font-weight="bold" fill="#0C2340">4. RAW 테이블에 기록</text>
+<text x="910" y="358" fill="#5b6573">미리 만든 RAW 테이블 컬럼과</text>
+<text x="910" y="374" fill="#5b6573">이름으로 맞춰 Parquet 파일로 기록</text>
+<text x="910" y="396" fill="#5b6573">→ 커밋 1번 (기준일자 파티션)</text>
+<text x="910" y="424" fill="#1f2a37">타입이 RAW 정의와 안 맞으면</text>
+<text x="910" y="440" fill="#1f2a37">이 Run 전체가 실패</text>
+<text x="910" y="462" font-size="10" fill="#B3261E">※ 이름 매핑 동작은 기술 검증 1번</text>
+</g>
+<text x="24" y="500" font-size="11.5" fill="#1f2a37">• 같은 Flow가 tb_order로 실행되면 1번 결과가 tb_order 컬럼으로 바뀌고, 나머지 단계는 그대로 따라감 → Flow 1개로 수백 개 테이블 처리</text>
+<text x="24" y="520" font-size="11.5" fill="#1f2a37">• RCP 사용 Flow는 ELT(SQL 변환 실행) 모드를 쓸 수 없고 컬럼별 변환 · 키 지정도 할 수 없음 → RAW에서만 쓰고, 변환은 BRONZE SQL에서 함</text>
+<text x="24" y="540" font-size="11.5" fill="#1f2a37">• 원천에 새 컬럼이 생겨도 컬럼 목록 메타를 바꾸기 전까지는 읽지 않음 (조용히 빠지거나 실패하지 않게 RAW 정의와 목록을 함께 관리)</text>
+<text x="1160" y="32" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Flow (DataStage flow)»</text><text x="189" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 원천»</text><text x="577" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Transformer Stage»</text><text x="978" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 대상»</text><text x="383" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link»</text><text x="771" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link»</text></svg>
+
+<h2 style="font-size:18px">스테레오타입 관계도</h2>
+<p style="font-size:13px;color:#5b6573">위 그림들에 나온 구성 요소 종류끼리의 관계. 위쪽은 파이프라인(실행 순서), 가운데는 Job(실행 정의), 아래쪽은 Flow(데이터 처리)임. 점선은 접속 정보 사용. 숫자는 개수 관계 (1 = 하나, 0..* = 여러 개)</p>
+<svg viewBox="0 0 1180 750" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<rect x="20" y="20" width="220" height="62" rx="6" fill="#EEF1F6" stroke="#0C2340" stroke-width="1.5"/><text x="130.0" y="40" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Pipeline»</text><text x="130.0" y="59" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">마스터 파이프라인</text><rect x="340" y="20" width="220" height="62" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="450.0" y="40" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Pipeline 노드»</text><text x="450.0" y="59" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">RAW 계층 호출</text><rect x="660" y="20" width="220" height="62" rx="6" fill="#EEF1F6" stroke="#0C2340" stroke-width="1.5"/><text x="770.0" y="40" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Pipeline»</text><text x="770.0" y="59" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">RAW 파이프라인</text><rect x="660" y="150" width="220" height="62" rx="6" fill="#fff" stroke="#7A8594" stroke-width="1.5"/><text x="770.0" y="170" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run Bash script 노드»</text><text x="770.0" y="189" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">대상 조회 · 기록</text><text x="770.0" y="205" font-size="10" fill="#5b6573" text-anchor="middle">Presto 조회 · 추가</text><rect x="960" y="120" width="200" height="56" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="1060.0" y="140" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«메타 테이블»</text><text x="1060.0" y="159" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">정의 메타</text><rect x="960" y="200" width="200" height="56" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="1060.0" y="220" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«실행 기록 테이블»</text><text x="1060.0" y="239" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">실행 기록</text><rect x="340" y="150" width="220" height="62" rx="6" fill="#fff" stroke="#007E99" stroke-width="1.5"/><text x="450.0" y="170" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Loop 노드»</text><text x="450.0" y="189" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">병렬 · 순차 반복</text><text x="450.0" y="205" font-size="10" fill="#5b6573" text-anchor="middle">Parallelism</text><rect x="340" y="290" width="220" height="62" rx="6" fill="#fff" stroke="#1428A0" stroke-width="1.5"/><text x="450.0" y="310" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Run DataStage job 노드»</text><text x="450.0" y="329" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">테이블 1개 실행</text><text x="450.0" y="345" font-size="10" fill="#5b6573" text-anchor="middle">Job 파라미터 값 전달</text><rect x="660" y="290" width="220" height="62" rx="6" fill="#E9ECFA" stroke="#1428A0" stroke-width="1.5"/><text x="770.0" y="310" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Job»</text><text x="770.0" y="329" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">src2raw_oracle_incr</text><text x="770.0" y="345" font-size="10" fill="#5b6573" text-anchor="middle">실행 정의 자산</text><rect x="960" y="280" width="200" height="56" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="1060.0" y="300" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Parameter Set»</text><text x="1060.0" y="319" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">환경 값 묶음</text><rect x="960" y="360" width="200" height="56" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="1060.0" y="380" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Job Run»</text><text x="1060.0" y="399" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">실행 1건 · 로그</text><rect x="660" y="420" width="220" height="62" rx="6" fill="#E9ECFA" stroke="#1428A0" stroke-width="1.5"/><text x="770.0" y="440" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Flow»</text><text x="770.0" y="459" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">범용 수집 Flow</text><text x="770.0" y="475" font-size="10" fill="#5b6573" text-anchor="middle">컬럼 정의 없음</text><rect x="110" y="560" width="230" height="62" rx="6" fill="#EEF1F6" stroke="#5F7186" stroke-width="1.5"/><text x="225.0" y="580" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage»</text><text x="225.0" y="599" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">원천 (Oracle 등)</text><text x="225.0" y="615" font-size="10" fill="#5b6573" text-anchor="middle">Connection 사용 · 분할 읽기</text><rect x="475" y="560" width="230" height="62" rx="6" fill="#E8F4F7" stroke="#007E99" stroke-width="1.5"/><text x="590.0" y="580" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Transformer Stage»</text><text x="590.0" y="599" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">관리 컬럼 4개 추가</text><rect x="840" y="560" width="230" height="62" rx="6" fill="#EEF1F6" stroke="#5F7186" stroke-width="1.5"/><text x="955.0" y="580" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage»</text><text x="955.0" y="599" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">대상 (watsonx.data)</text><text x="955.0" y="615" font-size="10" fill="#5b6573" text-anchor="middle">Connection 사용 · Ingest</text><rect x="20" y="420" width="200" height="56" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="120.0" y="440" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connection»</text><text x="120.0" y="459" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">원천 · watsonx.data 접속</text><rect x="110" y="680" width="230" height="52" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="225.0" y="700" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«원천 테이블»</text><text x="225.0" y="719" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">Oracle · MS-SQL …</text><rect x="840" y="680" width="230" height="52" rx="6" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="955.0" y="700" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Iceberg 테이블»</text><text x="955.0" y="719" font-size="12.5" font-weight="bold" fill="#0C2340" text-anchor="middle">RAW 테이블</text><line x1="240" y1="51" x2="338" y2="51" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="293.0" y="47.0" font-size="10.5" fill="#1428A0" text-anchor="middle">포함</text><line x1="560" y1="51" x2="658" y2="51" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="613.0" y="47.0" font-size="10.5" fill="#1428A0" text-anchor="middle">호출 1</text><line x1="700" y1="84" x2="560" y2="170" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="620" y="118" font-size="10.5" fill="#1428A0" text-anchor="middle">포함</text><line x1="770" y1="84" x2="770" y2="148" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="774" y="120" font-size="10.5" fill="#1428A0" text-anchor="start">포함</text><line x1="880" y1="170" x2="958" y2="150" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="918" y="152" font-size="10.5" fill="#1428A0" text-anchor="middle">읽기</text><line x1="880" y1="192" x2="958" y2="222" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="918" y="218" font-size="10.5" fill="#1428A0" text-anchor="middle">기록</text><line x1="450" y1="214" x2="450" y2="288" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="456" y="255" font-size="10.5" fill="#1428A0" text-anchor="start">반복마다 1회</text><line x1="562" y1="321" x2="658" y2="321" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="610" y="314" font-size="10.5" fill="#1428A0" text-anchor="middle">참조 1</text><line x1="882" y1="308" x2="958" y2="308" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="920" y="301" font-size="10.5" fill="#1428A0" text-anchor="middle">사용 0..1</text><line x1="882" y1="335" x2="958" y2="385" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="918" y="372" font-size="10.5" fill="#1428A0" text-anchor="middle">생성 0..*</text><line x1="770" y1="354" x2="770" y2="418" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="776" y="390" font-size="10.5" fill="#1428A0" text-anchor="start">실행 1</text><line x1="700" y1="484" x2="240" y2="558" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="440" y="515" font-size="10.5" fill="#1428A0" text-anchor="middle">포함</text><line x1="770" y1="484" x2="590" y2="558" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="672" y="522" font-size="10.5" fill="#1428A0" text-anchor="middle">포함</text><line x1="840" y1="484" x2="950" y2="558" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="905" y="515" font-size="10.5" fill="#1428A0" text-anchor="middle">포함</text><line x1="342" y1="591" x2="473" y2="591" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="408" y="584" font-size="10.5" fill="#1428A0" text-anchor="middle">«Link» RCP</text><line x1="707" y1="591" x2="838" y2="591" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="772" y="584" font-size="10.5" fill="#1428A0" text-anchor="middle">«Link» RCP</text><line x1="225" y1="622" x2="225" y2="678" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="230" y="654" font-size="10.5" fill="#1428A0" text-anchor="start">읽기</text><line x1="955" y1="622" x2="955" y2="678" stroke="#5b6573" stroke-width="1.4" marker-end="url(#a5)"/><text x="960" y="654" font-size="10.5" fill="#1428A0" text-anchor="start">기록 · 커밋</text><line x1="165" y1="558" x2="120" y2="478" stroke="#5b6573" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a5)"/><text x="132" y="524" font-size="10.5" fill="#1428A0" text-anchor="middle">사용</text><line x1="900" y1="558" x2="222" y2="470" stroke="#5b6573" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a5)"/><text x="560" y="505" font-size="10.5" fill="#1428A0" text-anchor="middle">사용</text>
+</svg>
+<table>
+<tr><th>스테레오타입</th><th>어디에 있나</th><th>우리 RAW 설계에서</th></tr>
+<tr><td>Pipeline</td><td>프로젝트 자산 (파이프라인 캔버스)</td><td>마스터 1개, RAW 계층 1개, 원천 1개 처리용 하위 파이프라인</td></tr>
+<tr><td>Run Pipeline 노드</td><td>파이프라인 캔버스</td><td>마스터 → RAW, RAW → 원천별 하위 파이프라인 호출</td></tr>
+<tr><td>Run Bash script 노드</td><td>파이프라인 캔버스</td><td>메타 조회, 실행 기록 추가 (Presto 조회 · 추가)</td></tr>
+<tr><td>Loop 노드</td><td>파이프라인 캔버스</td><td>반복 1 · 3은 병렬, 반복 2는 순차</td></tr>
+<tr><td>Run DataStage job 노드</td><td>파이프라인 캔버스</td><td>반복마다 Job 1개를 파라미터 값과 함께 실행</td></tr>
+<tr><td>Job</td><td>프로젝트 자산</td><td>DB 유형 × 수집 방식마다 1개</td></tr>
+<tr><td>Parameter Set</td><td>프로젝트 자산</td><td>원천 · watsonx.data 접속 이름, 환경별 값</td></tr>
+<tr><td>Job Run</td><td>실행 기록 (Jobs 화면)</td><td>매일 테이블 수만큼 생김</td></tr>
+<tr><td>Flow</td><td>프로젝트 자산 (Flow 캔버스)</td><td>Job마다 1개, 컬럼 정의 없음</td></tr>
+<tr><td>Connector Stage · Transformer Stage</td><td>Flow 캔버스</td><td>원천 커넥터 → Transformer → watsonx.data 커넥터</td></tr>
+<tr><td>Link (RCP)</td><td>Flow 캔버스</td><td>모든 Link에서 RCP 켬</td></tr>
+<tr><td>Connection</td><td>프로젝트 자산</td><td>원천 시스템마다 1개, watsonx.data 1개</td></tr>
+</table>
+
+<h2 style="font-size:18px">파이프라인 안의 계층 (포함 관계)</h2>
+<p style="font-size:13px;color:#5b6573">RAW 파이프라인이 반복 노드들을 안에 품고, 반복은 순차 → 병렬 → 하위 파이프라인 → 순차 → 병렬 순으로 겹쳐 있음. 가장 안쪽에서 Job Run이 만들어지고, Job이 Flow를 실행함</p>
+<svg viewBox="0 0 1180 720" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<rect x="10" y="10" width="1160" height="700" rx="8" fill="#F4F6F9" stroke="#5F7186" stroke-width="2"/><text x="24" y="32" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Pipeline»</text><text x="100" y="32" font-size="14" font-weight="bold" fill="#5F7186" text-anchor="start">RAW 파이프라인 (계층)</text><rect x="30" y="50" width="200" height="48" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="130.0" y="68" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="130.0" y="86" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">원천 목록 조회</text><line x1="232" y1="74" x2="262" y2="74" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><rect x="264" y="46" width="886" height="650" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="7 4"/><text x="280" y="68" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 순차»</text><text x="400" y="68" font-size="12.5" font-weight="bold" fill="#1428A0" text-anchor="start">반복 1-a  우선순위 순서 (1 → 2 → …)</text><rect x="280" y="82" width="854" height="600" rx="8" fill="#FAFBFF" stroke="#007E99" stroke-width="1.5" stroke-dasharray="7 4"/><text x="296" y="104" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 병렬»</text><text x="416" y="104" font-size="12.5" font-weight="bold" fill="#007E99" text-anchor="start">반복 1-b  같은 우선순위 원천 (Parallelism = 그 순위 원천 수)</text><rect x="300" y="118" width="250" height="48" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="425.0" y="136" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Pipeline 노드»</text><text x="425.0" y="154" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">원천 1개 처리 호출</text><text x="560" y="140" font-size="11"  fill="#5b6573" text-anchor="start">원천 코드를 파라미터로 넘김</text><line x1="425" y1="168" x2="425" y2="188" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><rect x="296" y="190" width="822" height="480" rx="8" fill="#F4F6F9" stroke="#5F7186" stroke-width="2"/><text x="312" y="212" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Pipeline»</text><text x="380" y="212" font-size="13" font-weight="bold" fill="#5F7186" text-anchor="start">원천 1개 처리 (하위 파이프라인, 원천마다 같은 것을 재사용)</text><rect x="312" y="226" width="220" height="48" rx="8" fill="#7A8594" stroke="#7A8594" stroke-width="1.5"/><text x="422.0" y="244" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="422.0" y="262" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">대상 테이블 조회</text><text x="542" y="248" font-size="11"  fill="#5b6573" text-anchor="start">이 원천의 테이블 · 그룹 · 분할 · 수집 구간</text><line x1="422" y1="276" x2="422" y2="294" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><rect x="312" y="296" width="790" height="360" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="7 4"/><text x="328" y="318" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 순차»</text><text x="448" y="318" font-size="12.5" font-weight="bold" fill="#1428A0" text-anchor="start">반복 2  실행 그룹 순서 (그룹 1 → 그룹 2)</text><rect x="328" y="332" width="758" height="310" rx="8" fill="#FAFBFF" stroke="#007E99" stroke-width="1.5" stroke-dasharray="7 4"/><text x="344" y="354" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Loop 노드 · 병렬»</text><text x="464" y="354" font-size="12.5" font-weight="bold" fill="#007E99" text-anchor="start">반복 3  그룹 안 테이블 (Parallelism = 원천 동시 실행 상한)</text><text x="344" y="378" font-size="11"  fill="#5b6573" text-anchor="start">반복 1회 = 테이블 1개. 안의 노드 3개가 차례로 실행됨</text><rect x="350" y="396" width="200" height="54" rx="8" fill="#0C2340" stroke="#0C2340" stroke-width="1.5"/><text x="450.0" y="414" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="450.0" y="432" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">시작 기록</text><line x1="552" y1="423" x2="586" y2="423" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><rect x="588" y="390" width="230" height="66" rx="8" fill="#1428A0" stroke="#1428A0" stroke-width="1.5"/><text x="703.0" y="408" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run DataStage job 노드»</text><text x="703.0" y="426" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">범용 수집 Job 실행</text><line x1="820" y1="410" x2="850" y2="400" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><line x1="820" y1="436" x2="850" y2="446" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><rect x="852" y="378" width="214" height="46" rx="8" fill="#007E99" stroke="#007E99" stroke-width="1.5"/><text x="959.0" y="396" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="959.0" y="414" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">성공 기록</text><rect x="852" y="432" width="214" height="46" rx="8" fill="#B3261E" stroke="#B3261E" stroke-width="1.5"/><text x="959.0" y="450" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Run Bash script 노드»</text><text x="959.0" y="468" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">실패 기록 · 알림</text><line x1="703" y1="458" x2="703" y2="520" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#a6)"/><text x="712" y="494" font-size="11"  fill="#1428A0" text-anchor="start">Job Run 1건 생성 (파이프라인 밖, 실행 환경에서 처리)</text><rect x="350" y="522" width="716" height="108" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/><text x="364" y="542" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Job»</text><text x="410" y="542" font-size="12" font-weight="bold" fill="#1428A0" text-anchor="start">src2raw_{db유형}_{방식}</text><text x="600" y="542" font-size="12"  fill="#0C2340" text-anchor="start">→</text><text x="620" y="542" font-size="10.5" font-style="italic" fill="#6B3FA0" text-anchor="start">«Flow»</text><text x="668" y="542" font-size="12" font-weight="bold" fill="#1428A0" text-anchor="start">범용 수집 Flow</text><rect x="364" y="556" width="200" height="58" rx="8" fill="#5F7186" stroke="#5F7186" stroke-width="1.5"/><text x="464.0" y="574" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Connector Stage»</text><text x="464.0" y="592" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">원천 읽기</text><line x1="566" y1="585" x2="598" y2="585" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><text x="582" y="577" font-size="9.5"  fill="#007E99" text-anchor="middle">RCP</text><rect x="600" y="556" width="200" height="58" rx="8" fill="#007E99" stroke="#007E99" stroke-width="1.5"/><text x="700.0" y="574" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Transformer Stage»</text><text x="700.0" y="592" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">관리 컬럼 추가</text><line x1="802" y1="585" x2="834" y2="585" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a6)"/><text x="818" y="577" font-size="9.5"  fill="#007E99" text-anchor="middle">RCP</text><rect x="836" y="556" width="216" height="58" rx="8" fill="#5F7186" stroke="#5F7186" stroke-width="1.5"/><text x="944.0" y="574" font-size="10" font-style="italic" fill="#E6DDF5" text-anchor="middle">«Connector Stage»</text><text x="944.0" y="592" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">RAW 적재 (Ingest)</text><text x="30" y="140" font-size="11"  fill="#5b6573" text-anchor="start">점선 상자 = 반복</text><text x="30" y="158" font-size="11"  fill="#1428A0" text-anchor="start">파란 점선 = 순차</text><text x="30" y="176" font-size="11"  fill="#007E99" text-anchor="start">청록 점선 = 병렬</text><text x="30" y="194" font-size="11"  fill="#5F7186" text-anchor="start">실선 상자 = 파이프라인</text>
+</svg>
+<table>
+<tr><th>층</th><th>스테레오타입</th><th>반복 대상 · 단위</th><th>방식</th><th>왜 이 방식인가</th></tr>
+<tr><td>반복 1-a</td><td>Loop 노드 · 순차</td><td>우선순위 값</td><td>순차</td><td>앞 순위 원천이 모두 끝나야 다음 순위 시작</td></tr>
+<tr><td>반복 1-b</td><td>Loop 노드 · 병렬</td><td>그 순위의 원천</td><td>병렬</td><td>같은 순위 원천은 서로 기다리지 않음</td></tr>
+<tr><td>하위 파이프라인</td><td>Run Pipeline 노드 → Pipeline</td><td>원천 1개</td><td>-</td><td>파이프라인 1개당 노드 1,200개 이하 권고 → 원천 단위로 나눔. 원천별 실행 이력도 따로 보임</td></tr>
+<tr><td>반복 2</td><td>Loop 노드 · 순차</td><td>실행 그룹</td><td>순차</td><td>큰 테이블 먼저, 그룹끼리 몰리지 않게</td></tr>
+<tr><td>반복 3</td><td>Loop 노드 · 병렬</td><td>테이블</td><td>병렬 (상한)</td><td>원천 동시 실행 상한까지만 동시에</td></tr>
+<tr><td>반복 1회 안</td><td>Run Bash script → Run DataStage job → Run Bash script</td><td>테이블 1개</td><td>차례로</td><td>시작 기록 → 수집 → 성공 · 실패 기록</td></tr>
+</table>
+<p style="font-size:12px;color:#5b6573">※ 반복 노드 안에 반복 노드 · Run Pipeline 노드를 넣는 중첩 구조와, 반복 목록을 메타 조회 결과로 넘기는 방식은 기술 검증 2번에서 확인. 5.4 문서에는 깊게 중첩된 반복의 이벤트 상세가 일부 안 보일 수 있다는 제약이 있음</p>
+</body>
+</html>

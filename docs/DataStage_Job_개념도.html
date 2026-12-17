@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DataStage Flow · Compile · Job · Job Run 개념도</title>
+<style>
+body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR',sans-serif;color:#1f2a37;margin:24px;background:#fff}
+h1{font-size:20px;color:#0C2340;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:#5b6573;font-size:13px}
+svg{max-width:1180px;width:100%;height:auto;display:block}
+table{border-collapse:collapse;font-size:13px;margin-top:18px;max-width:1180px;width:100%}
+th,td{border:1px solid #cfd6df;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#0C2340;color:#fff}
+td:first-child{font-weight:bold;color:#0C2340;white-space:nowrap}
+h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
+</style>
+</head>
+<body>
+<h1>DataStage(Next Gen) Flow · Compile · Job · Job Run 개념도</h1>
+<p class="sub">Flow는 "무엇을 처리할지"(설계), Job은 "어떻게 실행할지"(실행 정의), Job Run은 "실제로 한 번 실행된 것"(실행 인스턴스)</p>
+
+<svg viewBox="0 0 1180 680" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker>
+  </defs>
+
+  <!-- project boundary -->
+  <rect x="10" y="10" width="1160" height="430" rx="10" fill="#F4F6F9" stroke="#cfd6df"/>
+  <text x="26" y="34" font-size="13" font-weight="bold" fill="#5b6573">DataStage 프로젝트 (자산이 저장되는 곳)</text>
+
+  <!-- stage headers -->
+  <g font-size="12" font-weight="bold" fill="#5b6573">
+    <text x="40"  y="64">① 설계</text>
+    <text x="300" y="64">② 컴파일</text>
+    <text x="560" y="64">③ 실행 정의</text>
+    <text x="860" y="64">④ 실행 (실행할 때마다 생김)</text>
+  </g>
+
+  <!-- Flow -->
+  <rect x="30" y="76" width="220" height="190" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <rect x="30" y="76" width="220" height="34" rx="8" fill="#0C2340"/>
+  <rect x="30" y="100" width="220" height="10" fill="#0C2340"/>
+  <text x="140" y="98" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Flow (DataStage flow)</text>
+  <!-- mini canvas -->
+  <rect x="48" y="122" width="50" height="26" rx="4" fill="#5F7186"/><text x="73" y="139" font-size="10" fill="#fff" text-anchor="middle">원천</text>
+  <rect x="115" y="122" width="50" height="26" rx="4" fill="#007E99"/><text x="140" y="139" font-size="10" fill="#fff" text-anchor="middle">변환</text>
+  <rect x="182" y="122" width="50" height="26" rx="4" fill="#5F7186"/><text x="207" y="139" font-size="10" fill="#fff" text-anchor="middle">RAW</text>
+  <line x1="98" y1="135" x2="113" y2="135" stroke="#5b6573" marker-end="url(#ar)"/>
+  <line x1="165" y1="135" x2="180" y2="135" stroke="#5b6573" marker-end="url(#ar)"/>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="44" y="172">• 캔버스에 그린 Stage와 Link</text>
+    <text x="44" y="190">• 파라미터는 #table# 처럼 자리만 둠</text>
+    <text x="44" y="208">• 값은 비어 있음 (대상 테이블 미정)</text>
+    <text x="44" y="226">• 자산 1개 = 설계도 1장</text>
+    <text x="44" y="250" fill="#5b6573">비유: 설계도면</text>
+  </g>
+
+  <!-- arrow flow -> compiled -->
+  <line x1="252" y1="170" x2="288" y2="170" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="270" y="160" font-size="10.5" fill="#5b6573" text-anchor="middle">Compile</text>
+
+  <!-- Compiled -->
+  <rect x="290" y="76" width="220" height="190" rx="8" fill="#fff" stroke="#7A8594" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="400" y="99" font-size="14" font-weight="bold" fill="#0C2340" text-anchor="middle">컴파일 결과</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="304" y="126">• Flow를 실행 엔진(PX)이 이해하는</text>
+    <text x="314" y="143">실행 코드로 변환한 것</text>
+    <text x="304" y="164">• 별도 자산이 아니라 Flow에 붙어 있음</text>
+    <text x="304" y="185">• Flow를 고치면 다시 컴파일 필요</text>
+    <text x="314" y="202">(실행 시 필요하면 자동 컴파일)</text>
+    <text x="304" y="223">• 여기서도 값은 아직 비어 있음</text>
+    <text x="304" y="250" fill="#5b6573">비유: 인쇄된 작업 지시서 양식</text>
+  </g>
+
+  <!-- arrow compiled -> job -->
+  <line x1="512" y1="170" x2="548" y2="170" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="530" y="160" font-size="10.5" fill="#5b6573" text-anchor="middle">참조</text>
+
+  <!-- Job -->
+  <rect x="550" y="76" width="260" height="190" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/>
+  <rect x="550" y="76" width="260" height="34" rx="8" fill="#1428A0"/>
+  <rect x="550" y="100" width="260" height="10" fill="#1428A0"/>
+  <text x="680" y="98" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Job (실행 정의 자산)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="564" y="130">• 어떤 Flow를 실행할지 (Flow 1개 지정)</text>
+    <text x="564" y="150">• 어느 실행 환경에서 돌릴지</text>
+    <text x="564" y="170">• 파라미터 기본값 · Parameter Set 값 묶음</text>
+    <text x="564" y="190">• 스케줄 · 알림 · 보관 정책</text>
+    <text x="564" y="210">• Flow 1개에 Job 여러 개도 가능</text>
+    <text x="574" y="227" fill="#5b6573">(예: 개발용 값 Job, 운영용 값 Job)</text>
+    <text x="564" y="250" fill="#5b6573">비유: 작업 지시서 + 기본 지시 사항</text>
+  </g>
+
+  <!-- arrows job -> runs -->
+  <line x1="812" y1="140" x2="858" y2="108" stroke="#1428A0" stroke-width="1.5" marker-end="url(#arb)"/>
+  <line x1="812" y1="170" x2="858" y2="170" stroke="#1428A0" stroke-width="1.5" marker-end="url(#arb)"/>
+  <line x1="812" y1="200" x2="858" y2="232" stroke="#1428A0" stroke-width="1.5" marker-end="url(#arb)"/>
+  
+  <!-- Job runs -->
+  <g font-size="11.5">
+    <rect x="860" y="80" width="290" height="54" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+    <text x="874" y="101" font-weight="bold" fill="#007E99">Job Run #1  ·  table = tb_order</text>
+    <text x="874" y="122" fill="#1f2a37">base_dt = 20261216 · 상태: 성공 · 로그 · 건수</text>
+    <rect x="860" y="143" width="290" height="54" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+    <text x="874" y="164" font-weight="bold" fill="#007E99">Job Run #2  ·  table = tb_item</text>
+    <text x="874" y="185" fill="#1f2a37">base_dt = 20261216 · 상태: 실행 중</text>
+    <rect x="860" y="206" width="290" height="54" rx="6" fill="#FBEDEC" stroke="#B3261E"/>
+    <text x="874" y="227" font-weight="bold" fill="#B3261E">Job Run #3  ·  table = tb_lot</text>
+    <text x="874" y="248" fill="#1f2a37">base_dt = 20261216 · 상태: 실패 · 오류 로그</text>
+  </g>
+  <text x="995" y="282" font-size="11" fill="#5b6573" text-anchor="middle">실행할 때마다 1건씩 생기는 기록 (Run ID · 사용한 값 · 로그)</text>
+
+  <!-- Pipeline row -->
+  <rect x="30" y="300" width="780" height="124" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <text x="46" y="324" font-size="14" font-weight="bold" fill="#0C2340">Pipeline (실행 순서를 조율하는 자산)</text>
+  <rect x="46" y="340" width="130" height="64" rx="6" fill="#F4F6F9" stroke="#7A8594"/>
+  <text x="111" y="366" font-size="11.5" text-anchor="middle" fill="#1f2a37">메타 조회</text>
+  <text x="111" y="385" font-size="10.5" text-anchor="middle" fill="#5b6573">대상 테이블 목록</text>
+  <line x1="178" y1="372" x2="210" y2="372" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="212" y="336" width="560" height="74" rx="6" fill="#fff" stroke="#1428A0" stroke-dasharray="6 3"/>
+  <text x="226" y="354" font-size="11" fill="#1428A0" font-weight="bold">Loop (테이블마다 반복, 병렬 가능)</text>
+  <rect x="226" y="362" width="250" height="38" rx="6" fill="#1428A0"/>
+  <text x="351" y="386" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">Run DataStage job 노드</text>
+  <text x="492" y="378" font-size="11.5" fill="#1f2a37">Job 1개를 지정하고, 반복마다</text>
+  <text x="492" y="396" font-size="11.5" fill="#1f2a37">table · base_dt 값을 넣어 Run을 만듦</text>
+  <path d="M 760 336 C 790 300, 820 270, 858 252" fill="none" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arb)"/>
+  <text x="752" y="292" font-size="10.5" fill="#1428A0" text-anchor="end">반복마다 값을 넣어 Run 생성</text>
+
+  <!-- runtime -->
+  <rect x="860" y="300" width="290" height="124" rx="8" fill="#0C2340"/>
+  <text x="1005" y="326" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">실행 환경 (PX Runtime)</text>
+  <g font-size="11.5" fill="#fff">
+    <text x="876" y="350">• OpenShift 위의 실행용 Pod</text>
+    <text x="876" y="370">• Job Run을 받아 실제로 데이터를 처리</text>
+    <text x="876" y="390">• 동시에 여러 Run 처리 가능</text>
+    <text x="886" y="408" fill="#C9D3E0">(동시 실행 수 상한은 환경 설정)</text>
+  </g>
+  <line x1="1160" y1="262" x2="1160" y2="296" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)" stroke-dasharray="3 3"/>
+
+  <!-- bottom: RAW example -->
+  <rect x="10" y="456" width="1160" height="214" rx="10" fill="#fff" stroke="#cfd6df"/>
+  <text x="26" y="482" font-size="14" font-weight="bold" fill="#0C2340">우리 설계에 대입하면: RAW 범용 수집</text>
+  <g font-size="12">
+    <rect x="30" y="498" width="250" height="60" rx="6" fill="#0C2340"/>
+    <text x="155" y="522" fill="#fff" font-weight="bold" text-anchor="middle">Flow 1개</text>
+    <text x="155" y="543" fill="#fff" text-anchor="middle">Oracle 전체 적재용 범용 Flow (RCP)</text>
+    <line x1="282" y1="528" x2="318" y2="528" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="320" y="498" width="250" height="60" rx="6" fill="#1428A0"/>
+    <text x="445" y="522" fill="#fff" font-weight="bold" text-anchor="middle">Job 1개</text>
+    <text x="445" y="543" fill="#fff" text-anchor="middle">위 Flow + 운영 환경 값</text>
+    <line x1="572" y1="528" x2="608" y2="528" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="610" y="498" width="540" height="60" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+    <text x="880" y="522" fill="#007E99" font-weight="bold" text-anchor="middle">Job Run 수백 건 / 일</text>
+    <text x="880" y="543" fill="#1f2a37" text-anchor="middle">Oracle 테이블 300개 → 매일 Run 300건 (테이블마다 1건, 값만 다름)</text>
+  </g>
+  <g font-size="12" fill="#1f2a37">
+    <text x="30" y="586">• 테이블이 늘어도 Flow·Job은 그대로이고, 메타에 테이블을 등록하면 Run만 늘어남</text>
+    <text x="30" y="606">• "실패한 테이블만 다시 실행" = 그 테이블 값으로 같은 Job의 Run을 1건 더 만드는 것</text>
+    <text x="30" y="626">• DB 유형 × 적재 방식마다 Flow·Job 한 쌍 (예: Oracle 전체, Oracle 증분, MS-SQL 변경 추적 …)</text>
+    <text x="30" y="644" fill="#5b6573">※ 같은 Job을 동시에 여러 Run으로 돌리는 동작은 기술 검증 2번(메타 반복 실행)에서 확인</text>
+  </g>
+</svg>
+
+<h2>용어 정리</h2>
+<table>
+<tr><th>용어</th><th>무엇인가</th><th>언제 생기고 바뀌나</th><th>Classic DataStage(11.7)와 비교</th></tr>
+<tr><td>Flow</td><td>Stage·Link로 그린 처리 설계. 파라미터는 자리만 있음</td><td>개발자가 만들고 수정할 때</td><td>Classic의 Parallel Job 설계 부분</td></tr>
+<tr><td>Compile</td><td>Flow를 실행 엔진용 코드로 변환. Flow에 붙어 저장됨</td><td>Flow 수정 후 컴파일 버튼, 또는 실행 시 자동</td><td>Classic 컴파일과 같음 (OSH 생성)</td></tr>
+<tr><td>Job</td><td>Flow 1개 + 실행 환경 + 파라미터 기본값 + 스케줄을 묶은 실행 정의 자산</td><td>Flow당 1개 이상 만들어 둠. 자주 바뀌지 않음</td><td>Classic엔 따로 없음. Classic Job의 "실행 설정" 부분이 분리된 것</td></tr>
+<tr><td>Job Run</td><td>Job을 한 번 실행한 기록. 사용한 값·상태·로그·건수를 가짐</td><td>실행할 때마다 1건씩 새로 생김</td><td>Classic 멀티 인스턴스 Job의 Invocation ID 실행에 해당</td></tr>
+<tr><td>Pipeline</td><td>여러 Job·조건·반복의 실행 순서를 조율하는 자산</td><td>설계 시 만들고, 실행하면 Pipeline Run이 생김</td><td>Classic Sequence Job에 해당</td></tr>
+<tr><td>실행 환경</td><td>Job Run을 실제로 처리하는 OpenShift 위 Pod (PX Runtime)</td><td>설치 시 구성, 관리자가 크기 조정</td><td>Classic의 엔진 서버 (Conductor·Compute 노드)</td></tr>
+</table>
+</body>
+</html>
