@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RAW·BRONZE PoC 점검표</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+    <style>
+    body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;max-width:960px;margin:2em auto;padding:0 1em;line-height:1.65;color:#222}
+    h1{color:#0C2340;border-bottom:3px solid #0C2340;padding-bottom:.3em}
+    h2{color:#0C2340;border-bottom:1px solid #ccd;margin-top:2em}
+    h3{color:#0C2340}
+    table{border-collapse:collapse;margin:.8em 0;font-size:.93em}
+    th,td{border:1px solid #c8ccd6;padding:.35em .6em;vertical-align:top}
+    th{background:#eef1f6}
+    pre{background:#f5f6f8;border:1px solid #dde;padding:.8em;overflow-x:auto;font-size:.88em;line-height:1.35}
+    code{font-family:Consolas,monospace}
+    p strong:first-child{color:#0C2340}
+    nav#TOC{background:#f7f8fb;border:1px solid #dde;padding:.5em 1.2em;font-size:.92em}
+    </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">RAW·BRONZE PoC 점검표</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#rawbronze-poc-점검표"
+id="toc-rawbronze-poc-점검표">RAW·BRONZE PoC 점검표</a>
+<ul>
+<li><a href="#0-한눈에-보기" id="toc-0-한눈에-보기">0. 한눈에
+보기</a></li>
+<li><a href="#1-필수-안-되면-구조가-바뀜"
+id="toc-1-필수-안-되면-구조가-바뀜">1. 필수 (안 되면 구조가 바뀜)</a>
+<ul>
+<li><a href="#p1-raw-범용-job-rcp--ingest-적재-결과-①"
+id="toc-p1-raw-범용-job-rcp--ingest-적재-결과-①">P1. RAW 범용 Job: RCP +
+Ingest 적재 결과 (①)</a></li>
+<li><a href="#p2-ingest-입력-컬럼이-테이블보다-많거나-적을-때-1217-추가"
+id="toc-p2-ingest-입력-컬럼이-테이블보다-많거나-적을-때-1217-추가">P2.
+Ingest 입력 컬럼이 테이블보다 많거나 적을 때 (12/17 추가)</a></li>
+<li><a href="#p3-같은-base_dt-재적재-delete--ingest-①"
+id="toc-p3-같은-base_dt-재적재-delete--ingest-①">P3. 같은 base_dt
+재적재: DELETE + Ingest (①)</a></li>
+<li><a href="#p4-bash-노드로-메타-조회--loop-목록-②"
+id="toc-p4-bash-노드로-메타-조회--loop-목록-②">P4. Bash 노드로 메타 조회
+→ Loop 목록 (②)</a></li>
+<li><a href="#p5-중첩-loop와-하위-파이프라인-호출-②"
+id="toc-p5-중첩-loop와-하위-파이프라인-호출-②">P5. 중첩 Loop와 하위
+파이프라인 호출 (②)</a></li>
+<li><a href="#p6-sql-실행-job-sql_exec-bronze-전체-faq-6장"
+id="toc-p6-sql-실행-job-sql_exec-bronze-전체-faq-6장">P6. SQL 실행 Job
+(sql_exec) (BRONZE 전체, FAQ 6장)</a></li>
+<li><a href="#p7-값-크기-한도-2k-②-bronze"
+id="toc-p7-값-크기-한도-2k-②-bronze">P7. 값 크기 한도 2K (②,
+BRONZE)</a></li>
+<li><a href="#p8-한-반복-실패-시-계속-진행과-최종-상태-②-오류-처리"
+id="toc-p8-한-반복-실패-시-계속-진행과-최종-상태-②-오류-처리">P8. 한
+반복 실패 시 계속 진행과 최종 상태 (②, 오류 처리)</a></li>
+<li><a href="#p9-노드-수-한도-②" id="toc-p9-노드-수-한도-②">P9. 노드 수
+한도 (②)</a></li>
+</ul></li>
+<li><a href="#2-대안-있음-안-되면-정해-둔-대안으로"
+id="toc-2-대안-있음-안-되면-정해-둔-대안으로">2. 대안 있음 (안 되면 정해
+둔 대안으로)</a></li>
+<li><a href="#3-환경-사전-확인-관리자에게-묻거나-설정-확인"
+id="toc-3-환경-사전-확인-관리자에게-묻거나-설정-확인">3. 환경 사전 확인
+(관리자에게 묻거나 설정 확인)</a></li>
+<li><a href="#4-기존-번호와의-대응" id="toc-4-기존-번호와의-대응">4.
+기존 번호와의 대응</a></li>
+<li><a href="#근거-문서" id="toc-근거-문서">근거 문서</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="rawbronze-poc-점검표">RAW·BRONZE PoC 점검표</h1>
+<p>작성: 2026-12-17 · 기준: Software Hub 5.4 (DataStage Next Gen,
+Orchestration Pipelines) · watsonx.data 2.4 Presto(Java) + Iceberg 출처:
+FAQ 7장 기술 검증 ①~⑤, <a href="설계_구현가능성_검증.html">설계 구현
+가능성 검증</a>의 PoC 20건, 12/17 채팅(Ingest 입력 컬럼이 테이블보다
+많을 때). 중복을 합쳐 <strong>필수 9건 + 대안 있음 15건 + 환경 사전 확인
+8건</strong>으로 정리했습니다.</p>
+<p><strong>용어:</strong> 노드 = Pipeline 캔버스의 노드 (Run Bash
+script, Loop in parallel/sequence, Run DataStage job, Run Pipelines
+job). Stage = DataStage Flow 안의 Stage (IBM watsonx.data Presto
+connector, Oracle Database for DataStage connector, Transformer, Row
+Generator). <strong>FAQ 번호:</strong> 오른쪽 괄호의 ①~⑤는 FAQ 7장의
+기존 기술 검증 번호입니다. <strong>근거 문서:</strong> 문서 이름은 맨
+아래 "근거 문서" 표의 약칭입니다.</p>
+<hr />
+<h2 id="0-한눈에-보기">0. 한눈에 보기</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구분</th>
+<th>뜻</th>
+<th>건수</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>필수</strong></td>
+<td>안 되면 RAW 범용 Job, 메타 기반 반복, SQL 실행 방식 같은
+<strong>구조가 바뀜</strong>. 개발 착수 전에 확인</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td><strong>대안 있음</strong></td>
+<td>안 되면 정해 둔 대안으로 바꾸면 됨. 개발 중 해당 기능 만들 때
+확인</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td><strong>환경 사전 확인</strong></td>
+<td>테스트가 아니라 관리자에게 묻거나 설정을 보는 항목. PoC 전에
+먼저</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+<p><strong>반나절 최소 PoC (필수 중 핵심 3건):</strong> 테스트 테이블
+1개(Oracle, 위험 타입 포함)로 P1 → P4 → P6 순서로 돌리면 RAW 범용 Job,
+메타 Loop, SQL 실행 Job의 전제가 한 번에 확인됩니다. 나머지 필수 항목은
+같은 테스트 자산에 설정만 바꿔 이어서 확인합니다.</p>
+<hr />
+<h2 id="1-필수-안-되면-구조가-바뀜">1. 필수 (안 되면 구조가 바뀜)</h2>
+<h3 id="p1-raw-범용-job-rcp--ingest-적재-결과-①">P1. RAW 범용 Job: RCP +
+Ingest 적재 결과 (①)</h3>
+<ul>
+<li><strong>무엇을:</strong> RCP Flow(Oracle Database for DataStage
+connector → Transformer → IBM watsonx.data Presto connector, Write mode
+= Ingest, Table action = Append)가 미리 만든 RAW Iceberg 테이블에
+<strong>컬럼 이름으로 맞춰</strong> 쓰는지, 타입이 바르게 바뀌는지,
+<code>base_dt</code> 파티션 경로에 쓰는지, 커밋이 1번인지.</li>
+<li><strong>어떻게:</strong>
+<ol type="1">
+<li>위험 타입을 넣은 테스트 테이블 준비: Oracle
+<code>NUMBER</code>(정밀도 없음), <code>NUMBER(10,2)</code>,
+<code>DATE</code>, <code>CHAR(5)</code>, <code>VARCHAR2</code> 한글,
+<code>CLOB</code>(별도 P1-b). MS-SQL이 있으면 <code>datetime2(7)</code>,
+<code>uniqueidentifier</code>, <code>bit</code>.</li>
+<li><code>#src_cols#</code>에 소문자
+별칭(<code>DEV_ID AS "dev_id"</code>)과 필요한 CAST를 넣어 실행. 컬럼
+순서를 일부러 RAW 정의와 다르게.</li>
+<li>적재 후 Presto로 <code>SELECT</code> 비교,
+<code>"tbl$snapshots"</code>, <code>"tbl$files"</code>,
+<code>"tbl$partitions"</code> 확인.</li>
+</ol></li>
+<li><strong>통과 기준:</strong> 값이 원천과 같음(소수 자릿수, 시각
+6자리, 한글), 순서가 달라도 이름으로 매핑, <code>base_dt=</code> 파티션
+경로, Job Run 1건 = 스냅샷 1개.</li>
+<li><strong>실패 시:</strong> 이름 매핑이 안 되면
+<code>#src_cols#</code> 순서를 RAW DDL 순서로 고정. 타입이 깨지면 원천
+SELECT에서 CAST 규칙 확대. Ingest 자체가 안 되면 Write mode = Update
+statement(Presto 경유 INSERT), 최후 스테이징(FAQ 부록 A).</li>
+<li><strong>근거:</strong> conn-watsonxd ("Ingest… The Presto engine is
+not used"), RCP 문서. 이름 매핑·타입·파일 형식은 문서에 없음.</li>
+</ul>
+<h3 id="p2-ingest-입력-컬럼이-테이블보다-많거나-적을-때-1217-추가">P2.
+Ingest 입력 컬럼이 테이블보다 많거나 적을 때 (12/17 추가)</h3>
+<ul>
+<li><strong>무엇을:</strong> 원천에 컬럼이 추가돼 입력이 RAW 테이블보다
+많을 때(또는 적을 때) Table action별 동작. 그리고 대상 테이블 이름이
+틀렸을 때 Append가 <strong>새 테이블을 만들어 버리는지</strong>.</li>
+<li><strong>어떻게:</strong> P1 테이블에 대해 <code>#src_cols#</code>에
+컬럼 1개를 더 넣어 Append / Truncate / Replace를 각각 실행, 컬럼 1개를
+빼서 Append 실행. <code>#tgt_tbl#</code>에 없는 이름을 넣어 Append
+실행.</li>
+<li><strong>통과 기준 (원하는 결과):</strong> Append는 실패하거나 남는
+컬럼을 버리되 <strong>테이블 스키마가 바뀌지 않음</strong>. 없는
+테이블이면 실패. 결과(실패 / 무시 / 스키마 변경 / 새 테이블 생성)를 표로
+기록.</li>
+<li><strong>실패 시 (스키마가 바뀌거나 새 테이블이 생기면):</strong>
+RAW는 Append만 사용, Replace 금지. Job 시작 전 Bash 노드에서 대상 테이블
+존재와 컬럼 수를 확인하는 사전 점검 추가. 원천 딕셔너리와 메타를
+비교하는 컬럼 변경 감지를 매일 실행.</li>
+<li><strong>근거:</strong> conn-watsonxd (Replace는 스키마·메타데이터가
+바뀔 수 있음, Truncate는 컬럼 정의 변경 불가, Append는 없으면 생성).
+남는 컬럼 동작은 문서에 없음.</li>
+</ul>
+<h3 id="p3-같은-base_dt-재적재-delete--ingest-①">P3. 같은 base_dt
+재적재: DELETE + Ingest (①)</h3>
+<ul>
+<li><strong>무엇을:</strong> 같은 날짜를 다시 돌릴 때
+<code>base_dt</code> 파티션을 지우고 다시 쓰는 방법. IBM watsonx.data
+Presto connector의 <strong>Before SQL</strong>이 Ingest 모드에서도
+실행되는지, DELETE가 파티션 단위로 되는지.</li>
+<li><strong>어떻게:</strong> P1 테이블에 Before SQL
+<code>DELETE FROM … WHERE base_dt = DATE '#base_dt#'</code> 설정 후 같은
+날짜로 2번 실행. 두 번째 실행 중간에 Job을 강제 실패시켜 상태 확인.</li>
+<li><strong>통과 기준:</strong> 2번 실행 후 건수 = 1번 실행 건수(중복
+없음). 스냅샷이 DELETE 1개 + Append 1개. 중간 실패 시 파티션이 비어 있는
+상태가 되는지 기록(커밋 2번이라 원자적이지 않음, 설계는 run_log 성공
+기록으로 게이트).</li>
+<li><strong>실패 시:</strong> Before SQL이 Ingest에서 안 돌면 Run
+DataStage job 노드를 하나 더 두어 sql_exec Job(P6)으로 DELETE 먼저 실행.
+행 단위 DELETE가 실패하면 RAW 테이블을 <code>base_dt</code> identity
+파티션으로 정의.</li>
+<li><strong>근거:</strong> Before/After SQL 지원 목록에 IBM watsonx.data
+포함 (before-after-sql). wxd known issue: Spark로 만든 테이블은 Presto
+행 단위 DELETE 실패, Presto C++는 Iceberg DELETE 미지원.</li>
+</ul>
+<h3 id="p4-bash-노드로-메타-조회--loop-목록-②">P4. Bash 노드로 메타 조회
+→ Loop 목록 (②)</h3>
+<ul>
+<li><strong>무엇을:</strong> Run Bash script 노드에서 psql로 PostgreSQL
+메타를 조회하고, 결과를 <strong>List 타입 출력 변수</strong>로 내서 Loop
+in parallel / Loop in sequence의 <strong>List input</strong>에 넣을 수
+있는지. 항목이 JSON이면 키별로 꺼낼 수 있는지.</li>
+<li><strong>어떻게:</strong>
+<ol type="1">
+<li>IBM 문서 절차대로 psql RPM을 <code>/px-storage</code>에 풀고
+<code>DS_EXTRA_CONFIG_SH</code>로 PATH 지정(관리자 작업, 환경 확인
+E3).</li>
+<li>Bash 노드에서 <code>psql -At -c "select json_agg(...)"</code>로
+테이블 300~400건 목록 출력, 출력 타입 List.</li>
+<li>Loop 안 Run DataStage job 노드에서 항목의 <code>tbl_id</code>,
+<code>base_dt</code>를 Job 파라미터로 매핑.</li>
+</ol></li>
+<li><strong>통과 기준:</strong> 400건 목록이 오류 없이 넘어가고 반복
+횟수 = 목록 건수, 항목 키가 파라미터로 들어감. 자격 증명은 환경
+변수(암호화)로 처리.</li>
+<li><strong>실패 시:</strong> psql 반입이 막히면 Run script job(Python)
+또는 Run notebook job으로 조회. 목록이 너무 크면 원천·그룹 단위로 나눠
+조회.</li>
+<li><strong>근거:</strong> program-samples ("Installing packages with
+Bash" psql 절차), ml-orchestration-config ("list_expression… valid a
+large output", String 출력은 1KB 경고·2KB 오류, Loop의 List input).</li>
+</ul>
+<h3 id="p5-중첩-loop와-하위-파이프라인-호출-②">P5. 중첩 Loop와 하위
+파이프라인 호출 (②)</h3>
+<ul>
+<li><strong>무엇을:</strong> RAW 계층 Pipeline의 Loop in
+sequence(우선순위) 안에 Loop in parallel(원천), 그 안에 <strong>Run
+Pipelines job 노드</strong>로 하위 Pipeline(원천 1개 처리)을 호출하는
+구조가 되는지. Parallelism을 파라미터·메타 값으로 줄 수 있는지, 빈자리가
+바로 채워지는지.</li>
+<li><strong>어떻게:</strong> 원천 3개(우선순위 1에 2개, 2에 1개), 원천당
+테이블 5개로 실행. Parallelism을 파이프라인 파라미터로 지정. 각 Job Run
+시작·종료 시각 기록.</li>
+<li><strong>통과 기준:</strong> 우선순위 1의 원천 2개가 동시에, 끝난 뒤
+우선순위 2 시작. 테이블 Parallelism 상한 지켜지고 하나 끝나면 다음이
+바로 시작. 실행 이력에서 하위 Pipeline별로 로그 확인 가능.</li>
+<li><strong>실패 시:</strong> Parallelism은 고정값(원천별 하위
+Pipeline마다 상수). 중첩이 막히면 우선순위별 Pipeline을 마스터에서
+순서대로 호출.</li>
+<li><strong>근거:</strong> ml-orchestration-config (Loop in parallel의
+Parallelism "maximum number of tasks", Run Pipelines job). 깊은 중첩
+이벤트 상세 누락 known issue. 동적 Parallelism·빈자리 채움은 문서에
+없음.</li>
+</ul>
+<h3 id="p6-sql-실행-job-sql_exec-bronze-전체-faq-6장">P6. SQL 실행 Job
+(sql_exec) (BRONZE 전체, FAQ 6장)</h3>
+<ul>
+<li><strong>무엇을:</strong> Row Generator(1행) → IBM watsonx.data
+Presto connector (Write mode = <strong>Static statement</strong>) Flow가
+SQL을 <strong>정확히 1번</strong> 실행하는지, SQL 오류 시 Job이
+실패하는지, SQL 문을 어떻게 넣을지.</li>
+<li><strong>어떻게:</strong>
+<ol type="1">
+<li>Static statement에 <code>INSERT INTO … SELECT …</code> 1문장.
+Execution mode = Sequential, Prepare statement support 끔.</li>
+<li>실행 후 대상 건수로 1회 실행인지 확인(2회면 건수 2배).</li>
+<li>잘못된 SQL로 실행해 Job 실패와 Pipeline 실패 링크 동작 확인.</li>
+<li><code>DELETE …; INSERT …</code> 2문장을 한 번에 넣어 실패하는지
+확인(실패가 예상).</li>
+</ol></li>
+<li><strong>통과 기준:</strong> 1회 실행, 오류 시 Job Failed, 2문장은
+실패하므로 문장별 실행으로 설계 확정.</li>
+<li><strong>실패 시:</strong> Bash 노드 + psql/Presto CLI(Presto CLI는
+반입 필요), Run script job(Python presto-python-client), 또는 Before
+SQL에 SQL을 넣는 방식.</li>
+<li><strong>근거:</strong> conn-watsonxd ("Static statement – Any SQL
+statement…", Prepare statement 긴 쿼리 실패 주의). 1회 실행·다중 문장은
+문서에 없음.</li>
+</ul>
+<h3 id="p7-값-크기-한도-2k-②-bronze">P7. 값 크기 한도 2K (②,
+BRONZE)</h3>
+<ul>
+<li><strong>무엇을:</strong> Run DataStage job / Run Pipelines job
+노드의 파라미터 값과 사용자 변수는 이름 포함 <strong>2K 이하</strong>.
+관리자 설정으로 올린 한도가 Run DataStage job 파라미터에도 적용되는지,
+SQL 본문·컬럼 목록을 어떻게 Job에 넣을지.</li>
+<li><strong>어떻게:</strong> 2K 넘는 <code>#src_cols#</code>(컬럼 200개
+테이블)와 3K SQL을 파라미터로 넘겨 실패 확인 → user variable size limit
+상향 후 재실행. 따옴표, 줄바꿈, 한글, <code>#</code> 포함 값이 그대로
+도착하는지 Job 로그로 확인.</li>
+<li><strong>통과 기준:</strong> 상향 후 4K 이상이 그대로 전달. 또는 상향
+불가로 판정해 아래 대안 확정.</li>
+<li><strong>실패 시:</strong> 파라미터에는 키만(sql_id, tbl_id) 넘기고,
+본문은 (a) Oracle connector의 "SQL이 담긴 파일" 옵션 + Bash가 파일 생성,
+(b) 원천 뷰, (c) Job 안 Before SQL·Lookup으로 PostgreSQL에서 읽기.</li>
+<li><strong>근거:</strong> known-issues-pipelines ("User variables and
+parameter values such as RunJob stage parameters cannot exceed 2K,
+including the name"), ml-orchestration-planning (한도 설정).</li>
+</ul>
+<h3 id="p8-한-반복-실패-시-계속-진행과-최종-상태-②-오류-처리">P8. 한
+반복 실패 시 계속 진행과 최종 상태 (②, 오류 처리)</h3>
+<ul>
+<li><strong>무엇을:</strong> Run DataStage job 노드의 오류 정책을
+"Continue pipeline on error"로 두면 그 반복만 실패하고 나머지 반복이
+계속되는지, ② 실패 기록 노드가 실행되는지, Loop와 Pipeline 최종 상태가
+무엇인지.</li>
+<li><strong>어떻게:</strong> 테이블 5개 중 1개를 없는 테이블로 지정해
+실행. 실패 링크(조건)로 ② 실패 기록 Bash 노드 연결.</li>
+<li><strong>통과 기준:</strong> 나머지 4개 성공, 실패 1건 기록,
+Pipeline은 "Completed with errors" 등 구분되는 상태. 노드 캐시 "Retrying
+from a previous failed run"으로 다시 돌리면 실패분만 재실행되는지도
+기록.</li>
+<li><strong>실패 시:</strong> 반복 안 Job 호출을 하위 Pipeline으로
+감싸서 실패를 하위에서 흡수, 또는 Bash에서 <code>cpdctl dsjob run</code>
+후 상태를 직접 판정하고 exit 0.</li>
+<li><strong>근거:</strong> ml-orchestration-errors (전역·노드별 오류
+정책), ml-orchestration-config ("Cache is not transferred sequentially
+between loop iterations"). 반복 안 실패의 최종 상태는 문서에 없음.</li>
+</ul>
+<h3 id="p9-노드-수-한도-②">P9. 노드 수 한도 (②)</h3>
+<ul>
+<li><strong>무엇을:</strong> 반복 횟수 × 반복 안 노드 수가 클러스터 활성
+노드 한도(S 6,000 / M 9,000 / L 12,000)와 파이프라인당 1,200 경고에
+어떻게 셈되는지. 하위 Pipeline 노드가 부모 1,200에 포함되는지.</li>
+<li><strong>어떻게:</strong> P5 구성에서 테이블 수를 늘려(예: 원천 1개
+300 테이블 × 노드 4개) 실행하며 Pipelines 화면의 활성 노드 수 관찰.</li>
+<li><strong>통과 기준:</strong> 일 배치 최대 동시 상태(원천 수 × 테이블
+Parallelism × 반복 안 노드 수)가 인스턴스 한도의 절반 이하.</li>
+<li><strong>실패 시:</strong> 반복 안 노드 줄이기(시작·성공·실패 기록을
+Bash 1개로 합침), 동시 원천 수 상한, 인스턴스 크기 상향.</li>
+<li><strong>근거:</strong> known-issues-pipelines ("do not use more than
+1200 nodes"), ml-orchestration-planning (S/M/L 한도, 72시간).</li>
+</ul>
+<hr />
+<h2 id="2-대안-있음-안-되면-정해-둔-대안으로">2. 대안 있음 (안 되면 정해
+둔 대안으로)</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>No</th>
+<th>확인할 것</th>
+<th>어떻게 · 통과 기준</th>
+<th>안 되면</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A1</td>
+<td><strong>Oracle 분할 읽기</strong> (④): Modulus / Minimum and maximum
+range는 <code>NUMBER(p,0)</code> 컬럼만. "분할 수" 속성은 없고 분할 수 =
+Job 파티션 수</td>
+<td>대용량 테이블을 키 컬럼으로 분할,
+<code>APT_WLM_PARTITION_COUNT</code>로 파티션 수 지정(APT_CONFIG_FILE
+미지정). 파티션별 행 수 고르게, 시간 단축</td>
+<td>Rowid range(기본값), part_cnt는 파티션 수 설정에 매핑</td>
+<td>oracle-opt-connector, wlm_envir_variables</td>
+</tr>
+<tr class="even">
+<td>A2</td>
+<td><strong>MS-SQL / PostgreSQL 대용량 분할 읽기</strong> (문서상 분할
+읽기는 Oracle·Db2 for DataStage 등만)</td>
+<td>단일 파티션 처리 시간 측정</td>
+<td>원천 뷰로 나눠 같은 테이블을 순차 Run 여러 개로(동시 쓰기 금지)</td>
+<td>datastage-supported-conn</td>
+</tr>
+<tr class="odd">
+<td>A3</td>
+<td><strong>RCP + LOB</strong>: Array Size = 1 아니면 실패</td>
+<td>CLOB 포함 테이블로 실행</td>
+<td>원천 SELECT에서 <code>DBMS_LOB.SUBSTR</code> / CAST, Array size
+파라미터화</td>
+<td>RCP 문서</td>
+</tr>
+<tr class="even">
+<td>A4</td>
+<td><strong>MS-SQL Change Tracking</strong>: CHANGETABLE SQL, 삭제
+행(<code>SYS_CHANGE_OPERATION='D'</code>), 최소 유효 버전 초과</td>
+<td>테스트 DB에서 INSERT·UPDATE·DELETE 후 버전 구간 조회, run_log의
+from/to 버전 기록</td>
+<td>해당 테이블 FULL 적재</td>
+<td>문서 없음 (커넥터 기능 아님)</td>
+</tr>
+<tr class="odd">
+<td>A5</td>
+<td><strong>Presto SQL 기능 (현장 버전)</strong>: <code>try_cast</code>,
+<code>json_format(CAST(ROW(...) AS JSON))</code>,
+<code>MERGE INTO</code>(Iceberg, Presto Java), 파티션 DELETE vs 행
+DELETE(<code>write.delete.mode</code>)</td>
+<td>각 문장 1회 실행, Presto 버전
+기록(<code>SELECT node_version FROM system.runtime.nodes</code>)</td>
+<td>MERGE 대신 DELETE+INSERT, JSON은 문자열 연결</td>
+<td>wxd known issues, conn-watsonxd</td>
+</tr>
+<tr class="even">
+<td>A6</td>
+<td><strong>Iceberg 동시 쓰기</strong>: 병렬 Loop가 공통 오류 테이블
+<code>brz_err</code>에 동시 INSERT (③)</td>
+<td>5개 동시 INSERT, 충돌·재시도 여부 기록</td>
+<td>오류 테이블 쓰기 단계만 순차, 또는 테이블별 <code>{tbl}_err</code> +
+통합 뷰</td>
+<td>conn-watsonxd ("Iceberg tables do not support concurrent writes",
+retry는 update/merge만)</td>
+</tr>
+<tr class="odd">
+<td>A7</td>
+<td><strong>처리 건수 회수</strong>: Job Run의 링크별 건수를 ② 기록
+노드에서 읽기</td>
+<td>Bash에서
+<code>DSGetLinkInfo.sh &lt;link&gt; DSJ.LINKROWCOUNT</code>, 또는
+Transformer <code>SetUserStatus</code> →
+<code>ds.GetUserStatus(tasks.&lt;노드&gt;)</code></td>
+<td>적재 후 Presto <code>count(*)</code>로 다시 셈</td>
+<td>program-samples, migrating-pipeline-flows</td>
+</tr>
+<tr class="even">
+<td>A8</td>
+<td><strong>QG 구현</strong>: Bash 노드 count 쿼리 →
+<code>UtilityAbortToLog.sh</code>(exit 1) → 실패 링크로 Send email +
+Terminate pipeline</td>
+<td>위반 데이터 넣고 실행, 다음 Zone이 멈추는지</td>
+<td>QG 전용 Job에서 위반 행 발생 시 Transformer Abort</td>
+<td>program-samples, ml-orchestration-config</td>
+</tr>
+<tr class="odd">
+<td>A9</td>
+<td><strong>연결 전환</strong>: Parameter
+Set(<code>#Set.Param#</code>)으로 원천별 연결·dev/prod 전환, 연결 자산
+자체 파라미터화</td>
+<td>원천 2개를 같은 범용 Job으로 값만 바꿔 실행</td>
+<td>DB 유형 × 원천별 Job 분리</td>
+<td>using_parameters, known-issues-pipelines (암호화 값 import 시
+유실)</td>
+</tr>
+<tr class="even">
+<td>A10</td>
+<td><strong>파라미터 안의 <code>#…#</code> 재치환</strong> 여부</td>
+<td><code>#base_dt#</code>가 든 문자열을 파라미터로 넘겨 Job 로그
+확인</td>
+<td>조회 노드(Bash)가 미리 값을 채움 (현재 설계)</td>
+<td>문서 없음</td>
+</tr>
+<tr class="odd">
+<td>A11</td>
+<td><strong>성능</strong> (④): 대표 테이블 현행 대비 시간, 같은 Job 다중
+인스턴스의 Running 표시 지연(8~10분), WLM CPU·메모리 검사가 파이프라인
+Job에도 적용되는지</td>
+<td>대표 테이블 5개 시간 측정, 동시 Run 20개 이상</td>
+<td>part_cnt·max_conc 조정, conductor·compute Pod 확장</td>
+<td>datastage-known-issues, config-wlm-policies</td>
+</tr>
+<tr class="even">
+<td>A12</td>
+<td><strong>수정 후 미컴파일 Flow</strong>를 Pipeline에서 실행할 때 자동
+컴파일되는지</td>
+<td>Flow 수정 후 컴파일 없이 Pipeline 실행</td>
+<td>배포 절차에 컴파일 단계 명시 (cpdctl)</td>
+<td>datastage-create-flow</td>
+</tr>
+<tr class="odd">
+<td>A13</td>
+<td><strong>Lineage</strong>: RCP 범용 Job의 실행
+Lineage(<code>$OSH_PRINT_SCHEMAS=true</code>, Analyze job runs), Presto
+OpenLineage(CTAS·INSERT…SELECT만, MERGE·DELETE 누락)</td>
+<td>대표 Run 후 Manta에서 RAW·BRONZE 컬럼 계보 확인</td>
+<td>메타(매핑) 기반 계보 문서화</td>
+<td>lineage-datastage-cpd, integrate_manta</td>
+</tr>
+<tr class="even">
+<td>A14</td>
+<td><strong>Presto에서 PostgreSQL 카탈로그 JOIN</strong> (코드 매핑)
+허용 여부</td>
+<td>카탈로그 연결 후 SELECT JOIN</td>
+<td>코드 매핑을 Iceberg로 복사해 사용</td>
+<td>postgresql_2.0</td>
+</tr>
+<tr class="odd">
+<td>A15</td>
+<td><strong>컬럼 암호화</strong> (⑤): Java Integration + 고객 KMS</td>
+<td>확정 필요 8번 결정 후</td>
+<td>원천 암호화 값 그대로 수집</td>
+<td>FAQ 7장</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-환경-사전-확인-관리자에게-묻거나-설정-확인">3. 환경 사전 확인
+(관리자에게 묻거나 설정 확인)</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>No</th>
+<th>확인할 것</th>
+<th>왜 필요한가</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>E1</td>
+<td>고객 Iceberg 스토리지 종류 (IBM COS / S3 / Ceph / MinIO 등)</td>
+<td>DataStage known issue(5.2)에 "Iceberg + IBM COS / Amazon S3만" 쓰기
+지원 기재. 5.4에서 고객 스토리지로 Ingest 가능한지 P1에서 함께 확인</td>
+<td>datastage-known-issues</td>
+</tr>
+<tr class="even">
+<td>E2</td>
+<td>Presto 엔진 종류 (Java / C++)와 버전</td>
+<td>MERGE·DELETE·update는 Presto Java만</td>
+<td>conn-watsonxd, wxd known issues</td>
+</tr>
+<tr class="odd">
+<td>E3</td>
+<td>px-runtime Pod의 <code>/px-storage</code> 접근과
+<code>oc set env</code> 권한</td>
+<td>psql 반입(P4)</td>
+<td>program-samples</td>
+</tr>
+<tr class="even">
+<td>E4</td>
+<td>user variable size limit 변경 권한 (P7)</td>
+<td>2K 상향</td>
+<td>ml-orchestration-planning</td>
+</tr>
+<tr class="odd">
+<td>E5</td>
+<td>Pipelines 인스턴스 크기 (S/M/L), DataStage 인스턴스 크기, WLM
+설정</td>
+<td>P9, A11</td>
+<td>ml-orchestration-planning, customizing-resources</td>
+</tr>
+<tr class="even">
+<td>E6</td>
+<td>Send email: 클러스터 SMTP 설정, 사용자 수신 동의</td>
+<td>실패 알림. 수신자·본문은 파일로 지정</td>
+<td>ml-orchestration-config</td>
+</tr>
+<tr class="odd">
+<td>E7</td>
+<td>Watson Studio 런타임(Run notebook / script job) 사용 가능 여부</td>
+<td>P4·P6 실패 시 Python 대안</td>
+<td>ml-orchestration-config</td>
+</tr>
+<tr class="even">
+<td>E8</td>
+<td>Manta Data Lineage 설치·패치 수준</td>
+<td>A13. 30일 기본값은 Patch 6부터</td>
+<td>lineage-datastage-cpd</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-기존-번호와의-대응">4. 기존 번호와의 대응</h2>
+<table>
+<thead>
+<tr class="header">
+<th>FAQ 7장</th>
+<th>이 문서</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>① RAW 쓰기</td>
+<td>P1, P2, P3</td>
+</tr>
+<tr class="even">
+<td>② 메타 Loop 병렬</td>
+<td>P4, P5, P7, P8, P9</td>
+</tr>
+<tr class="odd">
+<td>③ 상태 동시 기록</td>
+<td>A6 (메타·실행 기록은 PostgreSQL로 해소)</td>
+</tr>
+<tr class="even">
+<td>④ 성능</td>
+<td>A1, A11</td>
+</tr>
+<tr class="odd">
+<td>⑤ 암호화</td>
+<td>A15</td>
+</tr>
+<tr class="even">
+<td>6장 SQL 실행·Lineage</td>
+<td>P6, A13</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="근거-문서">근거 문서</h2>
+<p>모두 <code>https://www.ibm.com/docs/api/v1/content/</code> 뒤에 붙는
+경로입니다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>약칭</th>
+<th>경로</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>conn-watsonxd</td>
+<td>SSQNUZ_5.4.x/wsj/manage-data/conn-watsonxd.html</td>
+</tr>
+<tr class="even">
+<td>ml-orchestration-config</td>
+<td>SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html</td>
+</tr>
+<tr class="odd">
+<td>ml-orchestration-errors</td>
+<td>SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-errors.html</td>
+</tr>
+<tr class="even">
+<td>ml-orchestration-planning</td>
+<td>SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-planning.html</td>
+</tr>
+<tr class="odd">
+<td>program-samples</td>
+<td>SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-program-samples.html</td>
+</tr>
+<tr class="even">
+<td>known-issues-pipelines</td>
+<td>SSNFH6_5.4.x/wsj/getting-started/known-issues-pipelines.html</td>
+</tr>
+<tr class="odd">
+<td>migrating-pipeline-flows</td>
+<td>SSQNUZ_5.4.x/dstage/dsnav/topics/migrating-pipeline-flows.html</td>
+</tr>
+<tr class="even">
+<td>before-after-sql</td>
+<td>SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.conn.odbc.help.doc/topics/r_codbccon_cn_Before_after_sql.html</td>
+</tr>
+<tr class="odd">
+<td>RCP 문서</td>
+<td>SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/c_deeref_Runtime_Column_Propagation.html</td>
+</tr>
+<tr class="even">
+<td>oracle-opt-connector</td>
+<td>SSQNUZ_5.4.x/dstage/dsnav/topics/oracle-opt-connector.html</td>
+</tr>
+<tr class="odd">
+<td>wlm_envir_variables</td>
+<td>SSQNUZ_5.4.x/dstage/…/wlm_envir_variables.html (검색어
+APT_WLM_PARTITION_COUNT)</td>
+</tr>
+<tr class="even">
+<td>config-wlm-policies</td>
+<td>SSNFH6_5.4.x/svc-datastage/config-wlm-policies-properties.html</td>
+</tr>
+<tr class="odd">
+<td>customizing-resources</td>
+<td>SSNFH6_5.4.x/svc-datastage/customizing-resources.html</td>
+</tr>
+<tr class="even">
+<td>datastage-known-issues</td>
+<td>SSNFH6_5.4.x/svc-datastage/datastage-known-issues.html</td>
+</tr>
+<tr class="odd">
+<td>datastage-supported-conn</td>
+<td>SSQNUZ_5.4.x/dstage/dsnav/topics/datastage-supported-conn.html</td>
+</tr>
+<tr class="even">
+<td>datastage-create-flow</td>
+<td>SSQNUZ_5.4.x/dstage/dsnav/topics/datastage-create-flow.html</td>
+</tr>
+<tr class="odd">
+<td>using_parameters</td>
+<td>SSQNUZ_5.4.x/dstage/dsnav/topics/using_parameters.html</td>
+</tr>
+<tr class="even">
+<td>lineage-datastage-cpd</td>
+<td>SSQNUZ_5.4.x/wsj/lineage/lineage-datastage-cpd.html</td>
+</tr>
+<tr class="odd">
+<td>integrate_manta</td>
+<td>SSK0MP_2.4.x/lh-console/topics/integrate_manta.html</td>
+</tr>
+<tr class="even">
+<td>postgresql_2.0</td>
+<td>SSK0MP_2.4.x/lh-console/topics/postgresql_2.0.html</td>
+</tr>
+<tr class="odd">
+<td>wxd known issues</td>
+<td>SSK0MP_2.4.x/lh-over/topics/known-issues-lh-new.html</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>
