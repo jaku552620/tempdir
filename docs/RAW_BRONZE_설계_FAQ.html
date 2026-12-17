@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>RAW��BRONZE ������ FAQ</title>
+  <title>RAW·BRONZE 설계 FAQ</title>
   <style>
     html {
       color: #1a1a1a;
@@ -228,17 +228,17 @@
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
   <style>
-  body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;max-width:960px;margin:2em auto;padding:0 1em;line-height:1.65;color:#222}
-  h1{color:#0C2340;border-bottom:3px solid #0C2340;padding-bottom:.3em}
-  h2{color:#0C2340;border-bottom:1px solid #ccd;margin-top:2em}
-  h3{color:#0C2340}
-  table{border-collapse:collapse;margin:.8em 0;font-size:.93em}
-  th,td{border:1px solid #c8ccd6;padding:.35em .6em;vertical-align:top}
-  th{background:#eef1f6}
-  pre{background:#f5f6f8;border:1px solid #dde;padding:.8em;overflow-x:auto;font-size:.88em;line-height:1.35}
-  code{font-family:Consolas,monospace}
-  p strong:first-child{color:#0C2340}
-  nav#TOC{background:#f7f8fb;border:1px solid #dde;padding:.5em 1.2em;font-size:.92em}
+    body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;max-width:960px;margin:2em auto;padding:0 1em;line-height:1.65;color:#222}
+    h1{color:#0C2340;border-bottom:3px solid #0C2340;padding-bottom:.3em}
+    h2{color:#0C2340;border-bottom:1px solid #ccd;margin-top:2em}
+    h3{color:#0C2340}
+    table{border-collapse:collapse;margin:.8em 0;font-size:.93em}
+    th,td{border:1px solid #c8ccd6;padding:.35em .6em;vertical-align:top}
+    th{background:#eef1f6}
+    pre{background:#f5f6f8;border:1px solid #dde;padding:.8em;overflow-x:auto;font-size:.88em;line-height:1.35}
+    code{font-family:Consolas,monospace}
+    p strong:first-child{color:#0C2340}
+    nav#TOC{background:#f7f8fb;border:1px solid #dde;padding:.5em 1.2em;font-size:.92em}
   </style>
 </head>
 <body>
@@ -257,9 +257,9 @@ FAQ</a>
 메타·카탈로그</a></li>
 <li><a href="#5-품질-게이트와-오류" id="toc-5-품질-게이트와-오류">5.
 품질 게이트와 오류</a></li>
-<li><a href="#6-poc로-확인할-것-rawbronze"
-id="toc-6-poc로-확인할-것-rawbronze">6. PoC로 확인할 것
-(RAW·BRONZE)</a></li>
+<li><a href="#6-poc로-확인할-것-설계서-v062-부록-기술-검증-항목"
+id="toc-6-poc로-확인할-것-설계서-v062-부록-기술-검증-항목">6. PoC로
+확인할 것 (설계서 v0.62 부록 기술 검증 항목)</a></li>
 <li><a href="#부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택"
 id="toc-부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택">부록 A.
 Parquet 스테이징 + Hive 카탈로그 (대안, 현재 미채택)</a></li>
@@ -274,9 +274,11 @@ Run"의 뜻</a></li>
 </nav>
 <h1 id="rawbronze-파이프라인-설계-faq">RAW·BRONZE 파이프라인 설계
 FAQ</h1>
-<p>기준: 설계서 v0.529 (2026-12-15) · DataStage 5.4 · watsonx.data 2.4 ·
-Presto(Java) 표시: <strong>[PoC]</strong> = 문서로 확인하지 못해
-현장에서 검증할 항목, (p.N) = 설계서 장표 번호</p>
+<p>기준: 설계서 v0.62 (2026-12-15) 결정 반영, 장표 번호 (p.N)는 v0.529
+기준 · DataStage 5.4 · watsonx.data 2.4 · Presto(Java) 표시:
+<strong>[PoC]</strong> = 설계서 부록 "기술 검증 항목" 5건(① RAW 쓰기 ②
+메타 Loop ③ 상태 동시 append ④ 성능 ⑤ 암호화)에 속하는 항목, (p.N) =
+설계서 장표 번호</p>
 <hr />
 <h2 id="0-한-장-요약">0. 한 장 요약</h2>
 <pre><code> Legacy DB (Oracle, Db2, SAP ...)
@@ -422,7 +424,7 @@ C++ 불가)</td>
 <tr class="even">
 <td>자원</td>
 <td>원천 DB 세션·undo, 분할 수만큼 늘어나는 Writer 메모리</td>
-<td>MERGE·JOIN이 워커 heap 사용, spill <strong>[PoC]</strong></td>
+<td>MERGE·JOIN이 워커 heap 사용, spill (사이징 항목)</td>
 </tr>
 <tr class="odd">
 <td>유지보수</td>
@@ -437,8 +439,10 @@ C++ 불가)</td>
 p.38(MERGE 사용 기준), p.26(Iceberg 상태 테이블 유의사항)에 나뉘어
 있습니다.</p>
 <p><strong>Q3. Pipeline은 몇 단으로 구성하나요?</strong> 3단이
-기본입니다. <code>seq_master_daily</code>(Zone 순서, QG 분기) → Zone
-Pipeline(<code>seq_raw_daily</code>,
+기본입니다. <code>seq_master_daily</code>(Zone 순서, QG 분기만 가진 얇은
+마스터, QG는 Run DataStage job 노드가 범용 QG 점검 Job을 호출하고 위반
+시 Job 실패 → 실패 링크에서 알림 후 중단, IKC 품질 규칙은 게이트로 쓰지
+않음) → Zone Pipeline(<code>seq_raw_daily</code>,
 <code>seq_brz_{subject}_daily</code>) → Job입니다. Pipeline 하나는 Zone
 하나만 처리하고, Zone 사이 연결은 Master에서만 정의합니다. (p.6,
 p.11)</p>
@@ -514,7 +518,7 @@ RCP(Runtime Column Propagation)를 켜면 커넥터가 실행 시점에 원천 S
 Job에는 시스템 컬럼 4개만 정의합니다.</p>
 <pre><code>DB connector (SELECT #src_cols# FROM #src_tbl# WHERE #incr_cond#)
   -&gt; Transformer : btch_id, base_dt, ld_dtm, src_sys_cd 추가
-  -&gt; (선택) Java Integration : enc_cols 암호화
+  (암호화 대상 테이블은 범용 Job 대신 컬럼을 정의한 전용 Job으로 수집)
   -&gt; wxd connector : Ingest, Append, #tgt_tbl#</code></pre>
 <p>경로상 모든 Link에 RCP가 켜져 있어야 합니다. 하나라도 꺼지면 오류
 없이 원천 컬럼이 빠지고 시스템 컬럼만 적재됩니다. 그래서 Job 템플릿을
@@ -533,16 +537,54 @@ Oracle DATE 같은 타입이 바뀔 수 있습니다. DDL로 미리 만들면 �
 통제하고 Git으로 관리할 수 있습니다. Oracle DATE는 시각이 있으므로
 date가 아니라 timestamp로 만듭니다.</p>
 <p><strong>Q10. Oracle·Db2 대문자 컬럼명은 소문자 RAW 테이블에 어떻게
-맞추나요?</strong> RCP는 원천 이름을 대소문자 그대로 넘깁니다. Ingest가
-이름을 대소문자 구분 없이 매핑하는지는 문서에 없습니다
-<strong>[PoC]</strong>. 안 되면 추출 SQL에 따옴표로 감싼 소문자
-별칭(<code>"dev_id"</code>)을 붙여 해결합니다. 따옴표가 없으면
-Oracle·Db2가 별칭을 다시 대문자로 바꿉니다.</p>
-<p><strong>Q11. 원천에 컬럼이 추가되면?</strong>
-<code>SELECT *</code>이면 새 컬럼이 경고 없이 넘어옵니다. RAW DDL에 없는
-컬럼이 오류가 날지 무시될지는 <strong>[PoC]</strong>입니다. 원천
-딕셔너리와 RAW information_schema를 정기적으로 비교하는 스크립트로
-감지하고 DDL에 반영합니다.</p>
+맞추나요?</strong> RCP는 원천 이름을 대소문자 그대로 넘깁니다. 그래서
+v0.62부터는 <code>SELECT *</code>를 쓰지 않고, 생성기가 원천 딕셔너리로
+src_cols를 따옴표 소문자 별칭 목록(<code>DEV_ID AS "dev_id"</code>)으로
+만들어 넘깁니다. Ingest의 대소문자 처리에 기대지 않으므로 PoC 항목에서
+뺐습니다. 따옴표가 없으면 Oracle·Db2가 별칭을 다시 대문자로
+바꿉니다.</p>
+<p><strong>Q11. 원천에 컬럼이 추가되면?</strong> 컬럼 목록을 명시해
+조회하므로(Q10) 새 컬럼은 RAW로 넘어오지 않습니다. 원천 딕셔너리와 RAW
+information_schema를 정기적으로 비교하는 스크립트로 감지하고, DDL과
+src_cols를 함께 반영합니다.</p>
+<p><strong>Q11-1. RCP로 넘어오는 타입은 원천 DB 타입인가요? (2026-12-17
+추가)</strong> 아닙니다. 원천 커넥터가 DB 타입을 <strong>DataStage 공통
+타입</strong>으로 바꿔 Link에 싣습니다(Oracle NUMBER(10,2)·MS-SQL
+decimal(10,2) → decimal(10,2), Oracle DATE·MS-SQL datetime → timestamp).
+대상 커넥터(Ingest)가 이것을 다시 Iceberg 타입으로 바꿔 씁니다. 대부분
+자동으로 맞지만, <strong>어떤 공통 타입이 되는지는 DB 유형마다
+다르고</strong>, 공통 타입 → Iceberg 매핑 표는 5.4 문서에
+없습니다(커넥터·연결 페이지 확인). 그래서 "원천 타입 | 공통 타입 | RAW
+타입 | 조회 시 CAST" 규칙표를 DB 유형별로 만들고(확정 필요 3번), 공통 →
+Iceberg 구간은 기술 검증 1번에서 채웁니다.</p>
+<p><strong>Q11-2. 타입이 어긋나면 어디서 CAST하나요? 모든 컬럼에
+하나요?</strong> <strong>원천 조회 SQL의 컬럼
+목록(<code>#src_cols#</code>) 안에서만</strong> 합니다. Transformer는
+RCP 컬럼이 정의돼 있지 않아 컬럼별 식을 못 쓰고, Ingest는 SQL을 거치지
+않아 CAST할 곳이 없습니다. CAST는 원천 DB로 보내는 SQL 글자 안에
+있으므로 <strong>RCP는 그대로</strong> 씁니다(Flow 컬럼 정의 0개 유지).
+- 모든 컬럼이 아니라 <strong>위험 타입만</strong> CAST하고 나머지는
+소문자 별칭만 붙입니다. 예: Oracle 정밀도 없는 NUMBER →
+<code>CAST(amt AS NUMBER(38,10)) AS "amt"</code>, MS-SQL datetime2(7) →
+<code>CAST(upd_dt AS datetime2(6)) AS upd_dt</code>, uniqueidentifier →
+<code>CAST(guid AS varchar(36)) AS guid</code>, CLOB →
+<code>DBMS_LOB.SUBSTR(...)</code> 또는 문자열 수용. - 운영 방식: ①
+처음에 원천 컬럼 사전에서 위험 타입을 훑어 규칙을 붙이고 ② 기술 검증
+1번에서 DB 유형별 대표 타입을 넣어 보고 ③ 이후 새 타입 오류는 컬럼
+목록에 CAST를 덧붙입니다. 오류 없이 값이 바뀌는 경우(일시 7→6자리 잘림,
+NUMBER 반올림, CHAR 공백)는 실행 오류로 드러나지 않으므로 QG1 원천 대비
+건수·합계 점검으로 잡습니다.</p>
+<p><strong>Q11-3. <code>#src_cols#</code>에 모든 컬럼을 나열해야 하나요?
+<code>SELECT *</code>는?</strong> 네, 모두 나열합니다. RCP는 조회 결과에
+있는 컬럼만 넘기며 빠진 컬럼을 채워 주지 않습니다(빠진 컬럼은 RAW에
+비어서 들어가거나 Run 실패, Ingest 동작은 기술 검증 1번).
+<code>SELECT *</code>는 ① Oracle 대문자 이름이 소문자 RAW와 어긋나고 ②
+특정 컬럼만 CAST할 수 없으며 ③ 원천 컬럼 추가가 바로 RAW 불일치로 이어져
+쓰지 않습니다. 목록은 원천 컬럼 사전 + 타입 규칙표로 배포 전에 자동으로
+만들고, 같은 규칙으로 RAW DDL도 만듭니다. 컬럼이 수백 개면 파라미터 길이
+제한(문서 없음)을 기술 검증 1번에서 확인하고, 막히면 원천 View를
+대안으로 둡니다(고객 협의 필요). 그림은
+pipeline-arch-diagrams/RAW_존_설계도.html "상세 3".</p>
 <p><strong>Q12. 시스템 컬럼은 무엇을 넣나요?</strong></p>
 <table>
 <thead>
@@ -601,10 +643,11 @@ Reject 링크가 없고, 문서에 "Iceberg 테이블은 동시 쓰기를 지원
 2회:</strong> Ingest Append는 덮어쓰지 않으므로, 먼저 그 base_dt를
 DELETE하고(Before SQL 또는 SQL 실행 Job, 커밋 1) Ingest로
 Append합니다(커밋 2). 두 커밋 사이에는 그 날짜가 빈 상태로 보일 수 있고,
-Append가 실패하면 DELETE 전 snapshot_id로 되돌립니다. -
-<strong>[PoC]</strong> Ingest + RCP의 컬럼 매핑 방식(이름 또는 위치),
-대소문자, 기존 파티션 스펙 반영, Ingest에서 Before SQL(base_dt DELETE)
-실행 여부(안 되면 SQL 실행 Job으로 먼저 DELETE).</p>
+Append가 실패하면 같은 base_dt로 재실행해 DELETE·Append를 다시
+수행합니다(멱등). snapshot_id는 감사·대사용으로 기록합니다. -
+<strong>[PoC ①]</strong> Ingest + RCP의 컬럼 매핑, 기존 파티션 스펙
+반영, Ingest에서 Before SQL(base_dt DELETE) 실행 여부. 안 되면 SQL 실행
+Job으로 먼저 DELETE하고, 매핑이 막히면 Presto 경유 적재로 바꿉니다.</p>
 <p><strong>Q14. Write mode는 꼭 골라야 하나요? INSERT 문으로 넣을 수는
 없나요?</strong> 쓰기 커넥터에는 Write mode가 반드시 하나
 적용됩니다(기본값은 문서에 없음). 이 커넥터에는 일반 DB 커넥터의
@@ -614,12 +657,12 @@ statement입니다. - INSERT로 넣으려면 <strong>Update statement</strong>
 모드에 사용자 SQL로 INSERT를 적습니다. 행마다 값을 바인딩해 Presto로
 실행합니다. RCP Job은 컬럼 정의가 없으므로 컬럼 목록이 든 INSERT 문을
 메타에서 테이블별로 만들어 파라미터로 넘겨야 합니다. 바인딩
-표기(ORCHESTRATE.컬럼)가 Next Gen에서 통하는지는
-<strong>[PoC]</strong>입니다. - <strong>Static statement</strong>는 SQL
-한 문장을 한 번 실행합니다. RAW→BRONZE의 INSERT…SELECT에는 맞지만,
-원천에서 읽은 행을 넣는 용도는 아닙니다. - INSERT 방식은 Ingest보다 훨씬
-느리고 작은 파일·스냅샷이 많이 생깁니다. 그래서 Ingest가 PoC에서 막힐
-때의 마지막 대안으로 둡니다.</p>
+표기(ORCHESTRATE.컬럼)가 Next Gen에서 통하는지는 PoC ①이 막혀 이
+대안으로 갈 때 확인합니다. - <strong>Static statement</strong>는 SQL 한
+문장을 한 번 실행합니다. RAW→BRONZE의 INSERT…SELECT에는 맞지만, 원천에서
+읽은 행을 넣는 용도는 아닙니다. - INSERT 방식은 Ingest보다 훨씬 느리고
+작은 파일·스냅샷이 많이 생깁니다. 그래서 Ingest가 PoC에서 막힐 때의
+마지막 대안으로 둡니다.</p>
 <p><strong>Q15. 임시 저장소에 Parquet로 쓴 뒤 Presto로 적재하는
 방식은?</strong> 필요하지 않습니다. Ingest가 이미 "Parquet를 쓰고
 Iceberg에 커밋"까지 하므로, 같은 일을 두 단계로 나눌 이유가 없습니다.
@@ -672,8 +715,9 @@ external table → Presto <code>INSERT … SELECT</code>), 데이터를 두 번
     Loop 3 table : exec_ord order, parallel up to max_conc of the source
       -&gt; Run src2raw_* job (1 table)</code></pre>
 <p>L 그룹(대용량)이 먼저 시작해 전체 시간을 줄입니다. 중첩 Loop와 Loop
-안 분기, Parallelism 값의 파라미터 지정은 <strong>[PoC]</strong>입니다.
-안 되면 원천 단위 하위 Pipeline으로 나눕니다. (p.20)</p>
+안 분기, Parallelism 값의 파라미터 지정은 <strong>[PoC
+②]</strong>입니다. 안 되면 원천 단위 하위 Pipeline으로 나누고
+Parallelism은 원천별 고정값을 씁니다. (p.20)</p>
 <p><strong>Q18. 큰 테이블 하나는 어떻게 빨리 읽나요?</strong> 커넥터의
 분할 읽기(Enable partitioned reads)로 노드마다 범위를 나눠 동시에
 읽습니다. 방식은 위에서부터 처음 맞는 것을 고릅니다.</p>
@@ -732,9 +776,10 @@ Job에 <code>from_wm</code>, <code>to_wm</code>으로 넘깁니다. 원천 SQL�
 <p><strong>Q21. 재실행해도 중복이 안 생기나요?</strong> 네. 네 가지
 규칙으로 보장합니다. 1. 교체 키는 base_dt로 고정합니다 (btch_id 사용 안
 함). 2. 증분 구간은 run_log에 기록한 FROM~TO를 그대로 재사용합니다. 3.
-SUCCESS는 데이터 커밋과 QG 통과 뒤에만 기록합니다. 4. DELETE 전
-snapshot_id를 기록해 두고, 실패하면 그 스냅샷으로 되돌립니다
-<strong>[PoC]</strong>.</p>
+SUCCESS는 데이터 커밋과 QG 통과 뒤에만 기록합니다. 4. 시작 행만 있고
+일정 시간(기본 6시간)이 지난 실행은 FAILED로 간주합니다. 실패 복구는
+스냅샷 롤백이 아니라 같은 base_dt 재실행으로 합니다(snapshot_id는 감사용
+기록).</p>
 <p>300개 중 3개가 실패하면 3개만 같은 base_dt로 RERUN하고, 성공한
 297개는 건너뜁니다. 과거 일자 재처리는 원천을 다시 읽지 않고 보존된
 RAW에서 BRONZE를 다시 만듭니다. (p.23, p.37)</p>
@@ -790,8 +835,8 @@ MERGE에서 삭제 또는 삭제 표시로 반영합니다. MERGE는 Presto(Java
 <p><strong>Q28. Presto 메모리는 괜찮나요?</strong> 단순 INSERT…SELECT는
 스트리밍이라 메모리를 거의 쓰지 않습니다. 큰 JOIN, GROUP BY,
 MERGE(내부적으로 JOIN)가 Heap 사이징 기준입니다. base_dt 파티션 단위로
-잘라 실행하고, spill-to-disk와 워커 수는 <strong>[PoC]</strong>로
-정합니다.</p>
+잘라 실행하고, spill-to-disk와 워커 수는 사이징 항목(설계서 확정 필요
+2번)에서 정합니다.</p>
 <hr />
 <h2 id="4-메타카탈로그">4. 메타·카탈로그</h2>
 <p><strong>Q29. 메타스토어와 카탈로그는 무엇인가요?</strong>
@@ -921,60 +966,66 @@ Ingest와 BRONZE Presto SQL에는 Reject 링크가 없으므로, RAW는 QG1 건�
 대조로, BRONZE는 코드 미매핑 'ZZ' 적재와 집계 통보(Q27), QG2로 품질을
 관리합니다. (p.36)</p>
 <hr />
-<h2 id="6-poc로-확인할-것-rawbronze">6. PoC로 확인할 것
-(RAW·BRONZE)</h2>
+<h2 id="6-poc로-확인할-것-설계서-v062-부록-기술-검증-항목">6. PoC로
+확인할 것 (설계서 v0.62 부록 기술 검증 항목)</h2>
+<p>v0.62에서 30여 건을 5건으로 줄였습니다. 나머지는 문서·원칙으로
+확정했거나(MERGE 지원, 파티션 DELETE, Iceberg 정리 프로시저, FOR VERSION
+AS OF 등) 대안을 정해 두고 본문을 확정으로 썼습니다(Loop 병렬도,
+lookback 기본 0, 고아 STARTED 6시간, 분할 방식 등).</p>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr class="header">
-<th>구분</th>
+<th>No</th>
 <th>항목</th>
+<th>안 될 때 대안</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>RCP</td>
-<td>Transformer의 미정의 컬럼 통과와 파생 컬럼 추가, RCP 설정
-위치·기본값</td>
+<td>①</td>
+<td>RAW 범용 Job 쓰기: RCP + Ingest 컬럼 매핑, base_dt 파티션, Before
+SQL DELETE</td>
+<td>Presto 경유 적재(Update statement), 최후 스테이징(부록 A)</td>
 </tr>
 <tr class="even">
-<td>Ingest</td>
-<td>RCP 컬럼 매핑(이름/위치), 대소문자, 파티션 스펙, Before SQL 실행,
-원천 컬럼 추가 시 동작</td>
-</tr>
-<tr class="odd">
-<td>쓰기 대안</td>
-<td>(①이 막힐 때만) Update statement INSERT 성능과 바인딩 표기, 스테이징
-경로</td>
-</tr>
-<tr class="even">
-<td>Pipeline</td>
-<td>메타 조회 결과를 Loop 목록으로 전달, 중첩 Loop·Loop 안 분기,
+<td>②</td>
+<td>메타 Loop 병렬: 메타 조회 결과 → Loop 목록, 같은 Job 동시 Run,
 Parallelism 파라미터</td>
+<td>원천 단위 하위 Pipeline, 고정 병렬도</td>
 </tr>
 <tr class="odd">
-<td>분할 읽기</td>
-<td>방식별 성능, ROWID 권한, Array/Fetch size</td>
+<td>③</td>
+<td>상태 테이블 동시 append 충돌·재시도</td>
+<td>재시도 래퍼, Zone 종료 시 일괄 기록</td>
 </tr>
 <tr class="even">
-<td>암호화</td>
-<td>enc_cols를 범용 Job에서 동적으로 처리 가능 여부</td>
+<td>④</td>
+<td>대표 테이블 성능 측정 (현행 대비)</td>
+<td>part_cnt·max_conc 조정</td>
 </tr>
 <tr class="odd">
-<td>Iceberg</td>
-<td>파티션 DELETE + Ingest Append 2커밋 동작, snapshot 롤백, MERGE 성능,
-expire·orphan 정리, Presto 메모리</td>
-</tr>
-<tr class="even">
-<td>메타</td>
-<td>상태 테이블 동시 append 실패율, FOR VERSION AS OF 조회, 고아 STARTED
-기준 시간</td>
+<td>⑤</td>
+<td>컬럼 암호화: Java Integration + 고객 KMS (확정 필요 8번 이후)</td>
+<td>원천 암호화 값 그대로 수집</td>
 </tr>
 </tbody>
 </table>
+<p>---|---| | RCP | Transformer의 미정의 컬럼 통과와 파생 컬럼 추가, RCP
+설정 위치·기본값 | | Ingest | RCP 컬럼 매핑(이름/위치), 대소문자, 파티션
+스펙, Before SQL 실행, 원천 컬럼 추가 시 동작 | | 쓰기 대안 | (①이 막힐
+때만) Update statement INSERT 성능과 바인딩 표기, 스테이징 경로 | |
+Pipeline | 메타 조회 결과를 Loop 목록으로 전달, 중첩 Loop·Loop 안 분기,
+Parallelism 파라미터 | | 분할 읽기 | 방식별 성능, ROWID 권한,
+Array/Fetch size | | 암호화 | enc_cols를 범용 Job에서 동적으로 처리 가능
+여부 | | Iceberg | 파티션 DELETE + Ingest Append 2커밋 동작, snapshot
+롤백, MERGE 성능, expire·orphan 정리, Presto 메모리 | | 메타 | 상태
+테이블 동시 append 실패율, FOR VERSION AS OF 조회, 고아 STARTED 기준
+시간 |</p>
 <hr />
 <h2 id="부록-a-parquet-스테이징--hive-카탈로그-대안-현재-미채택">부록 A.
 Parquet 스테이징 + Hive 카탈로그 (대안, 현재 미채택)</h2>
@@ -1035,7 +1086,7 @@ Parquet 파일을 그대로 Iceberg에 붙이는
 <li>Hive 카탈로그를 쓸 수 없으면 Iceberg 스테이징 테이블(Ingest +
 Replace) → Presto INSERT…SELECT로 대신할 수 있습니다. Replace는 이전
 스냅샷과 파일을 남기므로 expire·orphan 정리를 함께 돌립니다.</li>
-<li><strong>[PoC]</strong> 현장에서 Hive 카탈로그·버킷 추가 허용,
+<li>(대안으로 갈 때만 확인) 현장에서 Hive 카탈로그·버킷 추가 허용,
 external_location 허용, DataStage가 쓴 Parquet의 decimal·timestamp를
 Presto Hive가 그대로 읽는지.</li>
 </ul>
@@ -1128,7 +1179,7 @@ Run이나 SQL 2개가 같은 테이블에 각자 커밋할 때 납니다. 둘 �
 쓰고 커밋합니다. 우리가 파일을 따로 올리지 않습니다. watsonx.data 콘솔의
 "Ingestion"(올려 둔 파일을 Spark가 적재)과는 다른 기능입니다.</p>
 <ul>
-<li><strong>[PoC]</strong> Ingest가 파티션 스펙대로
+<li><strong>[PoC ①]</strong> Ingest가 파티션 스펙대로
 <code>base_dt=</code> 경로에 쓰는지, 노드별 파일 + Append 커밋 1회인지 →
 적재 직후 <code>"tbl$snapshots"</code>, <code>"tbl$files"</code>,
 <code>"tbl$partitions"</code>로 확인.</li>

@@ -417,6 +417,105 @@ h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
 <text x="24" y="540" font-size="11.5" fill="#1f2a37">• 원천에 새 컬럼이 생겨도 컬럼 목록 메타를 바꾸기 전까지는 읽지 않음 (조용히 빠지거나 실패하지 않게 RAW 정의와 목록을 함께 관리)</text>
 <text x="1160" y="32" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="end">«Flow (DataStage flow)»</text><text x="189" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 원천»</text><text x="577" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Transformer Stage»</text><text x="978" y="44" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Connector Stage · 대상»</text><text x="383" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link»</text><text x="771" y="160" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link»</text></svg>
 
+<h2 style="font-size:18px">상세 3. 컬럼 목록과 타입 맞춤 (RCP + CAST)</h2>
+<p style="font-size:13px;color:#5b6573">RCP는 원천 조회 결과에 있는 컬럼만 넘기고, 타입은 두 번 자동 변환됨. 자동 변환이 어긋나는 타입만 조회 SQL의 컬럼 목록(#src_cols#)에서 CAST로 맞춤</p>
+<svg viewBox="0 0 1180 430" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker></defs>
+<text x="20" y="24" font-size="13" font-weight="bold" fill="#0C2340">타입이 바뀌는 지점</text>
+<!-- A -->
+<rect x="20" y="44" width="330" height="178" rx="8" fill="#F4F6F9" stroke="#5F7186"/>
+<text x="185" y="40" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«원천 DB»</text>
+<text x="34" y="68" font-size="13" font-weight="bold" fill="#0C2340">① 원천 DB 타입 (DB마다 다름)</text>
+<g font-family="Consolas, monospace" font-size="11" fill="#1f2a37">
+<text x="34" y="94">Oracle  NUMBER(10,2) · DATE</text>
+<text x="34" y="112">Oracle  NUMBER (정밀도 없음) · CLOB</text>
+<text x="34" y="130">MS-SQL  decimal(10,2) · datetime</text>
+<text x="34" y="148">MS-SQL  datetime2(7) · uniqueidentifier</text></g>
+<rect x="30" y="162" width="310" height="50" rx="6" fill="#FDECEA" stroke="#B3261E"/>
+<text x="42" y="182" font-size="11.5" font-weight="bold" fill="#B3261E">CAST는 여기서만 가능</text>
+<text x="42" y="200" font-size="10.5" fill="#1f2a37">원천 DB가 조회 SQL을 실행할 때 타입을 바꿔서 돌려줌</text>
+<line x1="352" y1="133" x2="418" y2="133" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a7)"/>
+<text x="385" y="118" font-size="10" fill="#5b6573" text-anchor="middle">원천 커넥터</text>
+<text x="385" y="152" font-size="10" fill="#5b6573" text-anchor="middle">자동 변환</text>
+<!-- B -->
+<rect x="420" y="44" width="330" height="178" rx="8" fill="#E8F4F7" stroke="#007E99"/>
+<text x="585" y="40" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«Link · RCP»</text>
+<text x="434" y="68" font-size="13" font-weight="bold" fill="#007E99">② DataStage 공통 타입</text>
+<g font-family="Consolas, monospace" font-size="11" fill="#1f2a37">
+<text x="434" y="94">decimal(10,2)   ← NUMBER(10,2), decimal(10,2)</text>
+<text x="434" y="112">timestamp       ← DATE, datetime, datetime2</text>
+<text x="434" y="130">varchar / nvarchar, integer, ...</text></g>
+<text x="434" y="160" font-size="11" fill="#1f2a37">RCP가 싣는 것은 원천 DB 타입이 아니라</text>
+<text x="434" y="178" font-size="11" fill="#1f2a37">이 공통 타입 (DB 종류와 무관한 형태)</text>
+<text x="434" y="204" font-size="10.5" fill="#5b6573">어떤 공통 타입이 되는지는 DB 유형마다 다름</text>
+<line x1="752" y1="133" x2="818" y2="133" stroke="#5b6573" stroke-width="1.5" marker-end="url(#a7)"/>
+<text x="785" y="118" font-size="10" fill="#5b6573" text-anchor="middle">Ingest</text>
+<text x="785" y="152" font-size="10" fill="#5b6573" text-anchor="middle">자동 변환</text>
+<!-- C -->
+<rect x="820" y="44" width="340" height="178" rx="8" fill="#F4F6F9" stroke="#5F7186"/>
+<text x="990" y="40" font-size="10" font-style="italic" fill="#6B3FA0" text-anchor="middle">«RAW 테이블 (Iceberg)»</text>
+<text x="834" y="68" font-size="13" font-weight="bold" fill="#0C2340">③ Iceberg 타입 (미리 만든 RAW 정의)</text>
+<g font-size="11" fill="#1f2a37">
+<text x="834" y="94">· 문자열 길이 지정 없음 (string)</text>
+<text x="834" y="112">· smallint · tinyint 없음 → int</text>
+<text x="834" y="130">· decimal은 38자리까지</text>
+<text x="834" y="148">· timestamp는 6자리 (마이크로초)까지</text></g>
+<text x="834" y="178" font-size="11" fill="#1f2a37">② → ③ 매핑 표는 제품 문서에 없음</text>
+<text x="834" y="196" font-size="10.5" fill="#B3261E">→ 기술 검증 1번에서 DB 유형별로 확인</text>
+<!-- where CAST -->
+<text x="20" y="262" font-size="13" font-weight="bold" fill="#0C2340">컬럼별 타입을 바꿀 수 있는 곳</text>
+<rect x="20" y="276" width="370" height="136" rx="8" fill="#E8F4F7" stroke="#007E99" stroke-width="1.5"/>
+<text x="34" y="300" font-size="13" font-weight="bold" fill="#007E99">가능  조회 SQL (#src_cols#)</text>
+<g font-size="11" fill="#1f2a37"><text x="34" y="324">· 컬럼 목록 글자 안에 CAST를 넣음</text>
+<text x="34" y="342">· Job 시작 때 치환 → 원천 DB가 계산</text>
+<text x="34" y="360">· Flow는 그대로 (컬럼 정의 0개, RCP 유지)</text>
+<text x="34" y="378">· RCP는 바뀐 타입의 결과를 그대로 받음</text>
+<text x="34" y="398" fill="#5b6573">원천 DB 문법으로 작성</text></g>
+<rect x="405" y="276" width="370" height="136" rx="8" fill="#F4F6F9" stroke="#cfd6df"/>
+<text x="419" y="300" font-size="13" font-weight="bold" fill="#5b6573">불가  Transformer</text>
+<g font-size="11" fill="#1f2a37"><text x="419" y="324">· RCP로 넘어온 컬럼은 정의돼 있지 않아</text>
+<text x="419" y="342">  컬럼별 식을 쓸 수 없음</text>
+<text x="419" y="360">· 컬럼을 정의하면 테이블마다 Flow가</text>
+<text x="419" y="378">  달라져 범용 Job이 깨짐</text></g>
+<rect x="790" y="276" width="370" height="136" rx="8" fill="#F4F6F9" stroke="#cfd6df"/>
+<text x="804" y="300" font-size="13" font-weight="bold" fill="#5b6573">불가  watsonx.data 커넥터 (Ingest)</text>
+<g font-size="11" fill="#1f2a37"><text x="804" y="324">· SQL을 거치지 않고 Parquet 파일을</text>
+<text x="804" y="342">  바로 써서 CAST할 곳이 없음</text>
+<text x="804" y="360">· 타입이 RAW 정의와 안 맞으면 Run 실패,</text>
+<text x="804" y="378">  또는 값이 조용히 바뀔 수 있음 (검증 대상)</text></g>
+</svg>
+
+<table>
+<tr><th>원천</th><th>원천 타입</th><th>문제</th><th>컬럼 목록에 들어가는 식 (예)</th></tr>
+<tr><td>Oracle</td><td>NUMBER (정밀도 없음)</td><td>소수 자릿수가 정해지지 않아 RAW decimal 정의와 어긋나거나 반올림</td><td><code>CAST(amt AS NUMBER(38,10)) AS "amt"</code></td></tr>
+<tr><td>Oracle</td><td>CLOB · BLOB</td><td>대용량 타입, 공통 타입·Iceberg 매핑 불분명</td><td><code>DBMS_LOB.SUBSTR(memo, 4000) AS "memo"</code> 또는 문자열 수용 규칙</td></tr>
+<tr><td>Oracle</td><td>CHAR(n)</td><td>뒤쪽 공백이 값에 남음 (오류 없음)</td><td><code>RTRIM(cd) AS "cd"</code> (규칙으로 정할 경우)</td></tr>
+<tr><td>MS-SQL</td><td>datetime2(7)</td><td>7자리 → Iceberg 6자리, 조용히 잘릴 수 있음</td><td><code>CAST(upd_dt AS datetime2(6)) AS upd_dt</code></td></tr>
+<tr><td>MS-SQL</td><td>uniqueidentifier</td><td>DB 고유 타입</td><td><code>CAST(guid AS varchar(36)) AS guid</code></td></tr>
+<tr><td>MS-SQL</td><td>money · bit · xml</td><td>DB 고유 타입</td><td><code>CAST(amt AS decimal(19,4))</code>, <code>CAST(flag AS int)</code>, <code>CAST(doc AS nvarchar(max))</code></td></tr>
+<tr><td>공통</td><td>일반 타입</td><td>자동 매핑으로 충분</td><td><code>col AS "col"</code> (소문자 별칭만)</td></tr>
+</table>
+<p style="font-size:12px;color:#5b6573">위 식은 예시이며, 최종 규칙은 DB 유형별 타입 규칙표(확정 필요 3번 "원천 → RAW 타입 변환 규칙")로 정함. 표 열: 원천 타입 | 공통 타입 | RAW 타입 | 조회 시 CAST</p>
+
+<h2 style="font-size:16px">컬럼 목록을 만드는 순서 (배포 전, 파이프라인 밖)</h2>
+<ol style="font-size:13px;line-height:1.7;max-width:1180px">
+<li>원천 DB 컬럼 사전에서 컬럼·타입을 읽음 (Oracle <code>ALL_TAB_COLUMNS</code>, MS-SQL <code>INFORMATION_SCHEMA.COLUMNS</code>)</li>
+<li>타입 규칙표를 적용해 컬럼마다 식을 정함 (위험 타입만 CAST, 나머지는 소문자 별칭)</li>
+<li>식을 이어 붙인 컬럼 목록을 메타에 등록하고, 같은 규칙표로 RAW 테이블 정의(DDL)도 만듦 → 실행 때 Link 타입이 RAW 정의와 같은 상태로 도착</li>
+<li>원천 컬럼 사전과 메타 목록을 정기 비교해 추가·변경 컬럼을 찾고, RAW 정의와 목록을 함께 고침</li>
+</ol>
+
+<h2 style="font-size:16px">자주 묻는 것</h2>
+<table>
+<tr><th style="width:300px">질문</th><th>답</th></tr>
+<tr><td>CAST를 쓰면 RCP를 포기하나?</td><td>아님. CAST는 원천 DB로 보내는 SQL 글자 안에 있고, 원천 DB가 바뀐 타입으로 결과를 돌려줌. Flow는 컬럼 정의 0개·모든 Link RCP 그대로. RCP를 못 쓰게 되는 건 Flow 안에서 컬럼을 정의할 때임</td></tr>
+<tr><td>#src_cols#에 모든 컬럼을 나열해야 하나?</td><td>그렇다. RCP는 조회 결과에 있는 컬럼만 넘기며, 목록에서 빠진 컬럼을 채워 주지 않음. 빠진 컬럼은 RAW에 비어서 들어가거나 Run이 실패함 (Ingest 동작은 기술 검증 1번)</td></tr>
+<tr><td>SELECT * 로 다 가져오면 안 되나?</td><td>RCP와 함께 쓸 수는 있으나 ① Oracle이 대문자 이름을 돌려줘 소문자 RAW와 이름이 어긋날 수 있고 ② 특정 컬럼만 CAST할 수 없으며(같은 이름이 두 번 나옴) ③ 원천에 컬럼이 추가되면 다음 실행부터 RAW와 맞지 않음. 그래서 전체 목록을 자동 생성해 씀</td></tr>
+<tr><td>CAST를 모든 컬럼에 해야 하나?</td><td>아님. 대부분은 자동 매핑됨. ② → ③ 자동 매핑이 어긋나는 위험 타입과, 미리 만든 RAW 정의와 자동 결과가 다른 경우만 CAST</td></tr>
+<tr><td>타입 오류가 나면 그때 CAST를 덧붙이면 되나?</td><td>기본은 그 방식. 다만 오류 없이 값이 바뀌는 경우(일시 7→6자리 잘림, 정밀도 없는 NUMBER 반올림, CHAR 공백)는 실행 오류로 드러나지 않음. 그래서 ① 처음에 위험 타입 목록으로 원천을 한 번 훑어 규칙을 붙이고 ② 기술 검증 1번에서 DB 유형별 대표 타입을 넣어 보고 ③ 이후 새 오류는 컬럼 목록에 CAST를 덧붙이며, 조용한 변경은 QG1 원천 대비 건수·합계 점검으로 잡음</td></tr>
+<tr><td>컬럼이 수백 개면?</td><td>컬럼 목록 글자가 길어짐. Job 파라미터 길이 제한이 문서에 없어 기술 검증 1번에서 가장 넓은 테이블로 확인. 막히면 원천 쪽 View를 만들어 #src_tbl#로 넘기는 대안 (원천 DB 객체 생성이라 고객 협의 필요)</td></tr>
+</table>
+
 <h2 style="font-size:18px">스테레오타입 관계도</h2>
 <p style="font-size:13px;color:#5b6573">위 그림들에 나온 구성 요소 종류끼리의 관계. 위쪽은 파이프라인(실행 순서), 가운데는 Job(실행 정의), 아래쪽은 Flow(데이터 처리)임. 점선은 접속 정보 사용. 숫자는 개수 관계 (1 = 하나, 0..* = 여러 개)</p>
 <svg viewBox="0 0 1180 750" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
