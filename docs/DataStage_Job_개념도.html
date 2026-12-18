@@ -13,6 +13,14 @@ th,td{border:1px solid #cfd6df;padding:7px 10px;text-align:left;vertical-align:t
 th{background:#0C2340;color:#fff}
 td:first-child{font-weight:bold;color:#0C2340;white-space:nowrap}
 h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
+h3{font-size:14px;color:#0C2340;margin:20px 0 6px}
+.qa{max-width:1180px;font-size:13.5px;line-height:1.65}
+.qa table td:first-child{white-space:normal}
+.b-doc,.b-inf{display:inline-block;font-size:11px;color:#fff;border-radius:3px;padding:0 6px;line-height:17px;font-weight:bold}
+.b-doc{background:#2E7D32}.b-inf{background:#E07B00}
+.ref{font-size:12px;color:#5b6573}
+.note{background:#FFF7E6;border-left:4px solid #E07B00;padding:8px 12px}
+a{color:#1428A0}
 </style>
 </head>
 <body>
@@ -66,7 +74,7 @@ h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
   <g font-size="11.5" fill="#1f2a37">
     <text x="304" y="126">• Flow를 실행 엔진(PX)이 이해하는</text>
     <text x="314" y="143">실행 코드로 변환한 것</text>
-    <text x="304" y="164">• 별도 자산이 아니라 Flow에 붙어 있음</text>
+    <text x="304" y="164">• Job 자산은 생기지 않음 (Q1 참고)</text>
     <text x="304" y="185">• Flow를 고치면 다시 컴파일 필요</text>
     <text x="314" y="202">(실행 시 필요하면 자동 컴파일)</text>
     <text x="304" y="223">• 여기서도 값은 아직 비어 있음</text>
@@ -162,15 +170,225 @@ h2{font-size:16px;color:#0C2340;margin:26px 0 6px}
   </g>
 </svg>
 
+<h2 id="two-worlds">컴파일 · Job · Job run: DataStage 쪽과 Pipeline 쪽 비교</h2>
+<p class="sub">DataStage에는 같은 패턴이 두 번 나옵니다. <b>설계 자산 → (컴파일) → Job(실행 정의) → Job run(실행 기록)</b>. Flow도 이 패턴을 따르고 Pipeline도 따릅니다. 다만 컴파일 단계가 다릅니다.<br>
+표시: <span class="b-doc">문서</span> = IBM Software Hub 5.4 문서에서 확인한 내용, <span class="b-inf">추정</span> = 문서에 명시가 없어 실제 환경에서 확인이 필요한 내용</p>
+
+<svg viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, sans-serif">
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker>
+    <marker id="arb2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1428A0"/></marker>
+    <marker id="art2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker>
+  </defs>
+
+  <!-- column headers -->
+  <g font-size="12" font-weight="bold" fill="#5b6573">
+    <text x="30"  y="24">① 설계 자산</text>
+    <text x="270" y="24">② 컴파일</text>
+    <text x="520" y="24">③ 실행 정의 (Job 자산)</text>
+    <text x="790" y="24">④ 실행 기록 (Job run, 실행할 때마다 생김)</text>
+  </g>
+
+  <!-- ===== Lane A: DataStage ===== -->
+  <rect x="10" y="36" width="1160" height="196" rx="10" fill="#F4F6F9" stroke="#cfd6df"/>
+  <text x="26" y="58" font-size="13" font-weight="bold" fill="#0C2340">A. DataStage 쪽: Flow 안에는 "Stage"</text>
+
+  <rect x="30" y="72" width="210" height="140" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <rect x="30" y="72" width="210" height="30" rx="8" fill="#0C2340"/><rect x="30" y="92" width="210" height="10" fill="#0C2340"/>
+  <text x="135" y="92" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">DataStage flow</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="44" y="124">• Stage · Link로 그린 처리 설계</text>
+    <text x="44" y="144">• 파라미터는 #table# 자리만 둠</text>
+    <text x="44" y="164">• 이것만으로는 실행 불가</text>
+  </g>
+  <rect x="44" y="184" width="38" height="17" rx="3" fill="#2E7D32"/><text x="63" y="197" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="242" y1="142" x2="268" y2="142" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="255" y="134" font-size="10" fill="#5b6573" text-anchor="middle">Compile</text>
+
+  <rect x="270" y="72" width="225" height="140" rx="8" fill="#fff" stroke="#7A8594" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="382" y="94" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">실행 코드 (runtime assets)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="284" y="118">• PX 엔진이 실행할 코드를 생성</text>
+    <text x="284" y="138">• Job 자산은 생기지 않음</text>
+    <text x="284" y="158">• Flow를 고치면 다시 컴파일</text>
+    <text x="284" y="176">• 캔버스 Run = 저장+컴파일+실행</text>
+  </g>
+  <rect x="284" y="186" width="38" height="17" rx="3" fill="#2E7D32"/><text x="303" y="199" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="497" y1="142" x2="518" y2="142" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+  <rect x="520" y="72" width="240" height="140" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/>
+  <rect x="520" y="72" width="240" height="30" rx="8" fill="#1428A0"/><rect x="520" y="92" width="240" height="10" fill="#1428A0"/>
+  <text x="640" y="92" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">DataStage job (자산)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="534" y="124">• Flow 1개 + 실행 환경</text>
+    <text x="534" y="142">• + 파라미터 · 파라미터 셋 값</text>
+    <text x="534" y="160">• + 스케줄 · 알림</text>
+    <text x="534" y="178">• Flow 1개 : Job 여러 개 가능</text>
+  </g>
+  <rect x="534" y="186" width="38" height="17" rx="3" fill="#2E7D32"/><text x="553" y="199" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="762" y1="142" x2="788" y2="142" stroke="#1428A0" stroke-width="1.5" marker-end="url(#arb2)"/>
+  <text x="775" y="134" font-size="10" fill="#1428A0" text-anchor="middle">Run</text>
+
+  <g font-size="11.5">
+    <rect x="790" y="72" width="360" height="34" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+    <text x="804" y="94" fill="#007E99" font-weight="bold">DataStage job run · table=tb_order</text>
+    <rect x="790" y="112" width="360" height="34" rx="6" fill="#E8F4F7" stroke="#007E99"/>
+    <text x="804" y="134" fill="#007E99" font-weight="bold">DataStage job run · table=tb_item</text>
+    <text x="804" y="166" fill="#1f2a37">• 같은 Job을 동시에 여러 건 실행 가능 (multi-instance)</text>
+    <text x="804" y="184" fill="#1f2a37">• Run 이름 = DSJobInvocationId · PX Runtime Pod에서 처리</text>
+  </g>
+  <rect x="804" y="192" width="38" height="17" rx="3" fill="#2E7D32"/><text x="823" y="205" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <!-- ===== Lane B: Pipeline ===== -->
+  <rect x="10" y="252" width="1160" height="298" rx="10" fill="#F4F6F9" stroke="#cfd6df"/>
+  <text x="26" y="274" font-size="13" font-weight="bold" fill="#0C2340">B. Pipeline 쪽 (Orchestration Pipelines): Pipeline 캔버스에는 "노드"</text>
+
+  <rect x="30" y="288" width="210" height="140" rx="8" fill="#fff" stroke="#0C2340" stroke-width="1.5"/>
+  <rect x="30" y="288" width="210" height="30" rx="8" fill="#0C2340"/><rect x="30" y="308" width="210" height="10" fill="#0C2340"/>
+  <text x="135" y="308" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Pipeline (자산)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="44" y="340">• 노드 · 링크 조건 · Loop</text>
+    <text x="44" y="360">• 실행 순서와 분기를 정의</text>
+    <text x="44" y="380">• 데이터는 직접 처리 안 함</text>
+  </g>
+  <rect x="44" y="400" width="38" height="17" rx="3" fill="#2E7D32"/><text x="63" y="413" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="242" y1="358" x2="268" y2="358" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+
+  <rect x="270" y="288" width="225" height="140" rx="8" fill="#fff" stroke="#7A8594" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="382" y="310" font-size="13" font-weight="bold" fill="#0C2340" text-anchor="middle">컴파일 (설정에 따라)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="284" y="334">• 기본 실행기: 컴파일 버튼 없음</text>
+    <text x="294" y="350" fill="#5b6573">(노드마다 REST API 호출로 진행)</text>
+    <text x="284" y="370">• "optimized runner" 켜면</text>
+    <text x="294" y="386">Python 코드로 컴파일 후 실행</text>
+    <text x="294" y="402" fill="#5b6573">상태: stale / not compiled / compiled</text>
+  </g>
+  <rect x="284" y="408" width="38" height="17" rx="3" fill="#2E7D32"/><text x="303" y="421" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="497" y1="358" x2="518" y2="358" stroke="#5b6573" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+  <rect x="520" y="288" width="240" height="140" rx="8" fill="#fff" stroke="#1428A0" stroke-width="1.5"/>
+  <rect x="520" y="288" width="240" height="30" rx="8" fill="#1428A0"/><rect x="520" y="308" width="240" height="10" fill="#1428A0"/>
+  <text x="640" y="308" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Pipelines job (자산)</text>
+  <g font-size="11.5" fill="#1f2a37">
+    <text x="534" y="340">• Pipeline 1개(버전) + API key</text>
+    <text x="534" y="358">• + 파라미터 셋 + 스케줄</text>
+    <text x="534" y="376">• Run pipeline → Create a job</text>
+    <text x="534" y="394">• 운영 스케줄은 여기에 검</text>
+  </g>
+  <rect x="534" y="404" width="38" height="17" rx="3" fill="#2E7D32"/><text x="553" y="417" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+
+  <line x1="762" y1="358" x2="788" y2="358" stroke="#1428A0" stroke-width="1.5" marker-end="url(#arb2)"/>
+  <text x="775" y="350" font-size="10" fill="#1428A0" text-anchor="middle">Run</text>
+
+  <!-- pipeline run box with node chips -->
+  <rect x="790" y="288" width="360" height="160" rx="8" fill="#fff" stroke="#007E99" stroke-width="1.5"/>
+  <text x="804" y="308" font-size="12.5" font-weight="bold" fill="#007E99" >Pipeline job run (Run tracker에서 봄)</text>
+  <text x="804" y="326" font-size="11" fill="#5b6573">실행되는 노드가 각자 "다른 Job"의 Run을 만듦</text>
+  <rect x="804" y="336" width="200" height="30" rx="5" fill="#1428A0"/>
+  <text x="904" y="356" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">Run DataStage job 노드</text>
+  <text x="1012" y="350" font-size="10.5" fill="#1f2a37">→ DataStage job</text>
+  <text x="1012" y="363" font-size="10.5" fill="#1f2a37">  run 1건 (반복마다)</text>
+  <rect x="804" y="376" width="200" height="30" rx="5" fill="#0C2340"/>
+  <text x="904" y="396" font-size="11.5" font-weight="bold" fill="#fff" text-anchor="middle">Run Pipelines job 노드</text>
+  <text x="1012" y="390" font-size="10.5" fill="#1f2a37">→ 자식 Pipeline</text>
+  <text x="1012" y="403" font-size="10.5" fill="#1f2a37">  job run 1건</text>
+  <text x="804" y="430" font-size="11" fill="#1f2a37">• Run bash script · Loop 등은 Job run을 만들지 않음</text>
+  <rect x="1104" y="420" width="38" height="17" rx="3" fill="#E07B00"/><text x="1123" y="433" font-size="10.5" fill="#fff" text-anchor="middle">추정</text>
+
+  <!-- Run DataStage job node -> DataStage job (refers) and -> run (creates) -->
+  <path d="M 804 351 C 770 340, 700 270, 680 214" fill="none" stroke="#1428A0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arb2)"/>
+  <text x="712" y="262" font-size="10.5" fill="#1428A0">① Job 지정</text>
+  <line x1="1132" y1="336" x2="1132" y2="150" stroke="#007E99" stroke-width="1.8" marker-end="url(#art2)"/>
+  <text x="1126" y="242" font-size="10.5" fill="#007E99" text-anchor="end">② 그 Job의 Run 생성</text>
+
+  <!-- child pipeline job -->
+  <rect x="520" y="446" width="240" height="44" rx="6" fill="#fff" stroke="#0C2340" stroke-dasharray="5 3"/>
+  <text x="640" y="465" font-size="11.5" font-weight="bold" fill="#0C2340" text-anchor="middle">자식 Pipeline의 Pipelines job</text>
+  <text x="640" y="482" font-size="10.5" fill="#5b6573" text-anchor="middle">미리 만들어 둔 Job을 노드에서 선택</text>
+  <path d="M 804 398 C 785 430, 780 460, 762 466" fill="none" stroke="#0C2340" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#ar2)"/>
+
+  <!-- trial run -->
+  <path d="M 135 430 L 135 524 L 1040 524 L 1040 450" fill="none" stroke="#7A8594" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ar2)"/>
+  <text x="150" y="518" font-size="11" fill="#5b6573">Trial run (Run pipeline → Trial run): Pipelines job 자산 없이 바로 실행 (테스트용). 단, 자식 Pipeline이 있으면 "Trial job - …" 이름의 Job이 자산으로 저장됨</text>
+  <rect x="150" y="530" width="38" height="17" rx="3" fill="#2E7D32"/><text x="169" y="543" font-size="10.5" fill="#fff" text-anchor="middle">문서</text>
+</svg>
+
+<h2 id="faq">자주 헷갈리는 질문</h2>
+<div class="qa">
+<h3>Q1. Flow를 컴파일하면 Job이 생기나요?</h3>
+<p><b>아니요.</b> 컴파일은 Flow를 PX 엔진이 실행할 코드(문서 표현: "runtime assets")로 바꾸는 것까지입니다. Job 자산은 따로 생깁니다. 생기는 경우는 두 가지입니다. (1) Flow 캔버스에서 <b>Run</b>을 누르면 "저장 → 컴파일 → Job 자동 생성 → 실행"이 한 번에 일어납니다. (2) 프로젝트 Assets 탭에서 Flow를 골라 <b>Create job</b>을 하거나 <code>cpdctl dsjob create-job --flow …</code>을 실행합니다. IBM 문서가 "the flow is compiled into a job"이라고 느슨하게 쓴 곳이 있어서 헷갈리기 쉽습니다. <span class="b-doc">문서</span>
+<br><span class="ref">근거: <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/create-manage-jobs.html">Running DataStage jobs</a> (SSQNUZ_5.4.x/dstage/dsnav/topics/create-manage-jobs.html), <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/cpd-cli/datastage-flow-compile.html">cpd-cli datastage flow compile</a> (SSNFH6_5.4.x/cpd-cli/datastage-flow-compile.html, "Generate the DataStage flow runtime assets")</span></p>
+<p>컴파일 결과물이 Assets 탭에 별도 자산으로 보이지 않고 Flow의 상태(Compiled / Not compiled)로만 보인다는 점은 화면 기준 <span class="b-inf">추정</span>입니다. 생성되는 코드가 Classic처럼 OSH인지도 문서에 명시가 없습니다 <span class="b-inf">추정</span>.</p>
+
+<h3>Q2. Job과 Job run은 어떻게 다른가요?</h3>
+<p><b>Job</b>은 "Flow 1개 + 실행 환경 + 파라미터·파라미터 셋 값 + 스케줄·알림"을 묶어 둔 <b>실행 정의 자산</b>입니다. Flow 1개로 Job 여러 개를 만들 수 있습니다. <b>Job run</b>은 그 Job을 한 번 실행할 때마다 생기는 기록(Run ID, 사용한 값, 상태, 로그)입니다. 모든 DataStage Job은 기본이 multi-instance라서, 앞 Run이 끝나기 전에 같은 Job으로 다른 값의 Run을 동시에 만들 수 있습니다. 동시에 같은 테이블에 쓰지 않게 하는 것은 개발자 책임입니다. <span class="b-doc">문서</span>
+<br><span class="ref">근거: Running DataStage jobs ("A DataStage job consists of: a flow, a runtime environment, job parameters, parameter sets", "Multi-instance jobs")</span></p>
+
+<h3>Q3. Pipeline도 컴파일되나요?</h3>
+<p><b>기본 설정에서는 컴파일 단계가 없습니다.</b> 그냥 Run pipeline으로 실행합니다. 프로젝트 설정 Manage → Pipeline → <b>"Run using optimized pipeline runner"</b>를 켜면, Pipeline이 Python 코드로 <b>컴파일</b>되어 엔진 런타임 안에서 실행됩니다(노드마다 REST API를 부르는 방식 대신). 이때 컴파일은 UI에서 Run을 시작할 때 일어나고, Assets 탭에서 stale / not compiled / compiled 상태가 보입니다. 5.4에서는 컴파일된 Python 바이너리를 cpdctl로 export/import 할 수 있습니다. <span class="b-doc">문서</span>
+<br><span class="ref">근거: <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/optimized_pipeline_runner.html">DataStage optimized runner</a> (SSQNUZ_5.4.x/dstage/dsnav/topics/optimized_pipeline_runner.html), What's new in DataStage 5.4 ("Export and import compiled pipeline binaries")</span></p>
+<p>우리 사이트 프로젝트에서 optimized runner가 켜져 있는지는 <span class="b-inf">확인 필요</span>입니다. 화면에서 Pipeline 목록에 컴파일 상태가 보이면 켜져 있는 것입니다. 기존 설계의 노드 캐시·재시작(Retrying from a previous failed run) 설명은 기본 실행기 기준이고, optimized runner에서 같은지는 확인하지 않았습니다 <span class="b-inf">추정</span>.</p>
+
+<h3>Q4. Pipeline을 실행하면 Job / Job run이 생기나요?</h3>
+<p><b>실행 방법에 따라 다릅니다.</b> <span class="b-doc">문서</span></p>
+<ul>
+<li><b>Run pipeline → Trial run</b>: Pipelines job 자산을 만들지 않고 바로 실행합니다. 테스트용입니다. 결과는 Run tracker에서 봅니다. 단, 자식 Pipeline이 있는 구조를 최상위에서 실행하면 "Trial job - &lt;pipeline guid&gt;", "pipeline_&lt;guid&gt;" 이름의 Job이 프로젝트 자산으로 저장된다고 문서에 적혀 있습니다.</li>
+<li><b>Run pipeline → Create a job</b>: <b>Pipelines job</b> 자산이 생깁니다(버전, API key, 파라미터 셋, 스케줄 포함). 이 Job을 실행할 때마다 <b>Pipeline job run</b>이 1건 생기고 Job runs 탭에 보입니다. 운영 스케줄은 이 Pipelines job에 겁니다.</li>
+<li><b>Pipeline 안의 노드</b>: Run DataStage job 노드가 실행될 때마다 지정한 DataStage job의 <b>DataStage job run</b>이 1건씩 따로 생깁니다. Loop 안이면 반복마다 1건입니다. 즉 Pipeline 1회 실행 = Pipeline job run 1건 + 그 안에서 DataStage job run N건입니다.</li>
+</ul>
+<p><span class="ref">근거: <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-run-save.html">Running and saving pipelines</a> (SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-run-save.html), <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/create-job-pipelines.html">Creating jobs for Pipelines</a> (SSQNUZ_5.4.x/wsj/manage-data/create-job-pipelines.html), Configuring pipeline nodes "Notes for running nested pipeline jobs" (SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html)</span></p>
+
+<h3>Q5. Run DataStage job 노드와 Run Pipelines job 노드는 각각 무엇을 실행하나요?</h3>
+<table>
+<tr><th>노드 (Pipeline 캔버스)</th><th>입력으로 고르는 것</th><th>실행 결과</th><th>출력 값</th></tr>
+<tr><td>Run DataStage job</td><td><b>DataStage job</b> (문서: "Path to the DataStage job"). Flow가 아니라 Job을 고름. 여기에 로컬 파라미터 값, 파라미터 셋 값, 환경 변수, 추가 Job 파라미터, 오류 정책을 덮어씀 <span class="b-doc">문서</span></td><td>그 DataStage job의 Job run 1건. Run 이름은 DSJobInvocationId 값 <span class="b-doc">문서</span></td><td>Job, Job run, Job name, Execution status, Status message. Flow 안 Transformer가 SetUserStatus로 남긴 user status도 읽을 수 있음 <span class="b-doc">문서</span></td></tr>
+<tr><td>Run Pipelines job</td><td><b>이미 만들어 둔 Pipelines job</b> (문서: "path to an existing Pipelines job"). Pipeline 자산 자체가 아님. 실행 환경, Job run 이름, 로컬 파라미터, 파라미터 셋 값을 덮어씀 <span class="b-doc">문서</span></td><td>자식 Pipeline의 Pipeline job run 1건 (중첩 실행) <span class="b-doc">문서</span></td><td>Job, Job run, Job name, Execution status (Completed / Completed with warnings / Completed with errors / Failed / Canceled), Status message <span class="b-doc">문서</span></td></tr>
+</table>
+<p>노드 설정 화면에서 Job 대신 Flow나 Pipeline을 바로 고르면 Job이 자동으로 만들어지는지는 문서에 없습니다 <span class="b-inf">확인 필요</span>. 문서 기준으로는 <b>자식 Pipeline마다 Pipelines job을, Flow마다 DataStage job을 미리 만들어 두는 것</b>이 안전합니다.
+<br><span class="ref">근거: <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html">Configuring pipeline nodes</a> (Run DataStage job / Run Pipelines job 절)</span></p>
+<p class="note">이름 주의: 우리 설계 문서의 "Run Pipeline 노드"는 5.4 문서의 정식 이름으로 <b>"Run Pipelines job" 노드</b>입니다. "Run Pipelines component" 노드(Python으로 만든 재사용 컴포넌트 실행)는 다른 노드입니다.</p>
+
+<h3>Q6. 그러면 우리 RAW 설계에서는 어떤 자산이 몇 개 필요한가요?</h3>
+<table>
+<tr><th>자산</th><th>종류</th><th>개수 (예)</th><th>비고</th></tr>
+<tr><td>src2raw_{db유형}_{방식}</td><td>DataStage flow</td><td>DB 유형 × 적재 방식 수 (예: 4~6개)</td><td>RCP 범용 Flow</td></tr>
+<tr><td>(위 Flow의 Job)</td><td>DataStage job</td><td>Flow마다 1개 이상</td><td>Run DataStage job 노드가 이 Job을 지정</td></tr>
+<tr><td>원천별 수집 Pipeline</td><td>Pipeline</td><td>원천 시스템 수 또는 공통 1개</td><td>테이블 Loop를 가짐</td></tr>
+<tr><td>(위 Pipeline의 Job)</td><td>Pipelines job</td><td>자식 Pipeline마다 1개</td><td>부모의 Run Pipelines job 노드가 이 Job을 지정</td></tr>
+<tr><td>seq_raw_daily, seq_master_daily</td><td>Pipeline + Pipelines job</td><td>각 1개</td><td>운영 스케줄은 master의 Pipelines job에만 검</td></tr>
+<tr><td>매일 생기는 기록</td><td>Job run</td><td>Pipeline job run 수 건 + DataStage job run = 대상 테이블 수</td><td>테이블 300개면 DataStage job run 약 300건/일</td></tr>
+</table>
+
+<h3>환경에서 바로 확인할 것 (5분 점검)</h3>
+<ol>
+<li>Flow 하나를 <b>Compile</b>만 하고 Run은 누르지 않은 상태에서 Assets 탭 → Jobs에 새 Job이 생겼는지 봅니다. (예상: 안 생김)</li>
+<li>Pipeline 캔버스에서 Run DataStage job 노드 설정을 열고, 선택 목록에 Job만 나오는지, Flow도 나오는지 봅니다.</li>
+<li>Run Pipelines job 노드 설정에서 Pipelines job을 만들지 않은 자식 Pipeline이 선택 목록에 나오는지 봅니다.</li>
+<li>프로젝트 Manage → Pipeline에서 "Run using optimized pipeline runner"가 켜져 있는지 봅니다.</li>
+<li>Pipeline을 Trial run 한 뒤 Job runs 탭에 Pipeline run과 DataStage job run이 각각 몇 건 생겼는지 봅니다.</li>
+</ol>
+<p>결과를 알려 주시면 위의 <span class="b-inf">추정</span> 표시를 확인 결과로 바꾸겠습니다.</p>
+</div>
+
 <h2>용어 정리</h2>
 <table>
-<tr><th>용어</th><th>무엇인가</th><th>언제 생기고 바뀌나</th><th>Classic DataStage(11.7)와 비교</th></tr>
-<tr><td>Flow</td><td>Stage·Link로 그린 처리 설계. 파라미터는 자리만 있음</td><td>개발자가 만들고 수정할 때</td><td>Classic의 Parallel Job 설계 부분</td></tr>
-<tr><td>Compile</td><td>Flow를 실행 엔진용 코드로 변환. Flow에 붙어 저장됨</td><td>Flow 수정 후 컴파일 버튼, 또는 실행 시 자동</td><td>Classic 컴파일과 같음 (OSH 생성)</td></tr>
-<tr><td>Job</td><td>Flow 1개 + 실행 환경 + 파라미터 기본값 + 스케줄을 묶은 실행 정의 자산</td><td>Flow당 1개 이상 만들어 둠. 자주 바뀌지 않음</td><td>Classic엔 따로 없음. Classic Job의 "실행 설정" 부분이 분리된 것</td></tr>
-<tr><td>Job Run</td><td>Job을 한 번 실행한 기록. 사용한 값·상태·로그·건수를 가짐</td><td>실행할 때마다 1건씩 새로 생김</td><td>Classic 멀티 인스턴스 Job의 Invocation ID 실행에 해당</td></tr>
-<tr><td>Pipeline</td><td>여러 Job·조건·반복의 실행 순서를 조율하는 자산</td><td>설계 시 만들고, 실행하면 Pipeline Run이 생김</td><td>Classic Sequence Job에 해당</td></tr>
-<tr><td>실행 환경</td><td>Job Run을 실제로 처리하는 OpenShift 위 Pod (PX Runtime)</td><td>설치 시 구성, 관리자가 크기 조정</td><td>Classic의 엔진 서버 (Conductor·Compute 노드)</td></tr>
+<tr><th>용어</th><th>무엇인가</th><th>언제 생기고 바뀌나</th><th>Classic DataStage(11.7)와 비교</th><th>근거</th></tr>
+<tr><td>Flow (DataStage flow)</td><td>Stage·Link로 그린 처리 설계. 파라미터는 자리만 있음</td><td>개발자가 만들고 수정할 때</td><td>Classic의 Parallel Job 설계 부분</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Compile (Flow)</td><td>Flow를 실행 엔진용 코드(runtime assets)로 생성. Job은 만들지 않음</td><td>Compile 버튼, 캔버스 Run(저장+컴파일+실행), cpd-cli datastage flow compile</td><td>Classic 컴파일에 해당 (OSH 생성 여부는 문서 미기재)</td><td><span class="b-doc">문서</span> / OSH는 <span class="b-inf">추정</span></td></tr>
+<tr><td>DataStage job</td><td>Flow 1개 + 실행 환경 + 파라미터·파라미터 셋 + 스케줄·알림을 묶은 실행 정의 자산</td><td>캔버스 Run 시 자동 생성, 또는 Create job / cpdctl dsjob create-job. Flow 1 : Job N</td><td>Classic엔 따로 없음. Classic Job의 "실행 설정" 부분이 분리된 것</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>DataStage job run</td><td>Job을 한 번 실행한 기록. 사용한 값·상태·로그·건수</td><td>실행할 때마다 1건. 같은 Job 동시 여러 건 가능</td><td>Classic 멀티 인스턴스 Job의 Invocation ID 실행</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Pipeline</td><td>노드·조건·Loop로 실행 순서를 조율하는 자산. 데이터는 직접 처리 안 함</td><td>설계 시 만듦. 기본은 컴파일 없음, optimized runner면 Run 시 Python으로 컴파일</td><td>Classic Sequence Job</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Pipelines job</td><td>Pipeline 1개(버전) + API key + 파라미터 셋 + 스케줄을 묶은 실행 정의 자산</td><td>Run pipeline → Create a job. 운영 스케줄은 여기에</td><td>Classic엔 따로 없음 (Sequence Job 스케줄 설정에 해당)</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Pipeline job run</td><td>Pipeline을 한 번 실행한 기록. Run tracker에서 노드별 상태 확인</td><td>Pipelines job 실행 또는 Trial run 때마다 1건</td><td>Sequence Job 실행 1회</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Run DataStage job 노드</td><td>Pipeline 안에서 DataStage job 1개를 지정해 Run을 만드는 노드</td><td>노드가 실행될 때마다 DataStage job run 1건</td><td>Sequence의 Job Activity</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>Run Pipelines job 노드</td><td>Pipeline 안에서 이미 만든 Pipelines job을 지정해 자식 Pipeline을 실행하는 노드</td><td>노드가 실행될 때마다 Pipeline job run 1건</td><td>Sequence에서 다른 Sequence를 호출하는 Job Activity</td><td><span class="b-doc">문서</span></td></tr>
+<tr><td>실행 환경</td><td>Job run을 실제로 처리하는 OpenShift 위 Pod (PX Runtime)</td><td>설치 시 구성, 관리자가 크기 조정</td><td>Classic의 엔진 서버 (Conductor·Compute 노드)</td><td><span class="b-doc">문서</span></td></tr>
 </table>
+<p class="ref">이 문서의 근거는 IBM Software Hub 5.4 문서(2026-12-18 조회)입니다. 실제 사이트 환경에서는 아직 확인하지 않았습니다.</p>
 </body>
 </html>
