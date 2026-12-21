@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DataStage · watsonx.data OpenShift Pod 구성도</title>
+<style>
+  body{font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;margin:0;background:#f6f7f9;color:#1d2430;line-height:1.55}
+  .wrap{max-width:1440px;margin:0 auto;padding:24px 28px 60px}
+  h1{font-size:24px;margin:0 0 4px} h2{font-size:19px;margin:34px 0 10px;border-bottom:2px solid #d5dae2;padding-bottom:4px}
+  .sub{color:#5a6475;font-size:13.5px;margin-bottom:14px}
+  .card{background:#fff;border:1px solid #dde2ea;border-radius:8px;padding:14px 18px;margin:12px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+  th,td{border:1px solid #d9dee6;padding:6px 8px;vertical-align:top;text-align:left}
+  th{background:#eef1f6}
+  code,pre{font-family:Consolas,"D2Coding",monospace;font-size:12.5px}
+  pre{background:#1e2430;color:#e8ecf2;padding:12px 14px;border-radius:6px;overflow:auto}
+  .doc{display:inline-block;background:#e3f4e6;color:#1d6b2c;border:1px solid #a6d8b0;border-radius:10px;padding:0 7px;font-size:11.5px;font-weight:600}
+  .inf{display:inline-block;background:#fff3dc;color:#8a5a00;border:1px solid #f0cf8a;border-radius:10px;padding:0 7px;font-size:11.5px;font-weight:600}
+  .svgbox{background:#fff;border:1px solid #dde2ea;border-radius:8px;padding:8px;overflow:auto}
+  .k{font-weight:600}
+  ul{margin:6px 0 6px 20px;padding:0}
+</style>
+</head>
+<body><div class="wrap">
+<h1>DataStage · Orchestration Pipelines · watsonx.data · UDI — OpenShift Pod 구성도</h1>
+<div class="sub">기준: IBM Software Hub 5.4 / DataStage 5.4 / watsonx.data 2.4 / watsonx.data integration 2.4 문서.
+표시: <span class="doc">DOC</span> = IBM 문서에 이름·동작이 나옴, <span class="inf">INFERRED</span> = 문서에 없어 추정한 것 (아래 명령으로 실제 환경에서 확인).
+그림의 점선 박스도 추정입니다.</div>
+
+<div class="svgbox">
+<svg viewBox="0 0 1400 1130" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+  <marker id="aB" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#2563eb"/></marker>
+  <marker id="aG" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#16a34a"/></marker>
+  <marker id="aO" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#ea580c"/></marker>
+  <marker id="aP" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#9333ea"/></marker>
+  <marker id="aK" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#475569"/></marker>
+  <marker id="aT" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9z" fill="#0d9488"/></marker>
+  <style>
+    .t{font-size:12px;fill:#1d2430} .ts{font-size:10.5px;fill:#4b5563} .tb{font-size:13px;font-weight:700;fill:#111827}
+    .th{font-size:14px;font-weight:700;fill:#0f172a} .mono{font-family:Consolas,monospace;font-size:10px;fill:#334155}
+    .doc{fill:#e3f4e6;stroke:#7cc48a} .inf{fill:#fff3dc;stroke:#e5b65a}
+    .tagd{font-size:9px;font-weight:700;fill:#1d6b2c} .tagi{font-size:9px;font-weight:700;fill:#8a5a00}
+    .lbl{font-size:11px;font-weight:700}
+  </style>
+</defs>
+
+<!-- outside: user -->
+<rect x="20" y="60" width="170" height="70" rx="6" fill="#fff" stroke="#94a3b8"/>
+<text x="30" y="82" class="tb">User browser</text>
+<text x="30" y="99" class="ts">cpdctl / REST client</text>
+<text x="30" y="114" class="ts">(user PC)</text>
+
+<!-- outside: legacy -->
+<rect x="20" y="245" width="170" height="80" rx="6" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="30" y="268" class="tb">Legacy source DBs</text>
+<text x="30" y="285" class="ts">Oracle / MSSQL / Db2 ...</text>
+<text x="30" y="300" class="ts">outside the cluster</text>
+
+<!-- cluster -->
+<rect x="210" y="20" width="1170" height="1005" rx="10" fill="#fbfcfe" stroke="#334155" stroke-width="2"/>
+<text x="224" y="38" class="th">Red Hat OpenShift cluster (Kubernetes)</text>
+
+<!-- operators ns -->
+<rect x="230" y="48" width="1130" height="70" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5,3"/>
+<text x="240" y="64" class="tb">Namespace: operators (PROJECT_CPD_INST_OPERATORS)</text>
+<rect x="245" y="72" width="250" height="38" rx="4" class="doc"/><text x="253" y="88" class="t">DataStage operator</text><text x="253" y="102" class="mono">oc get csv | grep datastage</text>
+<rect x="510" y="72" width="250" height="38" rx="4" class="inf"/><text x="518" y="88" class="t">Orchestration Pipelines operator</text><text x="518" y="102" class="mono">oc get csv | grep -i pipeline</text>
+<rect x="775" y="72" width="280" height="38" rx="4" class="doc"/><text x="783" y="88" class="t">ibm-lakehouse-controller-manager</text><text x="783" y="102" class="mono">watsonx.data engine controller</text>
+<rect x="1070" y="72" width="280" height="38" rx="4" class="inf"/><text x="1078" y="88" class="t">Software Hub / zen / CCS operators</text><text x="1078" y="102" class="mono">oc get csv</text>
+
+<!-- operands ns -->
+<rect x="230" y="130" width="1130" height="880" rx="6" fill="none" stroke="#64748b" stroke-dasharray="7,4"/>
+<text x="240" y="146" class="tb">Namespace: operands (PROJECT_CPD_INST_OPERANDS, e.g. cpd-instance)</text>
+
+<!-- Row A -->
+<rect x="250" y="155" width="300" height="115" rx="6" class="inf"/>
+<text x="260" y="174" class="tb">Software Hub control plane (zen)</text>
+<text x="260" y="192" class="t">ibm-nginx: route / API gateway</text>
+<text x="260" y="208" class="t">zen-core, zen-core-api, usermgmt</text>
+<text x="260" y="224" class="t">login, IAM token, UI shell</text>
+<text x="260" y="242" class="mono">grep -E 'ibm-nginx|zen-|usermgmt'</text>
+<text x="500" y="262" class="tagi">INFERRED</text>
+
+<rect x="570" y="155" width="330" height="115" rx="6" class="inf"/>
+<text x="580" y="174" class="tb">Common Core Services (CCS)</text>
+<text x="580" y="192" class="t">projects, assets, connections, jobs API</text>
+<text x="580" y="208" class="t">catalog-api, asset-files-api, couchdb ...</text>
+<text x="580" y="224" class="t">holds flow / pipeline / connection assets</text>
+<text x="580" y="242" class="mono">oc get pods | grep -E 'catalog-api|couchdb'</text>
+<text x="850" y="262" class="tagi">INFERRED</text>
+
+<rect x="920" y="155" width="420" height="115" rx="6" class="doc"/>
+<text x="930" y="174" class="tb">DataStage service (CR kind: DataStage, name: datastage)</text>
+<text x="930" y="192" class="t">flow designer back end, compile, job API, migration</text>
+<text x="930" y="208" class="mono">deploy: datastage-ibm-datastage-* (e.g. -migration)</text>
+<text x="930" y="224" class="mono">label app.kubernetes.io/name=datastage</text>
+<text x="930" y="242" class="mono">oc get pods -l app.kubernetes.io/name=datastage</text>
+<text x="1310" y="262" class="tagd">DOC</text>
+
+<!-- Row B: Pipelines -->
+<rect x="250" y="290" width="300" height="270" rx="6" class="inf"/>
+<text x="260" y="309" class="tb">Orchestration Pipelines</text>
+<text x="260" y="325" class="ts">pipeline run = one runtime per run (standalone, default)</text>
+<text x="260" y="339" class="ts">or "shared runtime" pods (node option)</text>
+<rect x="265" y="350" width="270" height="26" rx="4" fill="#fff" stroke="#2563eb"/><text x="275" y="368" class="t">Run DataStage job node</text>
+<rect x="265" y="384" width="270" height="26" rx="4" fill="#fff" stroke="#475569"/><text x="275" y="402" class="t">Run Bash script node (psql / presto / cpdctl)</text>
+<rect x="265" y="418" width="270" height="26" rx="4" fill="#fff" stroke="#94a3b8"/><text x="275" y="436" class="t">Loop / Run Pipeline / Set user variables</text>
+<text x="260" y="466" class="ts" font-weight="700">Bash node script executes in the</text>
+<text x="260" y="480" class="ts" font-weight="700">px-runtime pod (DOC: psql install sample</text>
+<text x="260" y="494" class="ts" font-weight="700">puts psql in /px-storage of px-runtime)</text>
+<text x="260" y="512" class="ts">Optimized runner also runs "within the engine runtime"</text>
+<text x="260" y="530" class="mono">verify: Bash node → echo $HOSTNAME</text>
+<text x="500" y="552" class="tagi">INFERRED</text>
+
+<!-- Row B: PX instance -->
+<rect x="570" y="290" width="560" height="270" rx="6" fill="#eef6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="580" y="309" class="tb">PX runtime instance (CR PXRuntime: ds-px-default)</text>
+<rect x="590" y="322" width="205" height="100" rx="5" class="doc"/>
+<text x="598" y="340" class="tb">px-runtime (Deployment)</text>
+<text x="598" y="356" class="t">= conductor, 1 per job run</text>
+<text x="598" y="371" class="t">WLM queue (wlm.config.xml)</text>
+<text x="598" y="386" class="t">default replicas 1 (oc scale)</text>
+<text x="598" y="404" class="mono">ds-px-default-ibm-datastage-</text>
+<text x="598" y="415" class="mono">px-runtime-&lt;hash&gt;</text>
+<rect x="822" y="328" width="280" height="96" rx="5" fill="#d6ead9" stroke="#7cc48a"/>
+<rect x="816" y="325" width="280" height="96" rx="5" fill="#ddf0e0" stroke="#7cc48a"/>
+<rect x="810" y="322" width="280" height="96" rx="5" class="doc"/>
+<text x="818" y="340" class="tb">px-compute-0..N (StatefulSet)</text>
+<text x="818" y="356" class="t">player processes run the Stages</text>
+<text x="818" y="371" class="t">connector Stages read / write here</text>
+<text x="818" y="386" class="t">default 2 pods, scratch EmptyDir 10GB</text>
+<text x="818" y="404" class="mono">ds-px-default-ibm-datastage-px-compute-N</text>
+<!-- PVCs -->
+<text x="590" y="444" class="tb">PVCs (persistent volume claims)</text>
+<g>
+<rect x="590" y="452" width="120" height="96" rx="5" class="doc"/><text x="597" y="469" class="t" font-weight="700">ds-storage</text><text x="597" y="484" class="ts">RWX, all runtime</text><text x="597" y="497" class="ts">instances share</text><text x="597" y="511" class="ts">/ds-storage: projects,</text><text x="597" y="524" class="ts">flows, job run logs</text><text x="597" y="540" class="mono">*-ds-storage-pvc</text>
+<rect x="716" y="452" width="120" height="96" rx="5" class="doc"/><text x="723" y="469" class="t" font-weight="700">px-storage</text><text x="723" y="484" class="ts">per runtime instance</text><text x="723" y="497" class="ts">/px-storage: config,</text><text x="723" y="511" class="ts">resource disk, WLM</text><text x="723" y="540" class="mono">*-px-storage-pvc</text>
+<rect x="842" y="452" width="120" height="96" rx="5" class="doc"/><text x="849" y="469" class="t" font-weight="700">additional_storage</text><text x="849" y="484" class="ts">/mnts/* (RWX)</text><text x="849" y="497" class="ts">set in PXRuntime CR</text><text x="849" y="511" class="ts">shared with Pipelines</text><text x="849" y="524" class="ts">(file hand-off)</text>
+<rect x="968" y="452" width="112" height="96" rx="5" class="doc"/><text x="975" y="469" class="t" font-weight="700">scratch</text><text x="975" y="484" class="ts">EmptyDir (not PVC)</text><text x="975" y="497" class="ts">sort / buffer spill</text><text x="975" y="511" class="ts">lost on pod restart</text>
+</g>
+<text x="1100" y="552" class="tagd">DOC</text>
+
+<!-- Row B: PG -->
+<rect x="1150" y="290" width="190" height="135" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-dasharray="5,3"/>
+<text x="1160" y="309" class="tb">PostgreSQL (meta DB)</text>
+<text x="1160" y="327" class="t">etl_* meta, run state</text>
+<text x="1160" y="343" class="t">example meta DB for pipeline control</text>
+<text x="1160" y="359" class="ts">own namespace or operand ns:</text>
+<text x="1160" y="373" class="ts">depends on cluster setup</text>
+<text x="1160" y="395" class="mono">oc get pods -A | grep postgres</text>
+<text x="1160" y="415" class="tagi">EXAMPLE (not IBM)</text>
+
+<!-- Row C: UDI -->
+<rect x="250" y="595" width="300" height="400" rx="6" fill="#ecfdf9" stroke="#0d9488" stroke-width="1.5"/>
+<text x="260" y="614" class="tb">Unstructured Data Integration (UDI)</text>
+<text x="260" y="630" class="ts">part of watsonx.data integration (not DataStage)</text>
+<rect x="265" y="642" width="270" height="44" rx="4" class="inf"/><text x="273" y="660" class="t">UDI service / Datasift API</text><text x="273" y="677" class="mono">oc get pods | grep -Ei 'datasift|unstruct'</text>
+<rect x="265" y="696" width="270" height="58" rx="4" class="doc"/><text x="273" y="714" class="t">Flow job runtime A: Python env</text><text x="273" y="730" class="ts">default, small loads,</text><text x="273" y="744" class="ts">container file system as storage</text>
+<rect x="265" y="764" width="270" height="44" rx="4" class="doc"/><text x="273" y="782" class="t">Flow job runtime B: wxd Spark engine</text><text x="273" y="798" class="ts">large loads (Spark 3.5, Python 3.11)</text>
+<rect x="265" y="818" width="270" height="58" rx="4" class="doc"/><text x="273" y="836" class="t">watsonx.ai model serving (GPU)</text><text x="273" y="852" class="ts">extraction: mistral-small-3-1-24b (2 GPU)</text><text x="273" y="866" class="ts">embeddings: granite-embedding-278m</text>
+<rect x="265" y="886" width="270" height="44" rx="4" class="doc"/><text x="273" y="904" class="t">Outputs</text><text x="273" y="920" class="ts">vector DB (Milvus), Iceberg doc sets</text>
+<text x="260" y="952" class="ts">Separate "unstructured data flow" asset,</text>
+<text x="260" y="966" class="ts">not a DataStage flow. Runs as a project job.</text>
+<text x="500" y="987" class="tagd">DOC</text>
+
+<!-- Row C: wxd -->
+<rect x="570" y="595" width="770" height="400" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+<text x="580" y="614" class="tb">watsonx.data (pods ibm-lh-lakehouse-*, engine CR kind: wxdengine)</text>
+<rect x="590" y="628" width="360" height="282" rx="5" fill="#fff" stroke="#ea580c"/>
+<text x="598" y="646" class="tb">Presto (Java) engine</text>
+<rect x="600" y="656" width="340" height="62" rx="4" class="doc"/>
+<text x="608" y="674" class="t" font-weight="700">coordinator (StatefulSet, 1 pod)</text>
+<text x="608" y="690" class="mono">ibm-lh-lakehouse-&lt;engine-id&gt;-coordinator-blue-0</text>
+<text x="608" y="706" class="ts">parses SQL, plans, holds sessions</text>
+<rect x="612" y="740" width="328" height="62" rx="4" fill="#d6ead9" stroke="#7cc48a"/>
+<rect x="606" y="736" width="328" height="62" rx="4" fill="#ddf0e0" stroke="#7cc48a"/>
+<rect x="600" y="732" width="328" height="62" rx="4" class="doc"/>
+<text x="608" y="750" class="t" font-weight="700">workers 0..N</text>
+<text x="608" y="766" class="mono">ibm-lh-lakehouse-&lt;engine-id&gt;-...-worker-N</text>
+<text x="608" y="782" class="ts">read / write Parquet files</text>
+<text x="600" y="826" class="ts">Name pattern from the 2.4 doc example (Presto C++:</text>
+<text x="600" y="840" class="ts">ibm-lh-lakehouse-prestissimo57-...). Java engine prefix</text>
+<text x="600" y="854" class="ts">is INFERRED: check with oc get wxdengine.</text>
+<text x="600" y="878" class="mono">oc get wxdengine</text>
+<text x="600" y="892" class="mono">oc get pods | grep ibm-lh-lakehouse</text>
+
+<rect x="970" y="628" width="160" height="122" rx="5" class="doc"/>
+<text x="978" y="646" class="tb">Metadata Service</text>
+<text x="978" y="660" class="tb">(MDS) = metastore</text>
+<text x="978" y="677" class="ts">Iceberg REST :8180</text>
+<text x="978" y="690" class="mono">mds-rest-svc</text>
+<text x="978" y="706" class="ts">Hive thrift (HMS compatible)</text>
+<text x="978" y="719" class="mono">mds-thrift-svc</text>
+<text x="978" y="740" class="ts">replaces a separate HMS pod</text>
+
+<rect x="970" y="770" width="160" height="62" rx="5" class="doc"/>
+<text x="978" y="788" class="t" font-weight="700">MinIO (optional)</text>
+<text x="978" y="803" class="mono">ibm-lh-lakehouse-minio-svc</text>
+<text x="978" y="816" class="mono">:9000 (in-cluster bucket)</text>
+
+<rect x="1160" y="628" width="170" height="122" rx="5" class="doc"/>
+<text x="1168" y="646" class="tb">Console + services</text>
+<text x="1168" y="663" class="ts">lhconsole (UI / API)</text>
+<text x="1168" y="677" class="ts">AMS (access mgmt)</text>
+<text x="1168" y="691" class="ts">CPG (policy gateway)</text>
+<text x="1168" y="705" class="ts">QHMM (query history)</text>
+<text x="1168" y="719" class="ts">CES (event, Kafka)</text>
+<text x="1168" y="740" class="mono">grep lhconsole</text>
+
+<rect x="1160" y="770" width="170" height="62" rx="5" class="doc" stroke-dasharray="4,3"/>
+<text x="1168" y="788" class="t" font-weight="700">Spark engine (optional)</text>
+<text x="1168" y="804" class="ts">used by UDI runtime B</text>
+<text x="1168" y="818" class="ts">and wxd "Ingestion" UI</text>
+
+<rect x="1160" y="850" width="170" height="60" rx="5" class="doc" stroke-dasharray="4,3"/>
+<text x="1168" y="868" class="t" font-weight="700">Milvus (optional)</text>
+<text x="1168" y="884" class="mono">...-milvusNNN-proxy / etcd</text>
+<text x="1168" y="898" class="ts">vector store for UDI</text>
+
+<text x="580" y="935" class="ts">Engine pods are created per engine you add in Infrastructure Manager. A pod stuck in Pending = no CPU / memory on workers</text>
+<text x="580" y="950" class="ts">(see doc "Engine failure status check": oc describe wxdengine &lt;engine&gt;).</text>
+<text x="1310" y="987" class="tagd">DOC</text>
+
+<!-- outside bottom: object storage -->
+<rect x="570" y="1045" width="790" height="60" rx="8" fill="#fff" stroke="#ea580c" stroke-width="1.5"/>
+<text x="585" y="1068" class="tb">Object storage bucket(s): Iceberg data files (Parquet) + metadata</text>
+<text x="585" y="1088" class="ts">S3-compatible (existing storage, Ceph, or the in-cluster MinIO). Registered as "storage" in wxd Infrastructure Manager.</text>
+
+<!-- ===== arrows ===== -->
+<!-- user -> zen -->
+<path d="M190,95 H222 V212 H250" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aK)"/>
+
+<!-- (1) Pipelines -> px-runtime -->
+<path d="M535,363 H562 V372 H590" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#aB)"/>
+<text x="553" y="348" class="lbl" fill="#2563eb">①</text>
+<path d="M795,372 H810" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#aB)"/>
+
+<!-- (2) Legacy -> compute -->
+<path d="M190,282 H1030 V322" fill="none" stroke="#16a34a" stroke-width="2.4" marker-end="url(#aG)"/>
+<text x="600" y="278" class="lbl" fill="#16a34a">② source read (JDBC / native connector Stage, partitioned)</text>
+
+<!-- (3) Ingest: compute -> object storage + MDS commit -->
+<path d="M1090,395 H1145 V1045" fill="none" stroke="#ea580c" stroke-width="2.4" marker-end="url(#aO)"/>
+<path d="M1145,690 H1130" fill="none" stroke="#ea580c" stroke-width="2.4" marker-end="url(#aO)"/>
+<text x="1092" y="388" class="lbl" fill="#ea580c">③</text>
+<text x="1140" y="1039" class="lbl" fill="#ea580c" text-anchor="end">③ Ingest: Parquet + MDS commit (no Presto)</text>
+
+<!-- (4) Presto SQL: compute -> coordinator ; Bash -> coordinator -->
+<path d="M1070,418 V440 M1070,548 V566 H770 V656" fill="none" stroke="#9333ea" stroke-width="2.2" marker-end="url(#aP)"/>
+<path d="M1070,418 V566" fill="none" stroke="#9333ea" stroke-width="2.2" stroke-dasharray="2,3"/>
+<path d="M535,397 H557 V686 H600" fill="none" stroke="#9333ea" stroke-width="2.2" marker-end="url(#aP)"/>
+<text x="780" y="586" class="lbl" fill="#9333ea">④ Presto SQL (watsonx.data Presto connector Stage: Static statement / Update / Merge)</text>
+<text x="561" y="650" class="lbl" fill="#9333ea">④</text>
+<path d="M770,718 V732" fill="none" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<path d="M940,686 H970" fill="none" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<path d="M760,794 V1045" fill="none" stroke="#9333ea" stroke-width="2.2" marker-end="url(#aP)"/>
+<text x="766" y="1019" class="lbl" fill="#9333ea">④ workers read / write files</text>
+
+<!-- (5) Bash -> PG, Bash -> zen -->
+<path d="M535,404 H566 V576 H1245 V425" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#aK)"/>
+<text x="1180" y="440" class="lbl" fill="#475569">⑤ psql</text>
+<path d="M330,290 V270" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#aK)"/>
+<text x="340" y="262" class="lbl" fill="#475569">⑤ cpdctl / REST</text>
+
+<!-- (6) UDI -> storage -->
+<path d="M400,995 V1075 H570" fill="none" stroke="#0d9488" stroke-width="2.2" marker-end="url(#aT)"/>
+<text x="410" y="1068" class="lbl" fill="#0d9488">⑥ UDI outputs</text>
+<path d="M550,905 H562 V918 H1150 V880 H1160" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#aT)"/>
+
+<!-- legend -->
+<rect x="20" y="420" width="175" height="300" rx="6" fill="#fff" stroke="#cbd5e1"/>
+<text x="30" y="440" class="tb">Legend</text>
+<rect x="30" y="450" width="18" height="12" class="doc"/><text x="54" y="460" class="ts">DOC: in IBM 5.4/2.4 docs</text>
+<rect x="30" y="470" width="18" height="12" class="inf"/><text x="54" y="480" class="ts">INFERRED: verify in your cluster</text>
+<line x1="30" y1="500" x2="48" y2="500" stroke="#2563eb" stroke-width="2.4"/><text x="54" y="504" class="ts">① job run request</text>
+<line x1="30" y1="520" x2="48" y2="520" stroke="#16a34a" stroke-width="2.4"/><text x="54" y="524" class="ts">② source read</text>
+<line x1="30" y1="540" x2="48" y2="540" stroke="#ea580c" stroke-width="2.4"/><text x="54" y="544" class="ts">③ Ingest write</text>
+<line x1="30" y1="560" x2="48" y2="560" stroke="#9333ea" stroke-width="2.4"/><text x="54" y="564" class="ts">④ Presto SQL</text>
+<line x1="30" y1="580" x2="48" y2="580" stroke="#475569" stroke-width="2.4"/><text x="54" y="584" class="ts">⑤ Bash node calls</text>
+<line x1="30" y1="600" x2="48" y2="600" stroke="#0d9488" stroke-width="2.4"/><text x="54" y="604" class="ts">⑥ UDI flow</text>
+<text x="30" y="630" class="ts">Node = Pipeline canvas</text>
+<text x="30" y="645" class="ts">Stage = inside a DataStage flow</text>
+<text x="30" y="670" class="ts">Stacked boxes = N replicas</text>
+<text x="30" y="690" class="ts">Not drawn: the extra hop of</text>
+<text x="30" y="704" class="ts">① via DataStage job API</text>
+</svg>
+</div>
+
+<h2>1. UDI는 무엇이고 어디서 도나</h2>
+<div class="card">
+<ul>
+<li><span class="k">DataStage의 일부가 아닙니다.</span> Unstructured Data Integration(UDI)은 <b>watsonx.data integration</b> 서비스의 구성요소입니다. 설치 옵션 <code>enableUnstructuredDataIntegration</code>로 켜고 끄며, 같은 서비스 안에 DataStage Enterprise Plus(<code>enableBatchBulkETL</code>), StreamSets, Data Replication, Data Observability가 나란히 있습니다. <span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-wxd-integ/wxd-integ-install.html">설치 옵션</a>, <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-welcome/wxd-integ.html">서비스 소개</a></li>
+<li><span class="k">자산과 캔버스가 따로입니다.</span> 프로젝트에서 "Create an unstructured data flow"로 만드는 별도 자산이고, 안의 단계는 "operator node"라고 부릅니다. DataStage Flow의 Stage와는 다른 캔버스입니다. <span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/undata/create_flow_udp.html">Creating unstructured data flows</a></li>
+<li><span class="k">실행 런타임은 Python 또는 Spark입니다.</span> 기본은 Python 런타임(컨테이너 파일시스템 사용, 소량)이고, 대량이면 watsonx.data의 Spark 엔진(Spark 3.5)을 씁니다. DataStage PX 엔진(px-runtime/px-compute)은 쓰지 않습니다. <span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/undata/spark_runtime.html">Running a flow with Spark</a></li>
+<li><span class="k">전제 서비스가 무겁습니다.</span> watsonx.data integration, Machine Learning, watsonx.ai Studio가 필요합니다. 추출에는 mistral-small-3-1-24b(GPU 2장), 임베딩에는 granite-embedding-278m 같은 모델이 배포되어 있어야 합니다. Terms/Data class 노드는 watsonx.data intelligence가 필요합니다. <span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/undata/undata_tools.html">Curating and integrating unstructured data</a></li>
+<li><span class="k">라이선스:</span> 문서상 "watsonx.data integration 라이선스에 포함"입니다. 사용 중인 라이선스 구성에 UDI 권한이 포함되는지는 별도로 확인해야 합니다. 클러스터에서 <code>oc get pods | grep -Ei 'datasift|unstruct'</code>로 설치 여부를 먼저 보세요(Datasift는 UDI 문서에 나오는 API 이름이고, Pod 이름에 들어가는지는 추정입니다).</li>
+<li><span class="k">Pipeline과 연결:</span> 문서는 Orchestration Pipelines를 "보완 서비스"로만 적고 있습니다. Pipeline 캔버스에 UDI 전용 노드가 있는지는 <span class="inf">미확인</span>입니다. UDI flow도 프로젝트 Job으로 돌기 때문에, 없다면 Run Bash script 노드에서 cpdctl로 Job을 실행하는 방식이 대안입니다(추정).</li>
+</ul>
+</div>
+
+<h2>2. PVC는 Kubernetes 용어가 맞습니다</h2>
+<div class="card">
+PVC(PersistentVolumeClaim)는 Kubernetes 표준 리소스이고 OpenShift에서도 똑같이 씁니다. Pod가 "이만큼의 영구 디스크가 필요하다"고 요청하는 것이 PVC이고, 실제 디스크(NFS, ODF/Ceph 등)는 PV입니다. Pod가 재시작돼도 PVC의 내용은 남고, <code>EmptyDir</code>(DataStage scratch)는 Pod와 함께 사라집니다. RWX(ReadWriteMany)는 여러 Pod가 동시에 읽고 쓸 수 있는 모드로, DataStage <code>ds-storage</code>와 Pipeline과 공유하는 <code>/mnts/*</code> 볼륨은 RWX여야 합니다. <span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-datastage/runtime-storage-layout.html">Runtime storage layout</a>, <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/sharing_storage_volumes.html">Sharing storage volumes</a>
+</div>
+
+<h2>3. 요청 경로 ①~⑥</h2>
+<table>
+<tr><th>#</th><th>상황</th><th>거치는 Pod</th><th>근거</th></tr>
+<tr><td>①</td><td>Pipeline의 Run DataStage job 노드</td><td>Pipeline 런타임 → (DataStage job API) → <b>px-runtime</b>(conductor)가 Job 1건을 맡음 → <b>px-compute-0..N</b>에 파티션 분배. compute Pod가 안 뜨면 모든 Job이 px-runtime에서 돌고 큐가 쌓임.</td><td><span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-datastage/enable_pods.html">conductor pods</a>, troubleshooting "Jobs queue when compute pods fail to start". Pipeline 런타임 Pod 이름은 <span class="inf">INFERRED</span></td></tr>
+<tr><td>②</td><td>원천 DB 읽기 (Oracle 등 connector Stage)</td><td><b>px-compute</b> Pod가 클러스터 밖 DB로 직접 JDBC/네이티브 접속. 방화벽은 OpenShift 워커 노드(egress) → 원천 DB로 열어야 함.</td><td>compute에서 Stage가 돈다는 것은 <span class="doc">DOC</span>, 방화벽 방향은 <span class="inf">INFERRED</span>(일반 K8s egress)</td></tr>
+<tr><td>③</td><td>IBM watsonx.data Presto connector, Ingest 모드</td><td><b>px-compute</b>가 Parquet를 오브젝트 스토리지에 직접 쓰고 MDS(메타스토어)에 커밋. Presto coordinator/worker는 거치지 않음.</td><td><span class="doc">DOC</span> (5.4 connector 문서 "Presto engine not used"). MDS에 커밋한다는 경로는 "registers in watsonx.data metastore" 문구에서 읽은 것</td></tr>
+<tr><td>④</td><td>Presto SQL (connector Stage의 Static statement/Update/Merge, 또는 Bash 노드의 presto CLI)</td><td>호출 Pod(px-compute 또는 Pipeline 런타임) → <b>coordinator-blue-0</b> → <b>worker-N</b> → MDS(메타) + 오브젝트 스토리지(데이터)</td><td>coordinator/worker/MDS 구조는 <span class="doc">DOC</span>. connection의 host가 내부 Service인지 Route인지는 실제 connection 설정에 따름 <span class="inf">INFERRED</span></td></tr>
+<tr><td>⑤</td><td>Run Bash script 노드 (psql, presto, cpdctl)</td><td>스크립트는 <b>px-runtime</b> Pod 안에서 실행 → PG / Presto coordinator / zen API(ibm-nginx). 그림의 ⑤ 화살표는 Pipeline 박스에서 출발하지만 실제 실행 위치는 px-runtime입니다.</td><td><span class="doc">DOC</span> <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-program-samples.html">Samples for programming a pipeline</a>: psql을 px-runtime의 /px-storage에 풀고 <code>DS_EXTRA_CONFIG_SH</code>를 px-runtime·px-compute에 설정한 뒤 Bash 노드에서 <code>psql --version</code>으로 확인하라고 안내. 노드 옵션 standalone/shared runtime은 <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html">Configuring pipeline nodes</a></td></tr>
+<tr><td>⑥</td><td>UDI flow 실행</td><td>Python 런타임 Pod 또는 wxd Spark 엔진 Pod → watsonx.ai 모델 Pod(GPU) → Milvus / Iceberg 문서셋</td><td><span class="doc">DOC</span></td></tr>
+</table>
+
+<h2>4. 구성요소별 이름과 확인 명령</h2>
+<p>모든 명령은 <code>NS=&lt;operands namespace&gt;</code>(설치 때 정한 PROJECT_CPD_INST_OPERANDS, 예: cpd-instance)를 먼저 정하고 <code>-n $NS</code>를 붙여 실행합니다. 조회만 하는 명령입니다.</p>
+<table>
+<tr><th>구성요소</th><th>K8s 리소스 / 이름</th><th>근거</th><th>확인 명령</th></tr>
+<tr><td>DataStage 서비스</td><td>CR <code>DataStage/datastage</code>, Deployment <code>datastage-ibm-datastage-*</code></td><td><span class="doc">DOC</span> troubleshooting</td><td><code>oc get datastage -n $NS</code><br><code>oc get pods -n $NS -l app.kubernetes.io/name=datastage</code></td></tr>
+<tr><td>PX 런타임 인스턴스</td><td>CR <code>PXRuntime</code> (기본 <code>ds-px-default</code>)</td><td><span class="doc">DOC</span></td><td><code>oc get pxruntime -n $NS</code></td></tr>
+<tr><td>conductor</td><td>Deployment <code>ds-px-default-ibm-datastage-px-runtime</code></td><td><span class="doc">DOC</span></td><td><code>oc get deploy,pods -n $NS | grep px-runtime</code></td></tr>
+<tr><td>compute</td><td>StatefulSet <code>ds-px-default-ibm-datastage-px-compute</code>, Pod <code>-0..N</code></td><td><span class="doc">DOC</span></td><td><code>oc get sts,pods -n $NS | grep px-compute</code></td></tr>
+<tr><td>DataStage PVC</td><td><code>*-ibm-datastage-ds-storage-pvc</code>, <code>*-ibm-datastage-px-storage-pvc</code></td><td><span class="doc">DOC</span></td><td><code>oc get pvc -n $NS | grep -E 'ds-storage|px-storage'</code></td></tr>
+<tr><td>추가 마운트(/mnts)</td><td>PXRuntime CR <code>spec.additional_storage</code></td><td><span class="doc">DOC</span></td><td><code>oc get pxruntime ds-px-default -n $NS -o yaml | grep -A6 additional_storage</code></td></tr>
+<tr><td>WLM 설정</td><td>px-runtime Pod 안 <code>wlm.config.xml</code></td><td><span class="doc">DOC</span></td><td><code>oc rsh -n $NS deploy/ds-px-default-ibm-datastage-px-runtime</code> 후 <code>find / -name wlm.config.xml 2&gt;/dev/null</code></td></tr>
+<tr><td>Orchestration Pipelines</td><td>Pod 이름 미확인</td><td><span class="inf">INFERRED</span></td><td><code>oc get pods -n $NS | grep -Ei 'pipeline|wsp'</code><br>Bash 노드에 <code>echo $HOSTNAME; id; df -h</code>를 넣어 실행하면 실제로 어느 Pod에서 도는지 출력됨</td></tr>
+<tr><td>Presto 엔진</td><td>CR <code>wxdengine</code>, Pod <code>ibm-lh-lakehouse-&lt;engine-id&gt;-coordinator-blue-0</code>, <code>...-worker-N</code></td><td><span class="doc">DOC</span> (예시는 C++ 엔진)</td><td><code>oc get wxdengine -n $NS</code><br><code>oc get pods -n $NS | grep ibm-lh-lakehouse</code></td></tr>
+<tr><td>메타스토어(MDS)</td><td>Service <code>ibm-lh-lakehouse-mds-rest-svc</code>(:8180), <code>ibm-lh-lakehouse-mds-thrift-svc</code></td><td><span class="doc">DOC</span></td><td><code>oc get svc -n $NS | grep mds</code></td></tr>
+<tr><td>MinIO(선택)</td><td>Service <code>ibm-lh-lakehouse-minio-svc</code>:9000</td><td><span class="doc">DOC</span></td><td><code>oc get svc -n $NS | grep minio</code></td></tr>
+<tr><td>wxd 콘솔</td><td>config map <code>ibm-lhconsole-config-cm</code>, lhconsole 계열 Pod</td><td><span class="doc">DOC</span> (CM 이름), Pod 이름 <span class="inf">INFERRED</span></td><td><code>oc get pods -n $NS | grep lhconsole</code></td></tr>
+<tr><td>zen / CCS</td><td>ibm-nginx, zen-core, catalog-api 등</td><td><span class="inf">INFERRED</span> (5.4 문서에서 이 Pod 이름을 직접 확인하지 못함)</td><td><code>oc get pods -n $NS | grep -E 'ibm-nginx|zen-|usermgmt|catalog-api|asset-files|couchdb'</code></td></tr>
+<tr><td>UDI</td><td>Pod 이름 미확인</td><td><span class="inf">INFERRED</span></td><td><code>oc get pods -n $NS | grep -Ei 'datasift|unstruct|udi'</code></td></tr>
+</table>
+
+<h2>5. 클러스터에서 한 번에 실행해 볼 스크립트</h2>
+<pre>NS=cpd-instance   # 실제 operands namespace로 바꾸세요
+oc get pxruntime,datastage -n $NS
+oc get wxdengine -n $NS
+oc get deploy,sts -n $NS | grep -E 'datastage|px-|lakehouse'
+oc get pods -n $NS -o wide | grep -E 'px-runtime|px-compute|coordinator|worker|mds|minio|lhconsole|pipeline|datasift'
+oc get pvc -n $NS | grep -E 'datastage|lakehouse'
+oc get svc -n $NS | grep -E 'mds|minio|presto|coordinator'
+oc adm top pods -n $NS | grep -E 'px-|lakehouse'   # CPU/메모리 사용량</pre>
+<p>출력 결과로 이 그림의 <span class="inf">INFERRED</span> 박스를 실제 리소스 이름과 대조할 수 있습니다.</p>
+
+<h2>6. 파이프라인 설계 시 고려 사항</h2>
+<div class="card"><ul>
+<li>RAW Ingest(③)는 Presto 엔진 자원을 쓰지 않고 <b>px-compute</b>의 CPU·메모리를 씁니다. RAW 동시 실행 수는 compute Pod 수와 WLM으로 조절합니다.</li>
+<li>BRONZE SQL(④)은 <b>Presto worker</b> 자원을 씁니다. RAW와 BRONZE가 겹쳐도 서로 다른 Pod 풀을 쓰지만, 둘 다 같은 오브젝트 스토리지와 MDS를 거칩니다.</li>
+<li>Bash 노드(⑤)는 px-runtime Pod에서 돌기 때문에, psql은 기본 이미지에 없고 문서 절차대로 /px-storage에 설치해야 합니다. presto CLI도 같은 방식(/px-storage에 jar 복사)이 가능할 것으로 보지만 문서에는 없습니다(추정, 검증 필요). Bash 노드가 많이 돌면 conductor(px-runtime) 자원도 함께 씁니다.</li>
+<li>DataStage와 Pipeline 사이 파일 전달은 RWX PVC를 PXRuntime CR의 <code>additional_storage</code>로 마운트하고 같은 Storage volume connection으로 Pipeline에서 여는 방식이 문서화된 방법입니다.</li>
+<li>UDI(⑥)는 GPU 모델과 Spark/Python 런타임이 필요한 별도 영역이라, 정형 파이프라인(DataStage)과 자원·라이선스를 따로 계획해야 합니다.</li>
+</ul></div>
+
+<p class="sub">참고 문서: <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-datastage/runtime-storage-layout.html">Runtime storage layout</a> · <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-datastage/enable_pods.html">Enabling multiple conductor pods</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/troubleshooting.html">Troubleshoot DataStage</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-storage-data-access.html">Storage and data access for Pipelines</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/optimized_pipeline_runner.html">DataStage optimized runner</a> · <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-troubleshoot/topics/ts_engine_failure.html">Engine failure status check</a> · <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/sync_optimizer_meta.html">MDS endpoints</a> · <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-troubleshoot/topics/ts_minio_whitelist.html">MinIO service</a> · <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/srvcblty_data_clctr_components.html">wxd components</a></p>
+</div></body></html>
