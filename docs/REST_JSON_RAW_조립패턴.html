@@ -1,0 +1,536 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>조립 패턴: REST JSON을 펼쳐 RAW에 넣기</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2733;background:#fff;max-width:880px;margin:0 auto;padding:20px 16px 60px;line-height:1.65;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:1.5em;line-height:1.35}h2{margin-top:2em;padding-top:.5em;border-top:2px solid #0C2340;font-size:1.3em}h3{margin-top:1.6em;font-size:1.1em}
+.tw{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;font-size:.9em;min-width:600px;width:100%}th,td{border:1px solid #cfd6df;padding:6px 9px;vertical-align:top;text-align:left}th{background:#eef1f6}
+code{background:#f1f4f8;padding:1px 4px;border-radius:3px;font-size:.9em}pre{overflow-x:auto;background:#f1f4f8;padding:12px;font-size:.8em}pre code{background:none;padding:0}
+figure{margin:1em 0}svg{display:block;width:100%;height:auto;max-width:860px;margin:0 auto}figcaption{display:none}@media(max-width:600px){figure{overflow-x:auto}figure svg{width:600px;max-width:none}}.jump{background:#e9f5f7;border-left:4px solid #007E99;padding:10px 14px}figure.wide{overflow-x:auto}figure.wide svg{max-width:none}@media(max-width:600px){figure.wide svg{width:840px}}td:first-child{word-break:keep-all;overflow-wrap:normal}</style></head><body><h1 id="조립-패턴-rest-json을-펼쳐-raw에-넣기">조립 패턴: REST JSON을
+펼쳐 RAW에 넣기</h1>
+<ul>
+<li>v0.1. 대상: Software Hub 5.4, DataStage Next Gen
+5.4 온프레미스</li>
+<li>쓰는 때: 원천이 REST API뿐이고, 응답 JSON을 <strong>Flow
+안에서</strong> 행과 컬럼으로 펼쳐 RAW Iceberg 테이블에 넣을 때</li>
+<li>근거 표시: 📄 = IBM 5.4 문서 원문 확인, 🔎 = 문서에 없거나 추정이라
+실환경 확인 필요, 표시 없음 = 설계 선택</li>
+<li><strong>실환경에서 만들거나 실행해 본 적은 없다.</strong>
+<code>orders</code> API와 항목 이름은 설명용 예시다.</li>
+</ul>
+<h2 id="1-결론">1. 결론</h2>
+<p>Stage 4개를 한 줄로 잇는다. 응답 구조가 API마다 다르므로
+<strong>API마다 Flow 1개</strong>를 만든다. DB용 범용 RCP Job과는 별도
+패턴이다.</p>
+<figure><svg viewBox="0 0 860 322" width="860" height="322" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="REST JSON을 펼쳐 RAW에 넣는 Flow의 캔버스 배치"><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="8" y="8" width="844" height="140" rx="8" fill="#FAFBFD" stroke="#C9D0DA" stroke-width="1"/><text x="20" y="29" font-size="12.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">기본: src2raw_api_orders</text><rect x="20" y="56" width="156" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="98.0" y="74" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«REST Stage · 원천»</text><text x="98.0" y="93" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">rest_src</text><text x="98.0" y="110" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">API 호출, 응답을 문자열로</text><rect x="242" y="56" width="156" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="320.0" y="74" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Hierarchical Data Stage»</text><text x="320.0" y="93" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">hd_parse</text><text x="320.0" y="110" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">배열 1건 = 1행</text><rect x="464" y="56" width="156" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="542.0" y="74" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="542.0" y="93" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols</text><text x="542.0" y="110" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">시스템 컬럼 4개</text><rect x="686" y="56" width="156" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="764.0" y="74" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="764.0" y="93" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw</text><text x="764.0" y="110" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">Ingest + Append</text><line x1="176" y1="89" x2="240" y2="89" stroke="#007E99" stroke-width="2.5" marker-end="url(#a1)"/><text x="208" y="80" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_json</text><line x1="398" y1="89" x2="462" y2="89" stroke="#007E99" stroke-width="2.5" marker-end="url(#a1)"/><text x="430" y="80" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_items</text><line x1="620" y1="89" x2="684" y2="89" stroke="#007E99" stroke-width="2.5" marker-end="url(#a1)"/><text x="652" y="80" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_raw</text><rect x="8" y="160" width="844" height="154" rx="8" fill="#FAFBFD" stroke="#C9D0DA" stroke-width="1"/><text x="20" y="181" font-size="12.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">필요할 때만 더하는 것 (점선)</text><text x="20" y="202" font-size="11.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">가. HTTP 오류를 Job 실패로</text><rect x="20" y="214" width="156" height="66" rx="7" fill="#fff" stroke="#5b6573" stroke-width="1.2" stroke-dasharray="5 4"/><text x="98.0" y="232" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Switch Stage»</text><text x="98.0" y="251" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">sw_http</text><text x="98.0" y="268" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">200이 아니면 Fail</text><text x="186" y="240" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">rest_src와 hd_parse</text><text x="186" y="257" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">사이에 끼운다</text><text x="325" y="202" font-size="11.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">나. 배열 안에 배열이 있을 때 (예: 주문의 품목)</text><text x="325" y="240" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">hd_parse에서</text><text x="325" y="257" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">출력 링크 추가</text><line x1="410" y1="247" x2="468" y2="247" stroke="#007E99" stroke-width="2.5" marker-end="url(#a1)" stroke-dasharray="5 4"/><text x="437" y="236" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_lines</text><rect x="470" y="214" width="148" height="66" rx="7" fill="#fff" stroke="#5b6573" stroke-width="1.2" stroke-dasharray="5 4"/><text x="544.0" y="232" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="544.0" y="251" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols_ln</text><text x="544.0" y="268" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">시스템 컬럼 4개</text><line x1="618" y1="247" x2="690" y2="247" stroke="#007E99" stroke-width="2.5" marker-end="url(#a1)" stroke-dasharray="5 4"/><text x="653" y="236" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_raw_ln</text><rect x="692" y="214" width="150" height="66" rx="7" fill="#fff" stroke="#5b6573" stroke-width="1.2" stroke-dasharray="5 4"/><text x="767.0" y="232" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="767.0" y="251" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw_ln</text><text x="767.0" y="268" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">자식 테이블</text></svg></figure>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>하는 일</th>
+<th>꼭 지킬 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>rest_src</code> (REST)</td>
+<td>API를 부르고 응답을 문자열 컬럼 1개로 내보냄</td>
+<td>식은 <code>JSON.toJson(RESPONSE_BODY)</code> 📄</td>
+</tr>
+<tr class="even">
+<td><code>hd_parse</code> (Hierarchical Data)</td>
+<td>배열 1건을 1행으로 펼침</td>
+<td>링크 이름을 먼저 확정. 나중에 바꾸면 매핑이 모두 무효 📄</td>
+</tr>
+<tr class="odd">
+<td><code>xfm_sys_cols</code> (Transformer)</td>
+<td>시스템 컬럼 4개 추가</td>
+<td>API 컬럼은 변환하지 않음</td>
+</tr>
+<tr class="even">
+<td><code>wxd_raw</code> (IBM watsonx.data Presto)</td>
+<td>RAW 테이블에 적재</td>
+<td>Ingest + Append, 테이블은 DDL로 미리 생성</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>API 컬럼은 RAW에서 모두 VarChar로 둔다.</strong> JSON
+Parser의 기본 검증에서는 항목이 모두 String으로 나오고 📄, 타입 변환은
+BRONZE의 <code>try_cast</code> 규칙이 맡기 때문이다.</p>
+<h2 id="2-stage와-link-속성">2. Stage와 Link 속성</h2>
+<figure><svg viewBox="0 0 600 1593" width="600" height="1593" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="REST JSON을 RAW에 넣는 Flow의 Stage와 Link 속성"><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="10" y="7" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="26.0" y="18" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="47" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">IBM 5.4 문서로 확인</text><rect x="168" y="7" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="189.0" y="18" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="215" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실환경 확인 필요</text><text x="330" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">표시 없음: 설계 선택</text><rect x="10" y="30" width="580" height="314" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="300" y="49" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«REST Stage · 원천»</text><text x="300" y="67" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">rest_src</text><line x1="10" y1="74" x2="590" y2="74" stroke="#0C2340" stroke-width="0.7"/><text x="22" y="92" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Method</text><rect x="548" y="81" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="92" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="92" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">GET</text><text x="22" y="114" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Authentication</text><rect x="548" y="103" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="114" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="114" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">Bearer Token = p_api_token</text><text x="22" y="136" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Response</text><rect x="548" y="125" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="136" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="136" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">Text</text><text x="22" y="158" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Pagination</text><rect x="548" y="147" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="158" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="158" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">켬 (Control 탭)</text><text x="22" y="180" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  반복 URL 식</text><rect x="548" y="169" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="180" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="180" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">p_api_url + &#x27;/orders?limit=&#x27;</text><text x="150" y="197" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">+ p_page_size + &#x27;&amp;offset=&#x27;</text><text x="150" y="214" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">+ (ITERATION - 1) * p_page_size</text><text x="22" y="236" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  계속 조건</text><rect x="548" y="225" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="236" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="236" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">RESPONSE_BODY[&#x27;items&#x27;].size() == p_page_size</text><text x="22" y="258" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  반복마다 출력</text><rect x="548" y="247" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="258" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="258" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Write output record per iteration 켬</text><text x="22" y="280" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">SSL</text><rect x="548" y="269" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="280" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="280" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">켬. 자체 서명 인증서면 허용 선택</text><text x="22" y="302" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Timeout, 재시도</text><rect x="538" y="291" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="302" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="302" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Settings에서 지정. 기본값은 화면에서 확인</text><text x="22" y="324" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">실행 모드</text><rect x="538" y="313" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="324" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="324" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">한 번만 호출되는지 확인</text><line x1="36" y1="344" x2="36" y2="560" stroke="#007E99" stroke-width="3" marker-end="url(#a2)"/><rect x="62" y="358" width="528" height="188" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="376" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="210" y="376" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_json</text><text x="74" y="398" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><text x="190" y="398" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">끔  (rest_src의 Output 탭)</text><text x="74" y="420" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">json_doc 식</text><rect x="548" y="409" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="420" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="190" y="420" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">JSON.toJson(RESPONSE_BODY)</text><text x="74" y="442" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">json_doc 타입</text><rect x="538" y="431" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="442" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="190" y="442" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">LongVarChar</text><text x="74" y="464" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">http_code 식</text><rect x="538" y="453" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="464" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="190" y="464" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">RESPONSE_STATUS[&quot;code&quot;]</text><text x="74" y="486" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">http_code 타입</text><rect x="548" y="475" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="486" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="190" y="486" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">VarChar(10)</text><text x="74" y="508" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">레코드 크기</text><rect x="548" y="497" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="508" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="190" y="508" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">128 KB가 넘으면 3.1절</text><text x="74" y="530" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><text x="190" y="530" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (hd_parse의 Input 탭)</text><rect x="10" y="562" width="580" height="282" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="300" y="581" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Hierarchical Data Stage»</text><text x="300" y="599" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">hd_parse</text><line x1="10" y1="606" x2="590" y2="606" stroke="#0C2340" stroke-width="0.7"/><text x="22" y="624" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Edit assembly</text><rect x="548" y="613" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="624" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="624" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Input step → JSON Parser → Output step</text><text x="22" y="646" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">JSON source</text><rect x="548" y="635" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="646" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="646" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">String set = json_doc</text><text x="22" y="668" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Document root</text><rect x="548" y="657" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="668" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="668" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">라이브러리에 등록한 샘플 JSON의 최상위</text><text x="22" y="690" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Document is</text><rect x="548" y="679" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="690" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="690" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">Fatal</text><text x="22" y="705" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  malformed</text><text x="22" y="720" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Data type has</text><rect x="548" y="709" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="720" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="720" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Ignore (항목이 모두 String이 됨)</text><text x="22" y="735" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  illegal value</text><text x="22" y="750" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Items are not</text><rect x="548" y="739" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="750" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="750" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">Log once per Document</text><text x="22" y="765" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">  declared</text><text x="22" y="780" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Output 매핑</text><rect x="548" y="769" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="780" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="780" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">lnk_items ← items 배열, 컬럼 ← 항목</text><text x="22" y="802" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Heap Size (MB)</text><rect x="548" y="791" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="802" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="802" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">256 이상. 응답이 크면 늘림</text><text x="22" y="824" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Use Scratch Disk</text><rect x="548" y="813" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="824" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="824" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Yes (기본값)</text><line x1="36" y1="844" x2="36" y2="1016" stroke="#007E99" stroke-width="3" marker-end="url(#a2)"/><rect x="62" y="858" width="528" height="144" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="876" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="210" y="876" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_items</text><text x="74" y="898" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><text x="190" y="898" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">끔  (hd_parse의 Output 탭)</text><text x="74" y="920" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">컬럼</text><text x="190" y="920" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">API 항목마다 1개, 모두 VarChar</text><text x="74" y="942" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">이름</text><text x="190" y="942" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">소문자와 밑줄 (orderId → order_id)</text><text x="74" y="964" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">행 수</text><rect x="548" y="953" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="964" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="190" y="964" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">items 배열의 건수 합</text><text x="74" y="986" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><text x="190" y="986" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (xfm_sys_cols의 Input 탭)</text><rect x="10" y="1018" width="580" height="192" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="300" y="1037" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="300" y="1055" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols</text><line x1="10" y1="1062" x2="590" y2="1062" stroke="#0C2340" stroke-width="0.7"/><text x="22" y="1080" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">API 컬럼</text><rect x="548" y="1069" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1080" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1080" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">그대로 통과 (끌어다 놓기)</text><text x="22" y="1102" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">btch_id</text><rect x="538" y="1091" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="1102" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="1102" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">p_btch_id</text><text x="22" y="1124" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">ld_dtm</text><rect x="548" y="1113" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1124" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1124" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">CurrentTimestamp()</text><text x="22" y="1146" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">src_sys_cd</text><rect x="538" y="1135" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="1146" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="1146" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">p_src_sys_cd</text><text x="22" y="1168" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">base_dt</text><rect x="538" y="1157" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="1168" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="1168" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">StringToDate(p_base_dt)</text><text x="22" y="1190" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Constraint</text><text x="150" y="1190" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">없음</text><line x1="36" y1="1210" x2="36" y2="1338" stroke="#007E99" stroke-width="3" marker-end="url(#a2)"/><rect x="62" y="1224" width="528" height="100" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="1242" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="210" y="1242" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_raw</text><text x="74" y="1264" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><text x="190" y="1264" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">끔  (xfm_sys_cols의 Output 탭)</text><text x="74" y="1286" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">컬럼</text><text x="190" y="1286" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">API 컬럼 + 시스템 컬럼 4개 = RAW DDL과 같게</text><text x="74" y="1308" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><text x="190" y="1308" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (wxd_raw의 Input 탭)</text><rect x="10" y="1340" width="580" height="231" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="300" y="1359" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="300" y="1377" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw</text><line x1="10" y1="1384" x2="590" y2="1384" stroke="#0C2340" stroke-width="0.7"/><text x="22" y="1402" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">커넥터</text><rect x="548" y="1391" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1402" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1402" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">IBM watsonx.data Presto</text><text x="22" y="1424" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Write mode</text><rect x="548" y="1413" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1424" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1424" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Ingest (Presto 엔진을 쓰지 않음)</text><text x="22" y="1446" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Table action</text><rect x="548" y="1435" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1446" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1446" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">Append</text><text x="22" y="1468" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Catalog, Schema</text><rect x="548" y="1457" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1468" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1468" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">#ps_raw_env.p_tgt_catalog#</text><text x="150" y="1485" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">#ps_raw_env.p_tgt_schema#</text><text x="22" y="1507" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Table</text><text x="150" y="1507" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">raw_api_orders (DDL로 미리 생성)</text><text x="22" y="1529" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">컬럼 매핑</text><rect x="538" y="1518" width="42" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="559.0" y="1529" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="150" y="1529" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">이름 기준인지 위치 기준인지 확인</text><text x="22" y="1551" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Reject 링크</text><rect x="548" y="1540" width="32" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="564.0" y="1551" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="150" y="1551" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">없음 (지원 목록에 없음)</text></svg></figure>
+<p>Link 속성은 두 곳에서 정한다. RCP와 컬럼은 <strong>앞 Stage의 Output
+탭</strong>, 파티셔닝은 <strong>뒤 Stage의 Input 탭</strong>이다. 이
+패턴은 컬럼을 모두 직접 정의하므로 RCP를 끈다.</p>
+<h3 id="21-job-파라미터">2.1 Job 파라미터</h3>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>파라미터</th>
+<th>타입</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>p_api_url</code></td>
+<td>String</td>
+<td>REST 식</td>
+</tr>
+<tr class="even">
+<td><code>p_api_token</code></td>
+<td>Encrypted</td>
+<td>REST 인증</td>
+</tr>
+<tr class="odd">
+<td><code>p_page_size</code></td>
+<td>Integer</td>
+<td>REST 페이지네이션</td>
+</tr>
+<tr class="even">
+<td><code>p_btch_id</code>, <code>p_src_sys_cd</code>,
+<code>p_base_dt</code></td>
+<td>String</td>
+<td>Transformer</td>
+</tr>
+<tr class="odd">
+<td><code>ps_raw_env</code> (Parameter set)</td>
+<td>-</td>
+<td>watsonx.data 커넥터의 catalog, schema</td>
+</tr>
+</tbody>
+</table></div>
+<p>표기법이 자리마다 다르다.</p>
+<ul>
+<li>REST 식 안에서는 <code>#</code> 없이 이름만 쓴다. 문서 예:
+<code>console_url + '/idprovider/...'</code> 📄</li>
+<li>커넥터 속성에는 <code>#이름#</code>, Parameter set은
+<code>#셋이름.이름#</code> 📄</li>
+<li>Transformer 식 안의 표기는 문서에서 찾지 못했다 🔎</li>
+</ul>
+<p>증분 수집이면 <code>p_from_dt</code>, <code>p_to_dt</code>를 더해 URL
+식에 붙인다. API가 기간 조건을 지원해야 한다.</p>
+<h2 id="3-만드는-순서">3. 만드는 순서</h2>
+<ol type="1">
+<li><strong>샘플 응답 파일을 준비한다.</strong> 모든 항목이 값과 함께
+들어 있는 <code>.json</code> 1개. 스키마를 이 파일에서 만들기 때문에 📄,
+샘플에 없는 항목은 스키마에도 없다.</li>
+<li><strong>Flow를 만들고</strong> 파라미터를 등록한다. Stage 4개를 놓고
+링크를 이은 뒤 <strong>이름을 확정한다.</strong></li>
+<li><strong><code>rest_src</code></strong> Stage 탭: Method, URL,
+Authentication을 넣고 Settings에서 SSL을 켠다. Control 탭에서
+페이지네이션을 켠다. Output 탭에서 컬럼 <code>http_code</code>,
+<code>json_doc</code>을 만들고 식을 넣는다(컬럼마다 식 필수 📄).</li>
+<li><strong>먼저 <code>rest_src</code> → Peek로 실행한다.</strong> 호출
+횟수, 페이지당 행 수, <code>json_doc</code>이 잘리지 않는지 본다. Peek는
+응답 내용을 Job 로그에 남기므로 가린 데이터로 한다.</li>
+<li><strong><code>hd_parse</code></strong> 의 Output 탭에서
+<code>lnk_items</code> 컬럼을 모두 VarChar로 만든다.</li>
+<li><strong>Edit assembly → Open libraries → New library → Add
+resource</strong>로 샘플 파일을 등록한다. 라이브러리 1개에 JSON 1개만
+넣을 수 있고 zip은 안 된다 📄.</li>
+<li>Input step과 Output step 사이 링크에 <strong>JSON Parser</strong>를
+끌어다 놓는다 📄. JSON source는 String set에서 <code>json_doc</code>,
+Document root는 6번에서 만든 스키마를 고른다. 검증 규칙은 2장 그림대로
+바꾼다.</li>
+<li><strong>Output step</strong>에서 매핑한다. <strong>링크 ← 배열을
+먼저, 컬럼 ← 값을 나중에</strong> 한다. 배열을 매핑해야 그 아래 컬럼을
+매핑할 수 있다 📄.</li>
+<li><code>hd_parse</code> → Peek로 행 수와 값을 확인한 뒤
+<code>xfm_sys_cols</code>, <code>wxd_raw</code>를 붙인다.</li>
+</ol>
+<figure><svg viewBox="0 0 860 392" width="860" height="392" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="JSON 배열이 출력 링크와 컬럼으로 바뀌는 매핑"><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="8" y="8" width="300" height="376" rx="8" fill="#FAFBFD" stroke="#C9D0DA" stroke-width="1"/><text x="20" y="30" font-size="12.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">응답 JSON (예시)</text><text x="18" y="56" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">{ &quot;total&quot;: 2,</text><text x="18" y="79" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">  &quot;items&quot;: [</text><text x="18" y="102" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">    { &quot;orderId&quot;: &quot;A001&quot;,</text><text x="18" y="125" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">      &quot;cust&quot;: { &quot;custId&quot;: &quot;C01&quot; },</text><text x="18" y="148" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">      &quot;amount&quot;: 12000.5,</text><text x="18" y="171" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">      &quot;updatedAt&quot;: &quot;2026-12-22T09:10:00&quot;,</text><text x="18" y="194" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">      &quot;lines&quot;: [</text><text x="18" y="217" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">        { &quot;lineNo&quot;: 1, &quot;itemCd&quot;: &quot;P1&quot; },</text><text x="18" y="240" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">        { &quot;lineNo&quot;: 2, &quot;itemCd&quot;: &quot;P7&quot; }</text><text x="18" y="263" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">      ] },</text><text x="18" y="286" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">    { &quot;orderId&quot;: &quot;A002&quot;, ... }</text><text x="18" y="309" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">  ] }</text><text x="20" y="356" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">청록색 = 배열(list). 링크에 매핑한다.</text><text x="20" y="373" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">나머지 값(content)은 컬럼에 매핑한다.</text><text x="400" y="42" font-size="11" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="512" y="42" font-size="13" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_items</text><rect x="400" y="51" width="446" height="24" rx="0" fill="#EEF1F6" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="67" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">order_id</text><text x="518.5" y="67" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">cust_id</text><text x="630.0" y="67" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">amount</text><text x="741.5" y="67" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">updated_at</text><rect x="400" y="75" width="446" height="24" rx="0" fill="#fff" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="91" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">A001</text><text x="518.5" y="91" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">C01</text><text x="630.0" y="91" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">12000.5</text><text x="741.5" y="91" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">2026-12-22…</text><rect x="400" y="99" width="446" height="24" rx="0" fill="#fff" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="115" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">A002</text><text x="518.5" y="115" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">…</text><text x="630.0" y="115" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">…</text><text x="741.5" y="115" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">…</text><text x="400" y="142" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">주문 1건 = 1행. 중첩 객체(cust)의 값도 같은 행의 컬럼으로 매핑한다.</text><text x="400" y="214" font-size="11" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="512" y="214" font-size="13" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_lines (배열 안 배열이 있을 때만)</text><rect x="400" y="223" width="446" height="24" rx="0" fill="#EEF1F6" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="239" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">order_id</text><text x="555.6666666666666" y="239" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">line_no</text><text x="704.3333333333333" y="239" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">item_cd</text><rect x="400" y="247" width="446" height="24" rx="0" fill="#fff" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="263" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">A001</text><text x="555.6666666666666" y="263" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">1</text><text x="704.3333333333333" y="263" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">P1</text><rect x="400" y="271" width="446" height="24" rx="0" fill="#fff" stroke="#C9D0DA" stroke-width="1"/><text x="407.0" y="287" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">A001</text><text x="555.6666666666666" y="287" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">2</text><text x="704.3333333333333" y="287" font-size="11" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, Noto Sans Mono CJK KR, monospace" xml:space="preserve">P7</text><text x="400" y="314" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">품목 1건 = 1행. 부모의 order_id를 함께 매핑해 조인 키로 남긴다.</text><text x="400" y="344" font-size="11.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">매핑 순서: 링크 ← 배열을 먼저, 그다음 컬럼 ← 값.</text><text x="400" y="363" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">배열을 매핑해야 그 아래 컬럼을 매핑할 수 있다.</text><path d="M128,75 C260,75 320,60 392,60" fill="none" stroke="#007E99" stroke-width="1.4" marker-end="url(#a3)"/><path d="M136,190 L292,190 C345,190 345,234 392,234" fill="none" stroke="#007E99" stroke-width="1.4" marker-end="url(#a3)" stroke-dasharray="5 4"/></svg></figure>
+<ul>
+<li>이름이 다르면(<code>orderId</code>와 <code>order_id</code>) Auto Map
+결과를 믿지 말고 하나씩 확인한다. Auto Map은 이름과 타입의 유사도로
+고른다 📄.</li>
+<li>기본 설정에서는 실행 오류가 날 수 있는 타입 변환이 매핑 후보에
+나오지 않는다 📄. 출력 컬럼이 VarChar면 이 문제를 피한다.</li>
+</ul>
+<h3 id="31-응답이-클-때">3.1 응답이 클 때</h3>
+<p>플레이어 사이에서 데이터를 옮기는 블록의 기본 크기는
+<strong>131,072바이트(128 KB)</strong>다. 문서는 128 KB보다 긴 레코드를
+처리하려면 <code>APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code>를 쓰라고
+한다(최대 256 MB) 📄. 페이지 1개의 JSON이 레코드 1개이므로 이 한도에
+걸릴 수 있다. 같은 문서가 이 변수를 "고정 길이 레코드 전용" 목록에도
+넣어 두어, <code>json_doc</code> 같은 가변 길이 컬럼에 통하는지는 확인이
+필요하다 🔎.</p>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>방법</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>p_page_size</code>를 줄여 페이지를 128 KB 아래로</td>
+<td>가장 단순함. 호출 횟수는 늘어남</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Flow에 <code>APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code> 추가</td>
+<td>Add parameters의 환경변수 목록에서 추가 📄</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>REST Response를 <strong>File</strong>로 바꿈</td>
+<td>응답을 파일로 쓰고 <code>RESPONSE_BODY</code>에는 경로만 담김 📄.
+컬럼 식은 <code>JSON.toJson</code> 없이 <code>RESPONSE_BODY</code>로.
+JSON Parser는 <strong>File set</strong>으로 그 경로 컬럼을 읽음 📄. 두
+Stage가 같은 경로를 봐야 하므로 <code>/mnts</code> 공유 볼륨에 둠
+🔎</td>
+</tr>
+</tbody>
+</table></div>
+<p>3번은 응답 원본이 파일로 남는 장점도 있다. <code>JSON.toJson</code>은
+객체로 바뀐 응답을 다시 문자열로 만드는 방식이라 📄, 큰 숫자나 소수
+표기가 원본과 달라질 수 있다 🔎.</p>
+<h3 id="32-http-오류가-났을-때">3.2 HTTP 오류가 났을 때</h3>
+<p>REST Stage 문서에는 <strong>401이나 500 응답에서 Job이 실패하는지가
+없다</strong> 🔎. 오류 응답도 JSON이면 <code>items</code> 배열이 없어
+<strong>0행으로 성공할 위험</strong>이 있다 🔎.</p>
+<p>확인 결과 Job이 실패하지 않으면 <code>rest_src</code>와
+<code>hd_parse</code> 사이에 Switch를 넣는다.</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>속성</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Selector</td>
+<td><code>http_code</code></td>
+</tr>
+<tr class="even">
+<td>Selector mode</td>
+<td>User-defined mapping (기본값)</td>
+</tr>
+<tr class="odd">
+<td>Case</td>
+<td><code>200=0</code></td>
+</tr>
+<tr class="even">
+<td>If not found</td>
+<td><strong>Fail</strong> (Job 실패 📄)</td>
+</tr>
+</tbody>
+</table></div>
+<p>상태 코드 식은 문서끼리 다르다. 예제 1~3은
+<code>RESPONSE_BODY["code"]</code>, 예제 4는
+<code>RESPONSE_STATUS["code"]</code>다 📄. 식 편집기의 Built-in
+variables에서 <code>code</code>를 골라 실제로 들어가는 식을 쓴다.</p>
+<h3 id="33-같은-api가-여러-번-불릴-때">3.3 같은 API가 여러 번 불릴
+때</h3>
+<p>REST Stage 문서에는 실행 모드(병렬, 순차) 설명이 없다. 4번 단계에서
+같은 페이지가 여러 번 나오면 아래 중 하나를 쓴다. 둘 다 추정이다 🔎.</p>
+<ul>
+<li>앞에 <strong>Row Generator</strong>(1행, Sequential)를 두고 REST를
+중간 Stage로 쓴다. 입력 행이 1개라 호출도 한 번일 것으로 본다.</li>
+<li>노드가 1개인 설정 파일을 <code>APT_CONFIG_FILE</code>로
+지정한다.</li>
+</ul>
+<h3 id="34-배열-안에-배열이-있을-때">3.4 배열 안에 배열이 있을 때</h3>
+<p><code>hd_parse</code>에 출력 링크를 하나 더 만들고 RAW 테이블도 따로
+둔다. Hierarchical Data는 출력 링크를 여러 개 지원한다 📄. 자식 링크에는
+<strong>부모의 키</strong>(<code>order_id</code>)를 함께 매핑한다.
+배열을 매핑하면 그 배열을 감싼 부모 항목까지 함께 쓸 수 있다 📄.</p>
+<h2 id="4-json-parser-검증-규칙">4. JSON Parser 검증 규칙</h2>
+<p>기본값(Minimal validation)은 위반을 무시한다 📄. 이 패턴에서 바꿀
+값은 다음과 같다.</p>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>규칙</th>
+<th>값</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Document is malformed</td>
+<td><strong>Fatal</strong></td>
+<td>JSON이 깨졌으면 Job을 실패시킴 📄</td>
+</tr>
+<tr class="even">
+<td>Data type has illegal value</td>
+<td>Ignore</td>
+<td>항목이 모두 String으로 바뀌어 VarChar로 받기 좋음 📄</td>
+</tr>
+<tr class="odd">
+<td>Items are not declared in the schema</td>
+<td><strong>Log once per Document</strong></td>
+<td>API에 새 항목이 생기면 로그로 알 수 있음 📄. 엄격히 막으려면
+Fatal</td>
+</tr>
+<tr class="even">
+<td>Trim values</td>
+<td>False</td>
+<td>원본 보존</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hierarchical Data에는 Reject 링크가 없다(지원 목록에 없음 📄). 규칙을
+Reject로 두면 링크가 아니라 출력 구조에 <code>ParsingStatus</code>
+항목이 생긴다 📄.</p>
+<h2 id="5-적재와-재실행">5. 적재와 재실행</h2>
+<ul>
+<li><strong>재실행:</strong> RAW 범용 적재와 같다. 같은
+<code>base_dt</code>를 지우는 Job이 성공한 뒤 이 Flow를 돌린다.</li>
+<li><strong>다시 불러도 같은 데이터인지 확인한다.</strong> API는 과거
+시점 데이터를 돌려주지 않을 수 있다. 그런 API는 3.1절의 File 방식으로
+원본을 남긴다.</li>
+<li><strong>건수 확인:</strong> 응답에 <code>total</code> 같은 값이
+있으면 적재 행 수와 비교한다.</li>
+<li><strong>스토리지:</strong> 두 문서가 다르다. 5.4 연결 문서는 쓰기
+가능한 스토리지로 S3, Ozone, GCS, Ceph, IBM COS, Storage Scale, MinIO를
+적었다 📄. 5.4 Known issues는 DataStage에서 쓸 때 IBM COS와 Amazon S3
+버킷만 된다고 적었다(Applies to: 5.2.0) 📄. 사용하는 버킷으로
+확인한다(C03).</li>
+</ul>
+<h2 id="6-다른-방법-hierarchical-data-하나로-끝내기">6. 다른 방법:
+Hierarchical Data 하나로 끝내기</h2>
+<p>Hierarchical Data 안에도 <strong>REST step</strong>이 있다.
+<code>REST step → JSON Parser → Output step</code>으로 만들면
+<code>rest_src</code>가 필요 없다.</p>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>비교</th>
+<th>REST Stage + Hierarchical Data (이 패턴)</th>
+<th>Hierarchical Data의 REST step</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>페이지네이션</td>
+<td>있음 📄</td>
+<td>문서에 없음</td>
+</tr>
+<tr class="even">
+<td>호출 실패 때 Job 실패</td>
+<td>문서에 없음 🔎</td>
+<td><strong>Abort job on error</strong> 옵션 📄</td>
+</tr>
+<tr class="odd">
+<td>타임아웃</td>
+<td>기본값 문서에 없음</td>
+<td>기본 5초, 최대 30분 📄</td>
+</tr>
+<tr class="even">
+<td>호출 결과 확인</td>
+<td><code>RESPONSE_STATUS</code></td>
+<td><code>callStatus</code>, <code>statusLine</code> 항목 📄</td>
+</tr>
+<tr class="odd">
+<td>응답을 파일로</td>
+<td>있음 📄</td>
+<td>있음 📄</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>고르는 기준:</strong> 페이지를 나눠 받는 API면 이 패턴, 한 번
+호출로 끝나는 API면 REST step이 더 단순하다. 둘 다 실환경 확인
+전이다.</p>
+<h2 id="7-실환경에서-확인할-것-순서대로">7. 실환경에서 확인할 것
+(순서대로)</h2>
+<div class="tw"><table>
+
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>#</th>
+<th>확인</th>
+<th>방법</th>
+<th>막히는 정도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>R1</td>
+<td>같은 API를 여러 번 부르는지, 페이지당 1행인지, 마지막 페이지도
+나오는지</td>
+<td><code>rest_src</code> → Peek, API 서버 로그</td>
+<td>설계 성립</td>
+</tr>
+<tr class="even">
+<td>R2</td>
+<td>401, 500, 타임아웃에서 Job이 실패하는지, 재시도 기본값</td>
+<td>틀린 토큰으로 실행</td>
+<td>설계 성립</td>
+</tr>
+<tr class="odd">
+<td>R3</td>
+<td>샘플로 만든 스키마로 배열이 펼쳐지는지, 최상위가 배열인 JSON도
+되는지</td>
+<td><code>hd_parse</code> → Peek</td>
+<td>설계 성립</td>
+</tr>
+<tr class="even">
+<td>R4</td>
+<td>사용하는 버킷에 Ingest가 되는지, 컬럼이 이름과 위치 중 무엇으로
+맞춰지는지</td>
+<td>테이블 1개 적재</td>
+<td>설계 성립 (C03과 같음)</td>
+</tr>
+<tr class="odd">
+<td>R5</td>
+<td>128 KB가 넘는 <code>json_doc</code>이 넘어가는지, 환경변수가
+통하는지</td>
+<td>큰 페이지로 실행</td>
+<td>큰 응답일 때</td>
+</tr>
+<tr class="even">
+<td>R6</td>
+<td>한글이 깨지지 않는지, 타입을 LongVarChar와 LongNVarChar 중 무엇으로
+할지</td>
+<td>한글 값이 든 응답</td>
+<td>운영</td>
+</tr>
+<tr class="odd">
+<td>R7</td>
+<td>값이 null이거나 항목이 빠진 행, 빈 배열의 결과</td>
+<td>해당 샘플</td>
+<td>운영</td>
+</tr>
+<tr class="even">
+<td>R8</td>
+<td>큰 숫자와 소수가 <code>JSON.toJson</code> 뒤에도 같은지</td>
+<td>원본과 비교</td>
+<td>금액 항목</td>
+</tr>
+</tbody>
+</table></div>
+<p>R1, R2는 기존 통합 PoC 목록의 C21, R3은 C24에 해당한다. API 원천을
+쓰면 둘 다 P3에서 P1으로 올린다.</p>
+<h2 id="8-기존-자료에서-바로잡을-것">8. 기존 자료에서 바로잡을 것</h2>
+<div class="tw"><table>
+
+
+
+
+
+<thead>
+<tr class="header">
+<th>자료</th>
+<th>지금</th>
+<th>바로잡음</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Flow_Stage_조사서 9.1 REST, B 표</td>
+<td>Pagination condition을 "종료 조건"이라고 적음</td>
+<td>문서 예제(<code>next != null</code>, <code>size() == 100</code>)로
+보면 <strong>참인 동안 계속하는 조건</strong>이다. 문서에 뜻을 풀어 쓴
+문장은 없음</td>
+</tr>
+<tr class="even">
+<td>같은 표 A8</td>
+<td>예시 <code>RESPONSE_BODY["code"]</code></td>
+<td>예제 4는 <code>RESPONSE_STATUS["code"]</code>. 화면에서 확인</td>
+</tr>
+<tr class="odd">
+<td>Flow_Stage_조사서 9.6 Hierarchical Data, A17</td>
+<td>"JSON은 문자열로 넣고 BRONZE에서 펼치기가 단순"</td>
+<td>JSON이 <strong>전송 형식일 뿐인 REST 원천</strong>은 Flow 안에서
+펼친다(설계 결정). 원천이 JSON을 값으로 저장한 컬럼이면 기존 권고
+유지</td>
+</tr>
+<tr class="even">
+<td>같은 표, REST step</td>
+<td>옵션 설명이 짧음</td>
+<td>Abort job on error, 타임아웃 기본 5초(최대 30분), 요청 본문 최대 10
+MB 추가</td>
+</tr>
+</tbody>
+</table></div>
+<p>문서 예제를 그대로 베끼지 않는다. 예제 3의 완성 식에는
+<code>?limit=</code>가 빠져 있고, 예제 4는 <code>RESPONSE_BODIES</code>
+전체를 내보내 토큰 발급 응답까지 행에 담긴다 📄. 토큰을 먼저 받는 API는
+마지막 요청만 <code>JSON.toJson(RESPONSE_BODIES[2])</code>처럼 고른다
+🔎.</p>
+<h2 id="9-근거-문서">9. 근거 문서</h2>
+<ul>
+<li>REST: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/rest-operator.html">개요</a>,
+<a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/rest-operator-stage-tab.html">Stage
+탭</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/examples_REST_stage.html">예제
+4개</a></li>
+<li>Hierarchical Data: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/xmlstage_addingjobs.html">Flow에
+추가</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/xmlstage--propertiestab.html">실행
+속성</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.usage.doc/topics/outputstep.html">Output
+step</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.usage.doc/topics/mapping.html">매핑
+표</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/mappingcandidatedetermination.html">매핑
+후보</a></li>
+<li>JSON: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/json_creatingschemalibrary.html">스키마
+만들기</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/xml_json_parsingstep.html">JSON
+Parser</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/json_parser_validation_rules.html">검증
+규칙</a></li>
+<li>REST step: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/rest_settings_connection.html">General</a>,
+<a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/rest_settings_request.html">Request</a>,
+<a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/rest_settings_response.html">Response</a>,
+<a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/rest_outputschemaofthehttprequestbody.html">출력
+구조</a></li>
+<li>공통: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.adref.doc/topics/r_deeadvrf_Transport_Blocks.html">블록
+크기 환경변수</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/manage-environment-variables.html">환경변수
+설정</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/using_parameters.html">파라미터
+넣기</a>, <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/c_deeref_Stage_Page_switch_stage.html">Switch</a>,
+<a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/dstage/dsnav/topics/reject-links.html">Reject
+목록</a></li>
+<li>watsonx.data: <a
+href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/conn-watsonxd.html">Presto
+연결과 쓰기 모드</a>, <a
+href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-datastage/datastage-known-issues.html">Known
+issues</a></li>
+</ul>
+</body></html>
