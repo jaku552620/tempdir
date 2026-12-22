@@ -1,0 +1,1168 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>위키 기반 RAW 범용 적재 Flow 설계</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2733;background:#fff;max-width:880px;margin:0 auto;padding:20px 16px 60px;line-height:1.65;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:1.5em;line-height:1.35}h2{margin-top:2em;padding-top:.5em;border-top:2px solid #0C2340;font-size:1.3em}h3{margin-top:1.6em;font-size:1.1em}
+.tw{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;font-size:.9em;min-width:560px;width:100%}th,td{border:1px solid #cfd6df;padding:6px 9px;vertical-align:top;text-align:left}th{background:#eef1f6}
+code{background:#f1f4f8;padding:1px 4px;border-radius:3px;font-size:.9em}pre{overflow-x:auto;background:#f1f4f8;padding:12px;font-size:.8em}pre code{background:none;padding:0}
+figure{margin:1em 0}svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto}figcaption{display:none}@media(max-width:600px){figure{overflow-x:auto}figure svg{width:560px;max-width:none}}.jump{background:#e9f5f7;border-left:4px solid #007E99;padding:10px 14px}figure.wide{overflow-x:auto}figure.wide svg{max-width:none}@media(max-width:600px){figure.wide svg{width:840px}}</style>
+</head><body><h1 id="1단계-위키만-보고-만든-raw-범용-적재-flow-설계">1단계: 위키만
+보고 만든 RAW 범용 적재 Flow 설계</h1>
+<ul>
+<li><p>근거로 쓴 것: 기술 위키의 정리 페이지. 세부 확인에만
+위키의 조사 원자료를 검색함. 기존 설계 문서는 이 단계에서 참고하지 않음.</p></li>
+<li><p>"Ingest가 표준", "base_dt DELETE 후 Append" 같은 기존 결론을
+알고 있는 상태에서 작성했으므로, 아래에는 위키 근거가 있는 것과 없는 것을
+구분해 적음.</p></li>
+<li><p>표기:
+<code>문서확인</code>·<code>실환경검증</code>·<code>추정</code>은 위키가
+단 태그. <code>공백</code>은 위키에서 답을 찾지 못한 것.
+<code>설계자 판단</code>은 위키가 아니라 작성자의 일반 지식이나
+선택.</p></li>
+<li><strong>그림은 <a href="#sec8">8장</a>(Flow)과 <a
+href="#sec9">9장</a>(메타 읽기·Loop·조건까지 포함한 전체)에
+있음.</strong> 비교 후 고친 판이라 1~7장과 값이 다르면 8·9장을
+따름.</li>
+</ul>
+<h2 id="1-결론">1. 결론</h2>
+<p>원천 DB 종류마다 적재 Flow 1개, 거기에 재실행용 삭제 Flow 1개를
+붙인다.</p>
+<pre><code>Job A  raw_delete_base_dt   (base_dt 구간 삭제, 재실행 대비)
+  [Row Generator 1 row] --&gt; [watsonx.data Presto : Static statement DELETE]
+
+Job B  raw_load_generic     (범용 적재, RCP)
+  [Source connector : SELECT] --&gt; [Transformer : add 4 columns] --&gt; [watsonx.data Presto : Ingest + Append]
+        RCP on                        RCP on</code></pre>
+<p>실행 순서는 Pipeline에서 A 성공 후 B. Job 하나로 모든 원천을 처리할
+수는 없다. 커넥터 종류가 Stage에 고정되므로 "DB 종류별 1개"가 최소
+단위다(<code>추정</code>, <a
+href="pages/components/db-connector-common.md">DB 커넥터 공통</a>).
+아래는 위키에 정보가 가장 많은 Oracle을 대표로 적었다.</p>
+<h2 id="2-job-b-적재-flow">2. Job B: 적재 Flow</h2>
+<h3 id="21-원천-oracle-database-for-datastage">2.1 원천: Oracle Database
+for DataStage</h3>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>속성</th>
+<th>값</th>
+<th>위키 근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>커넥터 판</td>
+<td>Oracle Database for DataStage (일반판 아님)</td>
+<td><code>문서확인</code> oracle-connector.md</td>
+</tr>
+<tr class="even">
+<td>Read mode</td>
+<td>Select</td>
+<td><code>문서확인</code> oracle-connector.md K4</td>
+</tr>
+<tr class="odd">
+<td>Generate SQL at runtime</td>
+<td>No, Select statement 직접 입력</td>
+<td><code>문서확인</code> K4</td>
+</tr>
+<tr class="even">
+<td>Select statement</td>
+<td><code>SELECT * FROM #p_src_schema#.#p_src_table# WHERE #p_where#</code></td>
+<td>WHERE에 Job 파라미터를 넣는 방식은 <code>추정</code>
+db-connector-common.md. 테이블명 자리에도 되는지는
+<code>공백</code></td>
+</tr>
+<tr class="odd">
+<td>Enable partitioned reads</td>
+<td>큰 테이블만 Yes, 방식은 Rowid range(기본값)</td>
+<td><code>문서확인</code> K5. 필요한 원천 권한은 문서 없음</td>
+</tr>
+<tr class="even">
+<td>Table name for partitioned reads</td>
+<td><code>#p_src_schema#.#p_src_table#</code></td>
+<td>속성은 <code>문서확인</code>, 파라미터 사용은 <code>공백</code></td>
+</tr>
+<tr class="odd">
+<td>Prefetch row count</td>
+<td>테이블 폭에 따라 조정</td>
+<td>속성은 <code>문서확인</code> K6, 권장값은 <code>공백</code></td>
+</tr>
+<tr class="even">
+<td>query timeout</td>
+<td>기본 300초에 걸리지 않게 크게</td>
+<td>기본값 <code>문서확인</code>, 긴 fetch에 적용되는지는
+<code>추정</code>(PoC C04)</td>
+</tr>
+<tr class="odd">
+<td>Output RCP</td>
+<td>켬. 컬럼 정의 없음</td>
+<td>설정 위치 <code>문서확인</code>. 원천 커넥터의 컬럼을 완전히 비워도
+되는지는 <code>공백</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>SQL Server·PostgreSQL·MySQL은 읽기 모드와 배열 크기 문서가 아예
+없다(<code>문서 없음</code>). 큰 테이블은 WHERE로 나눠 여러 번 실행하는
+대안만 있다(<code>추정</code>, C06). PostgreSQL은 10만 행 이상에서
+타임아웃 가능, <code>APT_RECORD_TIMEOUT</code>
+증가(<code>문서확인</code>, datastage-known-issues.md).</p>
+<h3 id="22-시스템-컬럼-transformer">2.2 시스템 컬럼: Transformer</h3>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>출력 컬럼</th>
+<th>식</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>btch_id</td>
+<td><code>p_btch_id</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>ld_dtm</td>
+<td><code>p_ld_dtm</code>을 timestamp로 변환</td>
+<td>현재 시각 함수 이름과 변환 함수 이름은 <code>공백</code>. 그래서
+시각을 Pipeline에서 받게 함</td>
+</tr>
+<tr class="odd">
+<td>src_sys_cd</td>
+<td><code>p_src_sys_cd</code></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>base_dt</td>
+<td><code>p_base_dt</code>를 date로 변환</td>
+<td>변환 함수 이름은 <code>공백</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>출력 링크 RCP를 켜서 원천 컬럼은 정의 없이 통과시킨다.
+<code>문서확인</code> transformer-stage.md</li>
+<li>식에서 Job 파라미터를 쓰는 것은 <code>추정</code>(일반 관행)으로
+적혀 있다.</li>
+<li>원천 컬럼을 참조하지 않으므로 "식에 쓰는 입력 컬럼은 명시해야
+한다"는 RCP 규칙에 걸리지 않는다. <code>설계자 판단</code></li>
+<li><strong>위키와 부딪히는 곳:</strong> transformer-stage.md와 설계
+영향 페이지는 RAW 범용 Job에 중간 Stage를 넣지 말라고
+한다(<code>추정</code>). 이 권고는 시스템 컬럼 요구를 고려하지 않았다.
+위키에는 "RCP Flow에 상수 컬럼을 붙이는 법"이 없어서 이 요구를
+우선했다.</li>
+<li>대안: SELECT에 <code>t.*, '...' AS btch_id</code>처럼 붙이면
+Transformer가 필요 없다. 위키에 비교가 없어 예비안으로 둔다. Column
+Generator는 값 지정 방법이 문서에 없어 제외.</li>
+</ul>
+<h3 id="23-타깃-ibm-watsonxdata-presto">2.3 타깃: IBM watsonx.data
+Presto</h3>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>속성</th>
+<th>값</th>
+<th>위키 근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Write mode</td>
+<td><strong>Ingest</strong> (스토리지에 직접 쓰고 메타스토어에 등록,
+Presto 엔진 미사용)</td>
+<td><code>문서확인</code> watsonx-data-presto-connector.md K7</td>
+</tr>
+<tr class="even">
+<td>Table action</td>
+<td><strong>Append</strong></td>
+<td><code>문서확인</code> K8</td>
+</tr>
+<tr class="odd">
+<td>테이블</td>
+<td><code>#p_tgt_catalog#</code> / <code>#p_tgt_schema#</code> /
+<code>#p_tgt_table#</code></td>
+<td>속성 <code>문서확인</code>, 파라미터 사용은 <code>공백</code></td>
+</tr>
+<tr class="even">
+<td>Reject 링크</td>
+<td>없음. 오류는 Job 실패로 처리</td>
+<td><code>문서확인</code> 지원 목록에 없음</td>
+</tr>
+<tr class="odd">
+<td>Partition type</td>
+<td><code>공백</code> (권장값 없음)</td>
+<td>속성만 <code>문서확인</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>쓰지 않는 것: <strong>Replace</strong>는 스키마가 바뀔 수 있어 DDL
+선생성과 충돌, <strong>Truncate</strong>는 다른 base_dt까지 지움,
+<strong>Create</strong>는 테이블이 있으면 오류,
+<strong>Merge/Update</strong>는 테이블마다 키가 필요하고 Presto를 거침.
+앞의 셋의 동작은 <code>문서확인</code>.</p>
+<p>주의: Append는 <strong>테이블이 없으면 만들어
+버린다</strong>(<code>문서확인</code>). 테이블명 파라미터를 잘못 넘기면
+오류 대신 새 테이블이 생기므로, 적재 전에 대상 존재 확인이 필요하다. Job
+A의 DELETE가 없는 테이블에서 실패하면 이 확인을 겸한다.
+<code>설계자 판단</code></p>
+<h2 id="3-job-a-재실행용-삭제-flow">3. Job A: 재실행용 삭제 Flow</h2>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>속성</th>
+<th>위키 근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Row Generator</td>
+<td>Number of records = 1 (기본 10), 순차 실행</td>
+<td><code>문서확인</code> debugging-stages.md. 이것으로 SQL 커넥터를
+부르는 용법은 <code>추정</code></td>
+</tr>
+<tr class="even">
+<td>watsonx.data Presto</td>
+<td>Write mode = Static statement,
+<code>DELETE FROM #cat#.#sch#.#tbl# WHERE base_dt = DATE '#p_base_dt#'</code></td>
+<td>모드는 <code>문서확인</code> K7. 입력 1행당 1회 실행인지는
+<code>공백</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>적재 Stage의 Before SQL에 DELETE를 넣으면 Job이 하나로 끝나지만,
+<strong>Ingest 모드에서 Before SQL이 실행되는지 문서가
+없다</strong>(<code>추정</code>, C03). 그래서 Job을 나눴다.</li>
+<li>DELETE와 Append는 커밋이 2번이다. 그 사이에는 그 base_dt가 비어
+보인다. 적재가 실패하면 A부터 다시 돌린다. 되돌리기 방법은
+<code>공백</code>.</li>
+<li>같은 테이블을 동시에 돌리지 않는다. Iceberg 동시 쓰기 미지원
+<code>문서확인</code>.</li>
+</ul>
+<h2 id="4-full과-incr">4. FULL과 INCR</h2>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th></th>
+<th>p_where</th>
+<th>재실행</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FULL</td>
+<td><code>1=1</code></td>
+<td>같은 base_dt 삭제 후 전체 다시 적재</td>
+</tr>
+<tr class="even">
+<td>INCR</td>
+<td><code>upd_dtm &gt;= [from] AND upd_dtm &lt; [to]</code></td>
+<td>같은 from/to를 다시 넘겨야 같은 구간이 됨</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Flow는 같고 p_where만 다르다. DB 커넥터에 CDC·증분 모드는 없다.
+<code>문서확인</code>(문서에 없음을 확인)</li>
+<li>from/to를 어디에 기록하고 언제 갱신하는지, 늦게 커밋된 행과 삭제된
+행은 어떻게 잡는지: <code>공백</code>.</li>
+</ul>
+<h2 id="5-job-파라미터">5. Job 파라미터</h2>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>파라미터</th>
+<th>예</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>p_src_schema, p_src_table</td>
+<td>SCM, TB_ORDER</td>
+<td>원천 SELECT, 분할 읽기</td>
+</tr>
+<tr class="even">
+<td>p_where</td>
+<td><code>1=1</code></td>
+<td>원천 SELECT</td>
+</tr>
+<tr class="odd">
+<td>p_tgt_catalog, p_tgt_schema, p_tgt_table</td>
+<td></td>
+<td>타깃, DELETE</td>
+</tr>
+<tr class="even">
+<td>p_btch_id, p_ld_dtm, p_src_sys_cd, p_base_dt</td>
+<td></td>
+<td>Transformer, DELETE</td>
+</tr>
+<tr class="odd">
+<td>원천 연결</td>
+<td>원천별 연결 자산 또는 Flow connection 속성 파라미터</td>
+<td>Flow connection은 모든 속성 파라미터화 가능하지만 Vault 불가
+<code>문서확인</code>. 연결 자산 자체를 파라미터로 바꾸는 법은
+<code>공백</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>파라미터 값은 이름을 포함해 2K를 넘을 수 없다(<code>문서확인</code>,
+pipeline-value-passing.md). SELECT 전체가 아니라 WHERE만 넘기는
+이유다.</li>
+<li>Run DataStage job 노드가 루프 항목을 파라미터로 넘길 수 있다.
+<code>문서확인</code> 동시 실행 수는 Loop의 Parallelism으로 제한한다.
+<code>문서확인</code></li>
+</ul>
+<h2 id="6-따로-처리할-테이블">6. 따로 처리할 테이블</h2>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>조건</th>
+<th>처리</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LOB 컬럼 있음</td>
+<td>별도 그룹. Array size 1 필요, 아니면 실행 실패</td>
+<td><code>문서확인</code> RCP 페이지. 단 Oracle for DataStage에서 Array
+size는 <strong>Bulk load(쓰기) 속성으로만</strong> 적혀 있어 읽기 쪽
+어디에 넣는지 <code>공백</code></td>
+</tr>
+<tr class="even">
+<td>소수 자릿수가 RAW DDL보다 큼</td>
+<td>DDL 정밀도를 원천 이상으로</td>
+<td>decimal_rounding 기본 floor <code>문서확인</code></td>
+</tr>
+<tr class="odd">
+<td>Oracle 외 대용량</td>
+<td>WHERE 분할</td>
+<td><code>추정</code> C06</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-위키로-답하지-못한-것-공백">7. 위키로 답하지 못한 것
+(공백)</h2>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>#</th>
+<th>공백</th>
+<th>막히는 정도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>G1</td>
+<td>RCP 컬럼이 타깃에 이름으로 붙는지 위치로 붙는지 (위키도 C03으로
+등록)</td>
+<td><strong>설계 성립 여부</strong></td>
+</tr>
+<tr class="even">
+<td>G2</td>
+<td>사이트 버킷 유형에서 Ingest가 되는지 (C03)</td>
+<td><strong>설계 성립 여부</strong></td>
+</tr>
+<tr class="odd">
+<td>G3</td>
+<td>RCP Flow에 상수 컬럼을 붙이는 방법과 권장안</td>
+<td>핵심 요구사항</td>
+</tr>
+<tr class="even">
+<td>G4</td>
+<td>base_dt 구간만 바꿔 쓰는 방법(재실행 패턴), Ingest에서 Before SQL
+동작</td>
+<td>핵심 요구사항</td>
+</tr>
+<tr class="odd">
+<td>G5</td>
+<td>원천 커넥터·타깃 테이블명 등 속성에 <code>#param#</code>을 쓸 수
+있는지</td>
+<td>핵심 요구사항</td>
+</tr>
+<tr class="even">
+<td>G6</td>
+<td>증분 구간 저장·갱신, 늦은 커밋, 삭제 감지</td>
+<td>운영</td>
+</tr>
+<tr class="odd">
+<td>G7</td>
+<td>원천 타입과 Iceberg 타입 대응, 대소문자 처리</td>
+<td>운영</td>
+</tr>
+<tr class="even">
+<td>G8</td>
+<td>원천과 타깃 건수를 얻어 비교하는 방법</td>
+<td>운영</td>
+</tr>
+<tr class="odd">
+<td>G9</td>
+<td>연결 자산을 실행할 때마다 바꾸는 방법</td>
+<td>원천이 여럿일 때</td>
+</tr>
+<tr class="even">
+<td>G10</td>
+<td>Transformer의 현재 시각·타입 변환 함수 이름과 문법</td>
+<td>구현</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="sec8"></a></p>
+<h2 id="8-flow-다이어그램-캔버스에-옮겨-그리기용">8. Flow 다이어그램
+(캔버스에 옮겨 그리기용)</h2>
+<ul>
+<li>1~7장은 위키만 보고 쓴 원본 그대로 두었고,
+<strong>이 장은 비교에서 확인된 잘못을 고친 판</strong>이다. 값이 다르면
+이 장을 따른다.</li>
+<li>고친 것: <code>SELECT *</code> → 컬럼 목록
+<code>#p_src_cols#</code>, ld_dtm을 파라미터 대신
+<code>CurrentTimestamp()</code>로.</li>
+<li>그림의 표시: <strong>위키</strong> = 위키 값, <strong>고침</strong>
+= 기존 설계와 비교해 고친 값, <strong>문서</strong> = IBM 5.4 문서로
+보충, <strong>미확인</strong> = 실환경 확인 필요, 표시 없음 = 설계
+선택.</li>
+<li>실환경 캔버스에 그리거나 컴파일해 보지는 않았다. 화면의 속성 이름은
+문서 표기와 조금 다를 수 있다.</li>
+</ul>
+<h3 id="81-캔버스-배치">8.1 캔버스 배치</h3>
+<figure>
+<svg viewBox="0 0 720 292" width="720" height="292" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="캔버스 배치"><defs><marker id="fig1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="8" y="8" width="704" height="124" rx="8" fill="#FAFBFD" stroke="#C9D0DA"/><text x="20" y="29" font-size="12.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">① raw_delete_base_dt  (먼저 실행)</text><rect x="20" y="46" width="165" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="102.5" y="64" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Row Generator Stage»</text><text x="102.5" y="83" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">rg_one</text><text x="102.5" y="100" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">1행 생성</text><line x1="185" y1="79" x2="278" y2="79" stroke="#007E99" stroke-width="2.5" marker-end="url(#fig1)"/><text x="232.5" y="70" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_del</text><rect x="280" y="46" width="190" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="375.0" y="64" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · SQL 실행»</text><text x="375.0" y="83" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_delete</text><text x="375.0" y="100" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">같은 base_dt 삭제</text><line x1="360" y1="132" x2="360" y2="160" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="4 3"/><text x="370" y="151" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">①이 성공하면 ② 실행 (Pipeline 링크 조건)</text><rect x="8" y="160" width="704" height="124" rx="8" fill="#FAFBFD" stroke="#C9D0DA"/><text x="20" y="181" font-size="12.5" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">② src2raw_ora  (범용 적재)</text><rect x="20" y="198" width="165" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="102.5" y="216" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 원천»</text><text x="102.5" y="235" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">ora_src</text><text x="102.5" y="252" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">Oracle for DataStage</text><line x1="185" y1="231" x2="278" y2="231" stroke="#007E99" stroke-width="2.5" marker-end="url(#fig1)"/><text x="232.5" y="222" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_src</text><rect x="280" y="198" width="165" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="362.5" y="216" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="362.5" y="235" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols</text><text x="362.5" y="252" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">시스템 컬럼 4개</text><line x1="445" y1="231" x2="538" y2="231" stroke="#007E99" stroke-width="2.5" marker-end="url(#fig1)"/><text x="492.5" y="222" font-size="10.5" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_raw</text><rect x="540" y="198" width="165" height="66" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.6"/><text x="622.5" y="216" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="622.5" y="235" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw</text><text x="622.5" y="252" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">Ingest + Append</text></svg>
+<figcaption aria-hidden="true">캔버스 배치</figcaption>
+</figure>
+<h3 id="82-적재-flow-src2raw_ora">8.2 적재 Flow: src2raw_ora</h3>
+<figure>
+<svg viewBox="0 0 580 1415" width="580" height="1415" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="적재 Flow 상세"><defs><marker id="fig2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="10.0" y="7" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="26.0" y="18" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="47.0" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">위키 값</text><rect x="95.16" y="7" width="32.0" height="15" rx="7" fill="#FDEBD8" stroke="#9A4A00" stroke-width=".8"/><text x="111.16" y="18" font-size="10" fill="#9A4A00" text-anchor="middle" xml:space="preserve">고침</text><text x="132.16" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">비교 후 고침</text><rect x="208.48" y="7" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="224.48" y="18" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="245.48" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">IBM 문서 보충</text><rect x="329.28" y="7" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="350.28" y="18" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="376.28" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실환경 확인</text><text x="446.43999999999994" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">무표시: 설계 선택</text><rect x="10" y="30" width="560" height="310" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="290.0" y="49" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 원천»</text><text x="290.0" y="67" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">ora_src</text><line x1="10" x2="570" y1="74" y2="74" stroke="#0C2340" stroke-width=".7"/><text x="22" y="88" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">커넥터</text><rect x="528.0" y="77" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="88" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="88" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Oracle Database for DataStage</text><text x="22" y="110" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Connection</text><rect x="528.0" y="99" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="110" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="110" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">원천 연결 (파라미터로 선택)</text><text x="22" y="132" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Read mode</text><rect x="528.0" y="121" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="132" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="132" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Select</text><text x="22" y="154" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Generate SQL</text><rect x="528.0" y="143" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="154" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="154" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">No</text><text x="22" y="176" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Select statement</text><rect x="528.0" y="165" width="32.0" height="15" rx="7" fill="#FDEBD8" stroke="#9A4A00" stroke-width=".8"/><text x="544.0" y="176" font-size="10" fill="#9A4A00" text-anchor="middle" xml:space="preserve">고침</text><text x="148" y="176" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">SELECT #p_src_cols#</text><text x="148" y="193" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">FROM #p_src_schema#.#p_src_table#</text><text x="148" y="210" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">WHERE #p_where#</text><text x="22" y="232" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partitioned reads</text><rect x="528.0" y="221" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="232" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="232" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">대용량만 Yes, Rowid range</text><text x="22" y="254" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Table name (분할)</text><rect x="528.0" y="243" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="254" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="254" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">#p_src_schema#.#p_src_table#</text><text x="22" y="276" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Query timeout</text><rect x="518.0" y="265" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="276" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="276" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">기본 300초보다 크게</text><text x="22" y="298" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">LOB 테이블</text><rect x="528.0" y="287" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="298" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="298" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">이 Job에서 제외, 별도 그룹</text><text x="22" y="320" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Before/After SQL</text><text x="148" y="320" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">사용 안 함</text><line x1="36" y1="340" x2="36" y2="578" stroke="#007E99" stroke-width="3" marker-end="url(#fig2)"/><line x1="36" x2="62" y1="380" y2="380" stroke="#007E99" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="62" y="354" width="508" height="208" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="372" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream · RCP»</text><text x="74" y="390" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_src</text><text x="74" y="410" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><rect x="528.0" y="399" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="410" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="200" y="410" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">켬  (ora_src의 Output 탭)</text><text x="74" y="432" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">정의할 컬럼</text><text x="200" y="432" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">없음 (0개)</text><text x="74" y="454" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">실제 흐르는 컬럼</text><rect x="528.0" y="443" width="32.0" height="15" rx="7" fill="#FDEBD8" stroke="#9A4A00" stroke-width=".8"/><text x="544.0" y="454" font-size="10" fill="#9A4A00" text-anchor="middle" xml:space="preserve">고침</text><text x="200" y="454" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">p_src_cols의 별칭 (소문자)</text><text x="74" y="476" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><rect x="528.0" y="465" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="476" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="200" y="476" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (기본값)</text><text x="74" y="498" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Sort</text><text x="200" y="498" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">안 함</text><text x="74" y="520" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Buffering</text><text x="200" y="520" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">기본값 그대로</text><text x="74" y="542" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">확인할 것</text><rect x="518.0" y="531" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="542" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="200" y="542" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">컬럼 0개로 컴파일되는지</text><rect x="10" y="582" width="560" height="276" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="290.0" y="601" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="290.0" y="619" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols</text><line x1="10" x2="570" y1="626" y2="626" stroke="#0C2340" stroke-width=".7"/><text x="22" y="640" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Execution mode</text><text x="148" y="640" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Parallel</text><text x="22" y="662" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Preserve part.</text><rect x="528.0" y="651" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="662" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="662" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Propagate  (기본값)</text><text x="22" y="684" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Constraint</text><text x="148" y="684" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">없음 (모든 행 통과)</text><text x="22" y="706" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">btch_id =</text><text x="148" y="706" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">p_btch_id</text><text x="22" y="728" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">ld_dtm =</text><rect x="528.0" y="717" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="728" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="728" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">CurrentTimestamp()</text><text x="22" y="750" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">src_sys_cd =</text><text x="148" y="750" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">p_src_sys_cd</text><text x="22" y="772" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">base_dt =</text><rect x="528.0" y="761" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="772" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="772" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">StringToDate(p_base_dt)</text><text x="22" y="794" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">원천 컬럼</text><rect x="528.0" y="783" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="794" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="794" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">손대지 않음 (RCP로 통과)</text><text x="22" y="816" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Reject 링크</text><text x="148" y="816" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">만들지 않음</text><text x="22" y="838" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">확인할 것</text><rect x="518.0" y="827" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="838" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="838" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">식 안의 Job 파라미터 표기법</text><line x1="36" y1="858" x2="36" y2="1147" stroke="#007E99" stroke-width="3" marker-end="url(#fig2)"/><line x1="36" x2="62" y1="898" y2="898" stroke="#007E99" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="62" y="872" width="508" height="259" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="890" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream · RCP»</text><text x="74" y="908" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_raw</text><text x="74" y="928" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><rect x="528.0" y="917" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="928" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="200" y="928" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">켬  (xfm_sys_cols의 Output 탭)</text><text x="74" y="950" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">정의할 컬럼</text><text x="200" y="950" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">btch_id     VarChar    not null</text><text x="200" y="967" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">ld_dtm      Timestamp  not null</text><text x="200" y="984" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">src_sys_cd  VarChar    not null</text><text x="200" y="1001" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">base_dt     Date       not null</text><text x="74" y="1023" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">실제 흐르는 컬럼</text><rect x="528.0" y="1012" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="1023" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="200" y="1023" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">원천 컬럼 전부 + 위 4개</text><text x="74" y="1045" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><rect x="528.0" y="1034" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="1045" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="200" y="1045" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (wxd_raw의 Input 탭)</text><text x="74" y="1067" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Sort</text><text x="200" y="1067" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">안 함</text><text x="74" y="1089" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Buffering</text><text x="200" y="1089" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">기본값 그대로</text><text x="74" y="1111" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">확인할 것</text><rect x="518.0" y="1100" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="1111" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="200" y="1111" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">이름으로 매핑되는지, 위치인지</text><rect x="10" y="1151" width="560" height="254" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="290.0" y="1170" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="290.0" y="1188" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw</text><line x1="10" x2="570" y1="1195" y2="1195" stroke="#0C2340" stroke-width=".7"/><text x="22" y="1209" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">커넥터</text><rect x="528.0" y="1198" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="1209" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="1209" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">IBM watsonx.data Presto</text><text x="22" y="1231" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Write mode</text><rect x="528.0" y="1220" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="1231" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="1231" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Ingest</text><text x="22" y="1253" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Table action</text><rect x="528.0" y="1242" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="1253" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="1253" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Append</text><text x="22" y="1275" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">catalog_name</text><rect x="528.0" y="1264" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="1275" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="1275" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">#p_tgt_catalog#</text><text x="22" y="1297" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">schema_name</text><rect x="528.0" y="1286" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="1297" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="1297" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">#p_tgt_schema#</text><text x="22" y="1319" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">table_name</text><rect x="528.0" y="1308" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="1319" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="148" y="1319" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">#p_tgt_table#</text><text x="22" y="1341" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Before SQL</text><rect x="518.0" y="1330" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="1341" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="1341" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">비움 (삭제는 ① Flow에서)</text><text x="22" y="1363" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Reject 링크</text><rect x="528.0" y="1352" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="1363" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="1363" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">지원 안 함</text><text x="22" y="1385" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">확인할 것</text><rect x="518.0" y="1374" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="1385" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="1385" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">사이트 버킷에서 Ingest 되는지</text></svg>
+<figcaption aria-hidden="true">적재 Flow 상세</figcaption>
+</figure>
+<h3 id="83-삭제-flow-raw_delete_base_dt">8.3 삭제 Flow:
+raw_delete_base_dt</h3>
+<figure>
+<svg viewBox="0 0 580 560" width="580" height="560" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="삭제 Flow 상세"><defs><marker id="fig3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><rect x="10.0" y="7" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="26.0" y="18" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="47.0" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">위키 값</text><rect x="95.16" y="7" width="32.0" height="15" rx="7" fill="#FDEBD8" stroke="#9A4A00" stroke-width=".8"/><text x="111.16" y="18" font-size="10" fill="#9A4A00" text-anchor="middle" xml:space="preserve">고침</text><text x="132.16" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">비교 후 고침</text><rect x="208.48" y="7" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="224.48" y="18" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="245.48" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">IBM 문서 보충</text><rect x="329.28" y="7" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="350.28" y="18" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="376.28" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실환경 확인</text><text x="446.43999999999994" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">무표시: 설계 선택</text><rect x="10" y="30" width="560" height="122" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="290.0" y="49" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Row Generator Stage»</text><text x="290.0" y="67" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">rg_one</text><line x1="10" x2="570" y1="74" y2="74" stroke="#0C2340" stroke-width=".7"/><text x="22" y="88" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Number of records</text><rect x="528.0" y="77" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="88" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="88" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">1   (기본값 10에서 변경)</text><text x="22" y="110" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Execution mode</text><text x="148" y="110" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Sequential</text><text x="22" y="132" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Schema file</text><text x="148" y="132" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">사용 안 함</text><line x1="36" y1="152" x2="36" y2="324" stroke="#007E99" stroke-width="3" marker-end="url(#fig3)"/><line x1="36" x2="62" y1="192" y2="192" stroke="#007E99" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="62" y="166" width="508" height="142" rx="7" fill="#F1FAFB" stroke="#007E99" stroke-width="1.3" stroke-dasharray="6 4"/><text x="74" y="184" font-size="12" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Link · Stream»</text><text x="74" y="202" font-size="13.5" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">lnk_del</text><text x="74" y="222" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RCP</text><text x="200" y="222" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">끔</text><text x="74" y="244" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">정의할 컬럼</text><text x="200" y="244" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">dummy  Integer  not null</text><text x="74" y="266" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">역할</text><rect x="518.0" y="255" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="266" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="200" y="266" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">SQL을 1번 부르는 신호. 값은 안 씀</text><text x="74" y="288" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Partition type</text><rect x="528.0" y="277" width="32.0" height="15" rx="7" fill="#E6EAFB" stroke="#1428A0" stroke-width=".8"/><text x="544.0" y="288" font-size="10" fill="#1428A0" text-anchor="middle" xml:space="preserve">문서</text><text x="200" y="288" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Auto  (기본값)</text><rect x="10" y="328" width="560" height="222" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.8"/><text x="290.0" y="347" font-size="12" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · SQL 실행»</text><text x="290.0" y="365" font-size="14.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_delete</text><line x1="10" x2="570" y1="372" y2="372" stroke="#0C2340" stroke-width=".7"/><text x="22" y="386" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">커넥터</text><rect x="528.0" y="375" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="386" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="386" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">IBM watsonx.data Presto</text><text x="22" y="408" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Execution mode</text><rect x="518.0" y="397" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="408" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="408" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Sequential  (중복 실행 방지)</text><text x="22" y="430" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Write mode</text><rect x="528.0" y="419" width="32.0" height="15" rx="7" fill="#E3F3EA" stroke="#1F6F43" stroke-width=".8"/><text x="544.0" y="430" font-size="10" fill="#1F6F43" text-anchor="middle" xml:space="preserve">위키</text><text x="148" y="430" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">Static statement</text><text x="22" y="452" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">SQL</text><text x="148" y="452" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">DELETE FROM #p_tgt_catalog#</text><text x="148" y="469" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">  .#p_tgt_schema#.#p_tgt_table#</text><text x="148" y="486" font-size="11.5" fill="#0C2340" text-anchor="start" font-family="Consolas, Menlo, monospace" xml:space="preserve">WHERE base_dt = DATE &#x27;#p_base_dt#&#x27;</text><text x="22" y="508" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Presto 엔진</text><rect x="528.0" y="497" width="32.0" height="15" rx="7" fill="#FDEBD8" stroke="#9A4A00" stroke-width=".8"/><text x="544.0" y="508" font-size="10" fill="#9A4A00" text-anchor="middle" xml:space="preserve">고침</text><text x="148" y="508" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">Java 엔진 사용 (C++는 DELETE 불가)</text><text x="22" y="530" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">확인할 것</text><rect x="518.0" y="519" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="539.0" y="530" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="148" y="530" font-size="11.5" fill="#0C2340" text-anchor="start" xml:space="preserve">행 1개당 SQL이 1번만 도는지</text></svg>
+<figcaption aria-hidden="true">삭제 Flow 상세</figcaption>
+</figure>
+<h3 id="84-link에-넣을-속성">8.4 Link에 넣을 속성</h3>
+<p>Link 속성은 한 곳에 모여 있지 않다. <strong>RCP는 앞 Stage의 Output
+탭</strong>, <strong>파티셔닝은 뒤 Stage의 Input 탭</strong>에서
+정한다.</p>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>속성</th>
+<th>어디서</th>
+<th>lnk_src</th>
+<th>lnk_raw</th>
+<th>lnk_del</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>앞 → 뒤 Stage</td>
+<td>캔버스</td>
+<td>ora_src → xfm_sys_cols</td>
+<td>xfm_sys_cols → wxd_raw</td>
+<td>rg_one → wxd_delete</td>
+</tr>
+<tr class="even">
+<td>스테레오타입</td>
+<td>-</td>
+<td>«Link · Stream · RCP»</td>
+<td>«Link · Stream · RCP»</td>
+<td>«Link · Stream»</td>
+</tr>
+<tr class="odd">
+<td>RCP</td>
+<td>앞 Stage, Output 탭</td>
+<td>켬</td>
+<td>켬</td>
+<td>끔</td>
+</tr>
+<tr class="even">
+<td>정의할 컬럼</td>
+<td>앞 Stage, Output 탭</td>
+<td>없음</td>
+<td>시스템 컬럼 4개</td>
+<td>dummy 1개</td>
+</tr>
+<tr class="odd">
+<td>Constraint</td>
+<td>Transformer, Output 탭</td>
+<td>해당 없음</td>
+<td>없음</td>
+<td>해당 없음</td>
+</tr>
+<tr class="even">
+<td>Partition type</td>
+<td>뒤 Stage, Input 탭</td>
+<td>Auto</td>
+<td>Auto</td>
+<td>Auto</td>
+</tr>
+<tr class="odd">
+<td>Sort</td>
+<td>뒤 Stage, Input 탭</td>
+<td>안 함</td>
+<td>안 함</td>
+<td>안 함</td>
+</tr>
+<tr class="even">
+<td>Buffering</td>
+<td>앞뒤 Stage의 Advanced</td>
+<td>기본값</td>
+<td>기본값</td>
+<td>기본값</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>적재 Flow의 두 Link는 RCP를 <strong>모두</strong> 켜야 한다.
+하나라도 꺼지면 원천 컬럼이 넘어가지 않는다.</li>
+<li><code>lnk_raw</code>에 정의하는 4개 컬럼은 아래와 같다. VarChar
+길이는 RAW DDL 규칙에 맞춘다(여기서는 정하지 않음).</li>
+</ul>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>컬럼</th>
+<th>타입</th>
+<th>Null</th>
+<th>식</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>btch_id</td>
+<td>VarChar</td>
+<td>불가</td>
+<td><code>p_btch_id</code></td>
+</tr>
+<tr class="even">
+<td>ld_dtm</td>
+<td>Timestamp</td>
+<td>불가</td>
+<td><code>CurrentTimestamp()</code></td>
+</tr>
+<tr class="odd">
+<td>src_sys_cd</td>
+<td>VarChar</td>
+<td>불가</td>
+<td><code>p_src_sys_cd</code></td>
+</tr>
+<tr class="even">
+<td>base_dt</td>
+<td>Date</td>
+<td>불가</td>
+<td><code>StringToDate(p_base_dt)</code>, 값 형식
+<code>yyyy-mm-dd</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CurrentTimestamp()</code>의 시간대가 한국 시각인지, Transformer
+식 안에서 파라미터를 <code>p_btch_id</code>로 쓰는지
+<code>#p_btch_id#</code>로 쓰는지는 실환경에서 확인한다.</p>
+<h3 id="85-stage-스테레오타입">8.5 Stage 스테레오타입</h3>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>스테레오타입</th>
+<th>뜻</th>
+<th>Link 규칙</th>
+<th>이 설계의 Stage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>«Connector Stage · 원천»</td>
+<td>외부 DB를 읽는 시작점</td>
+<td>입력 0, 출력 1</td>
+<td>ora_src</td>
+</tr>
+<tr class="even">
+<td>«Transformer Stage»</td>
+<td>행마다 식을 계산</td>
+<td>입력 1, 출력 1개 이상</td>
+<td>xfm_sys_cols</td>
+</tr>
+<tr class="odd">
+<td>«Connector Stage · 대상»</td>
+<td>테이블에 쓰는 끝점</td>
+<td>입력 1, 출력 0</td>
+<td>wxd_raw</td>
+</tr>
+<tr class="even">
+<td>«Row Generator Stage»</td>
+<td>정한 행 수만큼 만드는 시작점</td>
+<td>입력 0, 출력 1</td>
+<td>rg_one</td>
+</tr>
+<tr class="odd">
+<td>«Connector Stage · SQL 실행»</td>
+<td>데이터를 쓰지 않고 SQL만 실행</td>
+<td>입력 1, 출력 0</td>
+<td>wxd_delete</td>
+</tr>
+</tbody>
+</table></div>
+<p>링크 개수는 이 설계에서 쓰는 모양이다. 앞의 세 가지는 기존 RAW 존
+설계도에서 쓰던 이름이고, 뒤의 두 가지는 이번에 추가했다.</p>
+<h3 id="86-link-스테레오타입">8.6 Link 스테레오타입</h3>
+<div class="tw"><table>
+
+<thead>
+<tr class="header">
+<th>스테레오타입</th>
+<th>뜻</th>
+<th>이 설계</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>«Link · Stream»</td>
+<td>행이 앞에서 뒤로 흐르는 기본 연결. 컬럼을 직접 정의</td>
+<td>lnk_del</td>
+</tr>
+<tr class="even">
+<td>«Link · Stream · RCP»</td>
+<td>기본 연결 + 정의하지 않은 컬럼도 실행할 때 통과</td>
+<td>lnk_src, lnk_raw</td>
+</tr>
+<tr class="odd">
+<td>«Link · Reference»</td>
+<td>Lookup이 참조 데이터를 읽는 연결</td>
+<td>없음</td>
+</tr>
+<tr class="even">
+<td>«Link · Reject»</td>
+<td>처리하지 못한 행을 보내는 연결</td>
+<td>없음 (watsonx.data 커넥터 미지원)</td>
+</tr>
+</tbody>
+</table></div>
+<p>뒤의 두 가지는 이 Flow에 없지만, 다른 Flow를 그릴 때 같은 이름을
+쓰도록 적어 둔다.</p>
+<h3 id="87-job-파라미터-5장에서-바뀐-것">8.7 Job 파라미터 (5장에서 바뀐
+것)</h3>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>파라미터</th>
+<th>변경</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>p_src_cols</td>
+<td>추가</td>
+<td><code>LOT_ID AS "lot_id", QTY AS "qty"</code></td>
+</tr>
+<tr class="even">
+<td>p_ld_dtm</td>
+<td>삭제</td>
+<td>Transformer에서 계산</td>
+</tr>
+</tbody>
+</table></div>
+<p>나머지는 5장과 같다. Pipeline에서 넘기는 파라미터 값은 이름을 포함해
+2K가 한도라서, 컬럼이 많은 테이블은 <code>p_src_cols</code>가 넘칠 수
+있다. 그때는 한도 상향, SQL 파일 경로, 원천 View 중에서 고른다.</p>
+<h3 id="88-그리는-순서">8.8 그리는 순서</h3>
+<ol type="1">
+<li>Flow <code>src2raw_ora</code>를 만들고 8.7과 5장의 파라미터를 먼저
+등록한다.</li>
+<li>Stage 3개를 놓고 Link 2개로 잇는다. 이름은 그림대로 바꾼다.</li>
+<li><code>ora_src</code>에 연결과 SQL을 넣고 Output 탭에서 RCP를
+켠다.</li>
+<li><code>xfm_sys_cols</code>의 Output 탭에서 RCP를 켜고 컬럼 4개와 식을
+넣는다.</li>
+<li><code>wxd_raw</code>에 연결, Ingest, Append, 테이블 파라미터를
+넣는다.</li>
+<li>컴파일한다. 여기서 막히면 <code>lnk_src</code>의 컬럼 0개가 첫 번째
+의심 지점이다.</li>
+<li><code>raw_delete_base_dt</code>도 같은 방식으로 만든다. Pipeline에서
+이것이 성공한 뒤 적재 Flow의 Job을 실행한다.</li>
+</ol>
+<p><a id="sec9"></a></p>
+<h2 id="9-raw-범용-적재-전체-그림-메타-읽기-loop-조건-포함">9. RAW 범용
+적재 전체 그림 (메타 읽기, Loop, 조건 포함)</h2>
+<ul>
+<li>8장의 Flow 2개를 <strong>바깥의 Pipeline이 메타
+테이블을 읽어 테이블마다 실행하는 과정</strong>까지 한 장에 그렸다.</li>
+<li>반복 구조는 기존 RAW 설계(우선순위 → 원천 → 그룹 → 테이블)를 따랐다.
+노드 이름과 조건은 이번에 정했다.</li>
+<li><strong>메타를 읽고 쓰는 방법은 아직 정해지지 않았다.</strong>
+그림의 «메타 조회 노드»와 «메타 기록 노드»는 팔레트에 있는 이름이 아니라
+자리 표시이고, 후보는 9.4에 있다.</li>
+<li>실환경에서 그리거나 실행해 보지는 않았다. <strong>미확인</strong>
+표시는 실환경에서 봐야 하는 곳이다.</li>
+</ul>
+<h3 id="91-전체-그림">9.1 전체 그림</h3>
+<figure class="wide"><svg viewBox="0 0 840 1498" width="840" height="1498" xmlns="http://www.w3.org/2000/svg" font-family="Malgun Gothic, 맑은 고딕, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" role="img" aria-label="RAW 범용 적재 전체 Pipeline"><defs><marker id="pn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0C2340"/></marker><marker id="pg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F7A45"/></marker><marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B3261E"/></marker><marker id="pb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2F5DA8"/></marker><marker id="pk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6573"/></marker><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#007E99"/></marker></defs><rect width="100%" height="100%" fill="#fff"/><text x="8" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">선:</text><line x1="30" x2="52" y1="14" y2="14" stroke="#0C2340" stroke-width="2.5"/><text x="57" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실행 순서</text><line x1="123.16" x2="145.16" y1="14" y2="14" stroke="#007E99" stroke-width="2.5"/><text x="150.16" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">목록·데이터</text><line x1="227.32" x2="249.32" y1="14" y2="14" stroke="#1F7A45" stroke-width="2.5"/><text x="254.32" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">성공</text><line x1="292.32" x2="314.32" y1="14" y2="14" stroke="#B3261E" stroke-width="2.5"/><text x="319.32" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실패·중단</text><line x1="385.48" x2="407.48" y1="14" y2="14" stroke="#2F5DA8" stroke-width="2.5" stroke-dasharray="4 3"/><text x="412.48" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">메타 읽기·쓰기</text><rect x="510.79999999999995" y="7" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="531.8" y="18" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="558.8" y="18" font-size="11" fill="#5b6573" text-anchor="start" xml:space="preserve">실환경 확인 필요. 점선 상자 = 반복</text><rect x="8" y="34" width="140" height="1236" rx="9" fill="#EEF3FB" stroke="#2F5DA8" stroke-width="1.5"/><text x="20" y="54" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«메타 테이블»</text><text x="20" y="71" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">PostgreSQL</text><rect x="164" y="34" width="660" height="472" rx="9" fill="#FAFBFD" stroke="#0C2340" stroke-width="1.8"/><text x="176" y="52" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Pipeline»</text><text x="248.4" y="52" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">seq_raw_daily</text><text x="360.71840000000003" y="52" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">RAW 전체. 입력: base_dt, btch_id</text><rect x="196" y="66" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="291.0" y="83" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 조회 노드»</text><text x="291.0" y="101" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">meta_prio</text><text x="291.0" y="117" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">우선순위 목록</text><rect x="350.0" y="65" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="371.0" y="76" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="95" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">원천 정보</text><text x="20" y="111" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">사용 중인 우선순위</text><path d="M148,98 L195,98" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><rect x="590" y="66" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="685.0" y="83" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run Bash script 노드»</text><text x="685.0" y="101" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">alert_empty</text><text x="685.0" y="117" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">대상 0건 알림</text><rect x="744.0" y="65" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="765.0" y="76" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><path d="M386,96 L589,96" fill="none" stroke="#B3261E" stroke-width="1.8" marker-end="url(#pr)"/><rect x="456.84" y="79" width="62.32" height="15" rx="3" fill="#fff" opacity=".93"/><text x="488" y="90" font-size="11" fill="#B3261E" text-anchor="middle" font-weight="bold" xml:space="preserve">목록이 0건</text><path d="M250,126 L250,157" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="257" y="135" width="164.4" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260" y="146" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">목록 1건 이상 → List input</text><rect x="178" y="158" width="632" height="226" rx="9" fill="#F3F7FD" stroke="#2F5DA8" stroke-width="1.8" stroke-dasharray="7 4"/><text x="190" y="176" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Loop in sequence 노드»</text><text x="343.36" y="176" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">lp_prio</text><text x="409.37760000000003" y="176" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">우선순위 1 → 2 → …</text><rect x="196" y="188" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="291.0" y="205" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 조회 노드»</text><text x="291.0" y="223" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">meta_src</text><text x="291.0" y="239" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">그 순위의 원천 목록</text><rect x="350.0" y="187" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="371.0" y="198" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="217" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">원천 정보</text><text x="20" y="233" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">원천·DB 종류·상한</text><path d="M148,220 L195,220" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><path d="M250,248 L250,277" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="257" y="256" width="67.6" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260" y="267" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">List input</text><rect x="192" y="278" width="604" height="96" rx="9" fill="#F1FAFB" stroke="#007E99" stroke-width="1.8" stroke-dasharray="7 4"/><text x="204" y="296" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Loop in parallel 노드»</text><text x="357.36" y="296" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">lp_src</text><text x="415.6608" y="296" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">같은 순위 원천은 동시에</text><rect x="300" y="304" width="230" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="415.0" y="321" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run Pipelines job 노드»</text><text x="415.0" y="339" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">run_src</text><text x="415.0" y="355" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">원천 1개를 하위 Pipeline에 맡김</text><path d="M250,384 L250,421" fill="none" stroke="#0C2340" stroke-width="1.8" marker-end="url(#pn)"/><rect x="257" y="396" width="80.8" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260" y="407" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">Loop가 끝나면</text><rect x="196" y="422" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="291.0" y="439" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 조회 노드»</text><text x="291.0" y="457" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">chk_result</text><text x="291.0" y="473" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">실패 수 = 대상 − 성공</text><rect x="350.0" y="421" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="371.0" y="432" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="451" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">실행 기록</text><text x="20" y="467" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">오늘 성공한 테이블 수</text><path d="M148,454 L195,454" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><rect x="420" y="422" width="180" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="510.0" y="439" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Set user variables 노드»</text><text x="510.0" y="457" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">set_result</text><text x="510.0" y="473" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">raw_fail_cnt를 결과로 공개</text><path d="M386,436 L419,436" fill="none" stroke="#0C2340" stroke-width="1.8" marker-end="url(#pn)"/><rect x="634" y="422" width="176" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="722.0" y="439" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run Bash script 노드»</text><text x="722.0" y="457" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">alert_fail</text><text x="722.0" y="473" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">실패 테이블 알림</text><rect x="774.0" y="421" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="795.0" y="432" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><path d="M386,474 L403,474 L403,494 L722,494 L722,483" fill="none" stroke="#B3261E" stroke-width="1.8" marker-end="url(#pr)"/><rect x="467.72" y="487" width="104.56" height="15" rx="3" fill="#fff" opacity=".93"/><text x="520" y="498" font-size="11" fill="#B3261E" text-anchor="middle" font-weight="bold" xml:space="preserve">raw_fail_cnt &gt; 0</text><path d="M530,334 L832,334 L832,560 L825,560" fill="none" stroke="#0C2340" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#pn)"/><rect x="552.8" y="317" width="274.4" height="15" rx="3" fill="#fff" opacity=".93"/><text x="690" y="328" font-size="11" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">호출: src_sys_cd, max_conc, base_dt, btch_id</text><rect x="164" y="526" width="660" height="744" rx="9" fill="#FAFBFD" stroke="#0C2340" stroke-width="1.8"/><text x="176" y="544" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Pipeline»</text><text x="248.4" y="544" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">seq_raw_src</text><text x="345.2848" y="544" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">원천 1개. 원천마다 같은 것을 다시 씀</text><rect x="196" y="556" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="291.0" y="573" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 조회 노드»</text><text x="291.0" y="591" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">meta_grp</text><text x="291.0" y="607" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">그 원천의 실행 그룹 목록</text><rect x="350.0" y="555" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="371.0" y="566" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="585" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">수집 대상</text><text x="20" y="601" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">실행 그룹</text><path d="M148,588 L195,588" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><path d="M250,616 L250,643" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="257" y="623" width="67.6" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260" y="634" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">List input</text><rect x="178" y="644" width="632" height="616" rx="9" fill="#F3F7FD" stroke="#2F5DA8" stroke-width="1.8" stroke-dasharray="7 4"/><text x="190" y="662" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Loop in sequence 노드»</text><text x="343.36" y="662" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">lp_grp</text><text x="401.6608" y="662" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">큰 테이블 그룹 먼저</text><rect x="196" y="672" width="190" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="291.0" y="689" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 조회 노드»</text><text x="291.0" y="707" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">meta_tbl</text><text x="291.0" y="723" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">테이블 목록 + 수집 구간</text><rect x="350.0" y="671" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="371.0" y="682" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="693" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">수집 대상</text><text x="20" y="709" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">테이블·컬럼·상한</text><path d="M148,696 L195,696" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><text x="20" y="725" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">실행 기록</text><text x="20" y="740" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">지난 성공 구간의 끝</text><path d="M250,732 L250,761" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="257" y="739" width="206.2" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260" y="750" font-size="11" fill="#007E99" text-anchor="start" font-weight="bold" xml:space="preserve">List input (항목 1개 = 테이블 1개)</text><rect x="192" y="762" width="604" height="484" rx="9" fill="#F1FAFB" stroke="#007E99" stroke-width="1.8" stroke-dasharray="7 4"/><text x="204" y="780" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Loop in parallel 노드»</text><text x="357.36" y="780" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">lp_tbl</text><text x="415.6608" y="780" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">Parallelism = 원천 동시 실행 상한</text><rect x="206" y="792" width="166" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="289.0" y="809" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 기록 노드»</text><text x="289.0" y="827" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">log_start</text><text x="289.0" y="843" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">STARTED + 구간 기록</text><rect x="336.0" y="791" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="357.0" y="802" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><text x="20" y="821" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">실행 기록</text><text x="20" y="837" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">시작 1행 추가</text><path d="M206,824 L150,824" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><rect x="440" y="792" width="186" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="533.0" y="809" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run DataStage job 노드»</text><text x="533.0" y="827" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">run_delete</text><text x="533.0" y="843" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">같은 base_dt 삭제 → Flow ①</text><path d="M372,822 L439,822" fill="none" stroke="#0C2340" stroke-width="1.8" marker-end="url(#pn)"/><rect x="391.0" y="804" width="28.0" height="15" rx="3" fill="#fff" opacity=".93"/><text x="405" y="815" font-size="11" fill="#1F7A45" text-anchor="middle" font-weight="bold" xml:space="preserve">성공</text><rect x="440" y="876" width="186" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="533.0" y="893" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Wait for any result 노드»</text><text x="533.0" y="911" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">sel_db</text><text x="533.0" y="927" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">DB 종류로 갈라지는 자리</text><rect x="590.0" y="875" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="611.0" y="886" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><path d="M533,852 L533,875" fill="none" stroke="#1F7A45" stroke-width="1.8" marker-end="url(#pg)"/><rect x="538" y="857" width="130.07999999999998" height="15" rx="3" fill="#fff" opacity=".93"/><text x="541" y="868" font-size="11" fill="#1F7A45" text-anchor="start" font-weight="bold" xml:space="preserve">Completed (경고 포함)</text><rect x="216" y="968" width="196" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="314.0" y="985" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run DataStage job 노드»</text><text x="314.0" y="1003" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">run_load_ora</text><text x="314.0" y="1019" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">Oracle 적재 → Flow ②</text><rect x="452" y="968" width="196" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="550.0" y="985" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Run DataStage job 노드»</text><text x="550.0" y="1003" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">run_load_mssql</text><text x="550.0" y="1019" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">SQL Server 적재 → 같은 모양</text><path d="M500,936 L500,950 L330,950 L330,967" fill="none" stroke="#0C2340" stroke-width="1.8" marker-end="url(#pn)"/><rect x="334.8" y="935" width="98.4" height="15" rx="3" fill="#fff" opacity=".93"/><text x="384" y="946" font-size="11" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">db_type = &#x27;ORA&#x27;</text><path d="M550,936 L550,967" fill="none" stroke="#0C2340" stroke-width="1.8" marker-end="url(#pn)"/><rect x="555" y="947" width="110.72" height="15" rx="3" fill="#fff" opacity=".93"/><text x="558" y="958" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">db_type = &#x27;MSSQL&#x27;</text><rect x="206" y="1084" width="186" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="299.0" y="1101" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Wait for any result 노드»</text><text x="299.0" y="1119" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">any_ok</text><text x="299.0" y="1135" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">어느 쪽이든 성공하면</text><rect x="588" y="1084" width="196" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="686.0" y="1101" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Wait for any result 노드»</text><text x="686.0" y="1119" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">any_fail</text><text x="686.0" y="1135" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">어디서든 실패하면</text><path d="M250,1028 L250,1083" fill="none" stroke="#1F7A45" stroke-width="1.8" marker-end="url(#pg)"/><path d="M480,1028 L480,1046 L290,1046 L290,1083" fill="none" stroke="#1F7A45" stroke-width="1.8" marker-end="url(#pg)"/><rect x="255" y="1057" width="130.07999999999998" height="15" rx="3" fill="#fff" opacity=".93"/><text x="258" y="1068" font-size="11" fill="#1F7A45" text-anchor="start" font-weight="bold" xml:space="preserve">Completed (경고 포함)</text><path d="M390,1028 L390,1062 L660,1062 L660,1083" fill="none" stroke="#B3261E" stroke-width="1.8" marker-end="url(#pr)"/><path d="M600,1028 L600,1062" fill="none" stroke="#B3261E" stroke-width="1.8"/><rect x="418.44" y="1067" width="203.12" height="15" rx="3" fill="#fff" opacity=".93"/><text x="520" y="1078" font-size="11" fill="#B3261E" text-anchor="middle" font-weight="bold" xml:space="preserve">Failed · with errors · Cancelled</text><path d="M626,822 L740,822 L740,1083" fill="none" stroke="#B3261E" stroke-width="1.8" marker-end="url(#pr)"/><rect x="665" y="805" width="28.0" height="15" rx="3" fill="#fff" opacity=".93"/><text x="668" y="816" font-size="11" fill="#B3261E" text-anchor="start" font-weight="bold" xml:space="preserve">실패</text><path d="M626,906 L740,906" fill="none" stroke="#B3261E" stroke-width="1.8"/><rect x="663.68" y="889" width="52.64" height="15" rx="3" fill="#fff" opacity=".93"/><text x="690" y="900" font-size="11" fill="#B3261E" text-anchor="middle" font-weight="bold" xml:space="preserve">그 외 DB</text><rect x="206" y="1172" width="186" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="299.0" y="1189" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 기록 노드»</text><text x="299.0" y="1207" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">log_ok</text><text x="299.0" y="1223" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">SUCCESS + 구간 끝 기록</text><rect x="356.0" y="1171" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="377.0" y="1182" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><path d="M299,1144 L299,1171" fill="none" stroke="#1F7A45" stroke-width="1.8" marker-end="url(#pg)"/><text x="20" y="1201" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">실행 기록</text><text x="20" y="1217" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">성공 1행 추가</text><path d="M206,1204 L150,1204" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><rect x="588" y="1172" width="196" height="60" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.5"/><text x="686.0" y="1189" font-size="10.5" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«메타 기록 노드»</text><text x="686.0" y="1207" font-size="13" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">log_fail</text><text x="686.0" y="1223" font-size="10.5" fill="#5b6573" text-anchor="middle" xml:space="preserve">FAILED + 오류 기록</text><rect x="748.0" y="1171" width="42.0" height="15" rx="7" fill="#FBE4E6" stroke="#A3202C" stroke-width=".8"/><text x="769.0" y="1182" font-size="10" fill="#A3202C" text-anchor="middle" xml:space="preserve">미확인</text><path d="M686,1144 L686,1171" fill="none" stroke="#B3261E" stroke-width="1.8" marker-end="url(#pr)"/><path d="M588,1216 L420,1216 L420,1248 L150,1248" fill="none" stroke="#2F5DA8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#pb)"/><text x="20" y="1245" font-size="11" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">실행 기록</text><text x="20" y="1260" font-size="10.5" fill="#5b6573" text-anchor="start" xml:space="preserve">실패 1행 추가</text><rect x="8" y="1284" width="816" height="98" rx="9" fill="#FFFBF3" stroke="#B98A2E" stroke-width="1.5"/><text x="20" y="1303" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Flow»</text><text x="66.64" y="1303" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">① raw_delete_base_dt</text><text x="241.526" y="1303" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">8.3 그림. run_delete가 실행</text><rect x="20" y="1314" width="200" height="56" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.4"/><text x="120.0" y="1330" font-size="10" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Row Generator Stage»</text><text x="120.0" y="1347" font-size="12.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">rg_one</text><text x="120.0" y="1362" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">1행</text><rect x="300" y="1314" width="200" height="56" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.4"/><text x="400.0" y="1330" font-size="10" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · SQL 실행»</text><text x="400.0" y="1347" font-size="12.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_delete</text><text x="400.0" y="1362" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">base_dt 파티션 삭제</text><path d="M220,1342 L299,1342" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="235.44" y="1323" width="49.120000000000005" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260.0" y="1334" font-size="11" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_del</text><rect x="8" y="1392" width="816" height="98" rx="9" fill="#FFFBF3" stroke="#B98A2E" stroke-width="1.5"/><text x="20" y="1411" font-size="11.5" fill="#6B3FA0" text-anchor="start" font-style="italic" xml:space="preserve">«Flow»</text><text x="66.64" y="1411" font-size="13" fill="#0C2340" text-anchor="start" font-weight="bold" xml:space="preserve">② src2raw_ora</text><text x="188.01800000000003" y="1411" font-size="11.5" fill="#5b6573" text-anchor="start" xml:space="preserve">8.2 그림. run_load_ora가 실행. SQL Server는 원천 Stage만 바꾼 Flow</text><rect x="20" y="1422" width="200" height="56" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.4"/><text x="120.0" y="1438" font-size="10" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 원천»</text><text x="120.0" y="1455" font-size="12.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">ora_src</text><text x="120.0" y="1470" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">항목의 컬럼·조건으로 조회</text><rect x="300" y="1422" width="200" height="56" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.4"/><text x="400.0" y="1438" font-size="10" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Transformer Stage»</text><text x="400.0" y="1455" font-size="12.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">xfm_sys_cols</text><text x="400.0" y="1470" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">시스템 컬럼 4개</text><rect x="600" y="1422" width="200" height="56" rx="7" fill="#fff" stroke="#0C2340" stroke-width="1.4"/><text x="700.0" y="1438" font-size="10" fill="#6B3FA0" text-anchor="middle" font-style="italic" xml:space="preserve">«Connector Stage · 대상»</text><text x="700.0" y="1455" font-size="12.5" fill="#0C2340" text-anchor="middle" font-weight="bold" xml:space="preserve">wxd_raw</text><text x="700.0" y="1470" font-size="10" fill="#5b6573" text-anchor="middle" xml:space="preserve">RAW 테이블(Iceberg)에 추가</text><path d="M220,1450 L299,1450" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="235.44" y="1431" width="49.120000000000005" height="15" rx="3" fill="#fff" opacity=".93"/><text x="260.0" y="1442" font-size="11" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_src</text><path d="M500,1450 L599,1450" fill="none" stroke="#007E99" stroke-width="2.4" marker-end="url(#pa)"/><rect x="525.44" y="1431" width="49.120000000000005" height="15" rx="3" fill="#fff" opacity=".93"/><text x="550.0" y="1442" font-size="11" fill="#007E99" text-anchor="middle" font-weight="bold" xml:space="preserve">lnk_raw</text></svg></figure>
+<p>읽는 순서는 이렇다.</p>
+<ol type="1">
+<li><code>seq_raw_daily</code>가 우선순위 목록을 읽는다. 0건이면 알리고,
+있으면 순위대로 반복한다.</li>
+<li>같은 순위의 원천은 동시에 시작하고, 원천마다 하위 Pipeline
+<code>seq_raw_src</code>를 부른다.</li>
+<li><code>seq_raw_src</code>는 큰 테이블 그룹부터, 그룹 안에서는
+상한만큼 동시에 테이블을 처리한다.</li>
+<li>테이블 1개는 시작 기록 → 삭제 → DB 종류로 분기 → 적재 → 성공 또는
+실패 기록 순서다.</li>
+<li>한 테이블이 실패해도 나머지는 계속한다. 끝에 실패 수를 세어 결과로
+내보내고, 1건 이상이면 알린다.</li>
+</ol>
+<h3 id="92-링크에-거는-조건">9.2 링크에 거는 조건</h3>
+<p>Pipeline의 조건은 노드가 아니라 <strong>두 노드 사이 링크</strong>에
+건다. 링크 위에 마우스를 올리고 Add condition을 누르면 세 가지 중에서
+고른다.</p>
+<ul>
+<li><strong>Condition Response</strong>: 앞 노드의 상태로 판단
+(Completed, Failed 등)</li>
+<li><strong>Simple</strong>: 앞 노드의 출력값을 화면에서 비교</li>
+<li><strong>Advanced</strong>: 식을 직접 작성</li>
+</ul>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>링크</th>
+<th>조건 종류</th>
+<th>조건</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>meta_prio → lp_prio</td>
+<td>Advanced</td>
+<td>목록 크기 &gt; 0</td>
+</tr>
+<tr class="even">
+<td>meta_prio → alert_empty</td>
+<td>Advanced</td>
+<td>목록 크기 = 0</td>
+</tr>
+<tr class="odd">
+<td>meta_src → lp_src, meta_grp → lp_grp, meta_tbl → lp_tbl</td>
+<td>Condition Response</td>
+<td>Completed</td>
+</tr>
+<tr class="even">
+<td>lp_prio → chk_result, chk_result → set_result</td>
+<td>Condition Response</td>
+<td>Completed</td>
+</tr>
+<tr class="odd">
+<td>chk_result → alert_fail</td>
+<td>Advanced</td>
+<td>실패 수 &gt; 0</td>
+</tr>
+<tr class="even">
+<td>log_start → run_delete</td>
+<td>Condition Response</td>
+<td>Completed</td>
+</tr>
+<tr class="odd">
+<td>run_delete → sel_db</td>
+<td>Condition Response</td>
+<td>Completed, Completed with warnings</td>
+</tr>
+<tr class="even">
+<td>run_delete → any_fail</td>
+<td>Condition Response</td>
+<td>Completed with errors, Failed, Cancelled</td>
+</tr>
+<tr class="odd">
+<td>sel_db → run_load_ora</td>
+<td>Advanced</td>
+<td>항목의 db_type이 <code>ORA</code></td>
+</tr>
+<tr class="even">
+<td>sel_db → run_load_mssql</td>
+<td>Advanced</td>
+<td>항목의 db_type이 <code>MSSQL</code></td>
+</tr>
+<tr class="odd">
+<td>sel_db → any_fail</td>
+<td>Advanced</td>
+<td>위 둘 다 아님</td>
+</tr>
+<tr class="even">
+<td>run_load_* → any_ok</td>
+<td>Condition Response</td>
+<td>Completed, Completed with warnings</td>
+</tr>
+<tr class="odd">
+<td>run_load_* → any_fail</td>
+<td>Condition Response</td>
+<td>Completed with errors, Failed, Cancelled</td>
+</tr>
+<tr class="even">
+<td>any_ok → log_ok, any_fail → log_fail</td>
+<td>없음</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>목록 크기는 식에서 <code>.size()</code>로 구한다(문서에 있는 함수).
+Loop 항목을 식에서 부르는 정확한 표기는 화면의 식 편집기에서 골라
+넣는다.</li>
+<li><code>sel_db</code>는 "삭제 성공"과 "DB 종류"를 링크 하나에 섞지
+않으려고 둔 분기 자리다. 실환경에서 이 자리가 어색하면 없애고,
+<code>run_delete</code>의 링크에 두 조건을 함께 쓴 Advanced 식을
+건다.</li>
+<li><code>any_ok</code>와 <code>any_fail</code>은 갈라진 길을 다시
+모은다. 실행된 길이 하나뿐이므로 Wait for all이 아니라 <strong>Wait for
+any</strong>를 쓴다.</li>
+</ul>
+<h3 id="93-노드에-넣을-속성">9.3 노드에 넣을 속성</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>노드</th>
+<th>팔레트 이름</th>
+<th>넣을 값</th>
+<th>Error policy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>meta_prio, meta_src, meta_grp, meta_tbl, chk_result</td>
+<td>9.4에서 결정</td>
+<td>조회 이름, 조회 조건</td>
+<td>Fail</td>
+</tr>
+<tr class="even">
+<td>lp_prio, lp_grp</td>
+<td>Loop in sequence</td>
+<td>List input = 앞 조회 노드의 출력</td>
+<td>항목 없음</td>
+</tr>
+<tr class="odd">
+<td>lp_src</td>
+<td>Loop in parallel</td>
+<td>List input, Parallelism = 동시에 돌릴 원천 수</td>
+<td>항목 없음</td>
+</tr>
+<tr class="even">
+<td>lp_tbl</td>
+<td>Loop in parallel</td>
+<td>List input, Parallelism = 원천의 동시 실행 상한</td>
+<td>항목 없음</td>
+</tr>
+<tr class="odd">
+<td>run_src</td>
+<td>Run Pipelines job</td>
+<td><code>seq_raw_src</code>의 Job, src_sys_cd·max_conc = 항목 값,
+base_dt·btch_id = Pipeline 파라미터</td>
+<td><strong>Continue</strong></td>
+</tr>
+<tr class="even">
+<td>log_start, log_ok, log_fail</td>
+<td>9.4에서 결정</td>
+<td>테이블, 상태, 수집 구간</td>
+<td>Fail</td>
+</tr>
+<tr class="odd">
+<td>run_delete</td>
+<td>Run DataStage job</td>
+<td><code>raw_delete_base_dt</code>의 Job, 9.5의 대상 파라미터</td>
+<td><strong>Continue</strong></td>
+</tr>
+<tr class="even">
+<td>sel_db, any_ok, any_fail</td>
+<td>Wait for any result</td>
+<td>없음</td>
+<td>항목 없음</td>
+</tr>
+<tr class="odd">
+<td>run_load_ora, run_load_mssql</td>
+<td>Run DataStage job</td>
+<td>DB 종류별 적재 Job, 9.5의 파라미터</td>
+<td><strong>Continue</strong></td>
+</tr>
+<tr class="even">
+<td>set_result</td>
+<td>Set user variables</td>
+<td><code>raw_fail_cnt</code> = chk_result 출력, "pipeline result로
+공개" 켬</td>
+<td>항목 없음</td>
+</tr>
+<tr class="odd">
+<td>alert_empty, alert_fail</td>
+<td>Run Bash script</td>
+<td>메일 스크립트 호출. 팔레트에 Send email이 없어서 대신 사용</td>
+<td>Continue</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Continue로 바꿔야 하는 이유:</strong> 기본값인 Fail이면
+테이블 1개가 실패할 때 Pipeline이 멈추고, 실패 기록으로 가는 길을 타지
+못한다.</li>
+<li>Continue로 두면 테이블이 실패해도 하위 Pipeline은 성공으로 끝날 수
+있다. 그래서 상태가 아니라 <code>chk_result</code>가 <strong>대상 수 −
+성공 기록 수</strong>로 실패를 센다. 기록도 못 남기고 끊긴 테이블까지
+잡힌다.</li>
+<li><code>raw_fail_cnt</code>는 Set user variables를 쓰기 전에
+Pipeline에 먼저 정의해야 한다. 이 값을 받아 BRONZE로 갈지 멈출지는 상위
+마스터 Pipeline이 정한다.</li>
+</ul>
+<h3 id="94-메타를-읽고-쓰는-방법-후보">9.4 메타를 읽고 쓰는 방법
+후보</h3>
+<p>메타와 실행 기록은 PostgreSQL에 있다. 세 방법 모두 실환경에서 성공한
+적은 없다.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>후보</th>
+<th>읽기</th>
+<th>쓰기</th>
+<th>막히는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A. Run Pipelines component</td>
+<td>Python 함수가 조회 결과를 목록으로 반환</td>
+<td>같은 함수로 INSERT</td>
+<td>노드는 팔레트에 있음. 실행 이미지와 PostgreSQL 드라이버 반입, 출력
+크기 한도가 미확인</td>
+</tr>
+<tr class="even">
+<td>B. Run Bash script</td>
+<td>psql 결과를 JSON 목록으로 출력 변수에 저장</td>
+<td>psql로 INSERT</td>
+<td>지금 psql이 없음. 관리자가 넣어 줘야 함</td>
+</tr>
+<tr class="odd">
+<td>C. DataStage Job + Run Bash script</td>
+<td>Job이 PostgreSQL을 읽어 JSON 파일로 저장, Bash가 그 파일을 출력</td>
+<td>Job이 PostgreSQL에 INSERT</td>
+<td>공유 저장소 경로 필요. 노드 수가 늘고 Job 시작 시간이 더 걸림</td>
+</tr>
+</tbody>
+</table></div>
+<p>A부터 시험하는 것을 권한다. 읽기와 쓰기를 노드 1개로 끝낼 수 있고,
+이미 만들어 둔 등록 스크립트가 있다. 어느 쪽이든 출력은 <strong>문자열이
+아니라 목록 타입</strong>이어야 한다. 문자열 출력은 2KB부터 오류가
+난다.</p>
+<h3 id="95-항목-1개의-값이-job-파라미터로-들어가는-길">9.5 항목 1개의
+값이 Job 파라미터로 들어가는 길</h3>
+<p><code>meta_tbl</code>이 내보내는 목록의 항목 1개는 이런 모양이다(값은
+예시).</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;db_type&quot;</span><span class="fu">:</span> <span class="st">&quot;ORA&quot;</span><span class="fu">,</span> <span class="dt">&quot;src_schema&quot;</span><span class="fu">:</span> <span class="st">&quot;SCM&quot;</span><span class="fu">,</span> <span class="dt">&quot;src_table&quot;</span><span class="fu">:</span> <span class="st">&quot;TB_ORDER&quot;</span><span class="fu">,</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a> <span class="dt">&quot;src_cols&quot;</span><span class="fu">:</span> <span class="st">&quot;ORDER_NO AS </span><span class="ch">\&quot;</span><span class="st">order_no</span><span class="ch">\&quot;</span><span class="st">, QTY AS </span><span class="ch">\&quot;</span><span class="st">qty</span><span class="ch">\&quot;</span><span class="st">&quot;</span><span class="fu">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a> <span class="dt">&quot;where_cond&quot;</span><span class="fu">:</span> <span class="st">&quot;UPD_DTM &gt;= TO_DATE(&#39;2026-12-21&#39;,&#39;YYYY-MM-DD&#39;) AND UPD_DTM &lt; TO_DATE(&#39;2026-12-22&#39;,&#39;YYYY-MM-DD&#39;)&quot;</span><span class="fu">,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a> <span class="dt">&quot;tgt_catalog&quot;</span><span class="fu">:</span> <span class="st">&quot;raw_iceberg&quot;</span><span class="fu">,</span> <span class="dt">&quot;tgt_schema&quot;</span><span class="fu">:</span> <span class="st">&quot;raw&quot;</span><span class="fu">,</span> <span class="dt">&quot;tgt_table&quot;</span><span class="fu">:</span> <span class="st">&quot;tb_order&quot;</span><span class="fu">}</span></span></code></pre></div>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>Job 파라미터</th>
+<th>값이 오는 곳</th>
+<th>run_delete</th>
+<th>run_load_*</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>p_tgt_catalog, p_tgt_schema, p_tgt_table</td>
+<td>lp_tbl 항목</td>
+<td>사용</td>
+<td>사용</td>
+</tr>
+<tr class="even">
+<td>p_src_schema, p_src_table</td>
+<td>lp_tbl 항목</td>
+<td></td>
+<td>사용</td>
+</tr>
+<tr class="odd">
+<td>p_src_cols</td>
+<td>lp_tbl 항목</td>
+<td></td>
+<td>사용. <strong>2K 한도 주의</strong></td>
+</tr>
+<tr class="even">
+<td>p_where</td>
+<td>lp_tbl 항목. 전체 적재는 <code>1=1</code></td>
+<td></td>
+<td>사용</td>
+</tr>
+<tr class="odd">
+<td>p_base_dt</td>
+<td>Pipeline 파라미터</td>
+<td>사용</td>
+<td>사용</td>
+</tr>
+<tr class="even">
+<td>p_btch_id, p_src_sys_cd</td>
+<td>Pipeline 파라미터</td>
+<td></td>
+<td>사용</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>원천 연결은 이 표에 없다. 원천마다 연결을 바꿔 끼우는 방법이
+확인되지 않아 5장의 공백으로 남아 있다.</li>
+<li>수집 구간의 시작은 실행 기록에 남은 <strong>마지막 성공 구간의
+끝</strong>이다. 구간을 <code>log_start</code>에 적어 두면 실패한
+테이블을 같은 구간으로 다시 돌릴 수 있다.</li>
+</ul>
+<h3 id="96-추가한-스테레오타입">9.6 추가한 스테레오타입</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>스테레오타입</th>
+<th>뜻</th>
+<th>이 그림에서</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>«Pipeline»</td>
+<td>노드를 이어 실행 순서를 정한 자산</td>
+<td>seq_raw_daily, seq_raw_src</td>
+</tr>
+<tr class="even">
+<td>«Flow»</td>
+<td>Stage를 이어 데이터를 처리하는 자산</td>
+<td>8장의 Flow 2개</td>
+</tr>
+<tr class="odd">
+<td>«메타 조회 노드»</td>
+<td>메타를 읽어 목록이나 값을 내보냄. 방법 미정</td>
+<td>meta_*, chk_result</td>
+</tr>
+<tr class="even">
+<td>«메타 기록 노드»</td>
+<td>실행 기록에 1행 추가. 방법 미정</td>
+<td>log_*</td>
+</tr>
+<tr class="odd">
+<td>«Loop in sequence 노드»</td>
+<td>목록을 차례로 반복</td>
+<td>lp_prio, lp_grp</td>
+</tr>
+<tr class="even">
+<td>«Loop in parallel 노드»</td>
+<td>목록을 동시에 반복</td>
+<td>lp_src, lp_tbl</td>
+</tr>
+<tr class="odd">
+<td>«Run Pipelines job 노드»</td>
+<td>하위 Pipeline의 Job 실행</td>
+<td>run_src</td>
+</tr>
+<tr class="even">
+<td>«Run DataStage job 노드»</td>
+<td>Flow의 Job 실행</td>
+<td>run_delete, run_load_*</td>
+</tr>
+<tr class="odd">
+<td>«Run Bash script 노드»</td>
+<td>셸 스크립트 실행</td>
+<td>alert_*</td>
+</tr>
+<tr class="even">
+<td>«Wait for any result 노드»</td>
+<td>앞 노드 중 하나라도 끝나면 진행</td>
+<td>sel_db, any_*</td>
+</tr>
+<tr class="odd">
+<td>«Set user variables 노드»</td>
+<td>변수에 값을 넣음</td>
+<td>set_result</td>
+</tr>
+<tr class="even">
+<td>«메타 테이블»</td>
+<td>정의와 실행 기록을 둔 PostgreSQL 테이블</td>
+<td>원천 정보, 수집 대상, 실행 기록</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="97-실환경에서-먼저-확인할-것">9.7 실환경에서 먼저 확인할 것</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>확인할 것</th>
+<th>안 되면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>PostgreSQL 조회 결과가 목록으로 나오고 Loop가 항목의 키를 나눠
+주는지</td>
+<td>9.4의 다음 후보</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Loop 안에 Loop를 넣을 수 있고, 안쪽 조회 노드가 바깥 항목 값을
+받는지</td>
+<td>안쪽 Loop를 하위 Pipeline으로 분리</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Continue로 둔 Job이 실패했을 때 Failed 조건 링크를 타는지</td>
+<td>Pipeline의 오류 처리 흐름에서 실패를 기록</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Wait for any가 실행되지 않은 길을 기다리지 않고 넘어가는지</td>
+<td>Wait 노드를 빼고 기록 노드를 길마다 둠</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Parallelism에 메타 값을 넣을 수 있는지</td>
+<td>고정 숫자로 두고 원천별로 조정</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>규모 주의:</strong> 테이블 1개를 도는 Loop 안에 노드가 9개
+있고, 분기를 따라 실제로 도는 것은 6개다. 문서는 표준 Pipeline 하나에
+노드 1,200개를 넘기지 말라고 하고, 동시에 도는 전체 노드 수는 반복 횟수
+× 노드 수로 세어 가장 작은 구성에서 6,000개까지다. 앞의 1,200개도 반복을
+곱해 세는지는 문서에서 분명하지 않다. 곱한다면 원천 하나에 테이블 약
+130~200개가 한계이므로, 그보다 많은 원천은 나눠야 한다.</p>
+</body></html>
