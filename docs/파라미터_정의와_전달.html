@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataStage와 Pipeline의 파라미터 정의와 전달</title>
+<style>
+  :root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0f62fe;--code:#f6f8fa;--th:#eef3fb;--note:#f2f6ff}
+  @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--accent:#78a9ff;--code:#161b22;--th:#1b2433;--note:#121c2e}}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.7}
+  #TOC{position:fixed;top:0;left:0;width:290px;height:100vh;overflow-y:auto;padding:24px 18px;border-right:1px solid var(--line);background:var(--bg);font-size:13px}
+  #TOC::before{content:"목차";display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  #TOC ul{list-style:none;padding-left:12px;margin:0}
+  #TOC>ul{padding-left:0}
+  #TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}
+  #TOC a:hover{color:var(--accent)}
+  main,.content{max-width:1000px;margin-left:320px;padding:32px 40px 80px}
+  h1{font-size:28px;border-bottom:2px solid var(--accent);padding-bottom:8px}
+  h2{font-size:22px;margin-top:48px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:18px;margin-top:32px}
+  h4{font-size:16px;margin-top:24px}
+  a{color:var(--accent)}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+  th{background:var(--th)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.45}
+  code{font-family:"D2Coding","JetBrains Mono",Consolas,monospace;font-size:.92em}
+  :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px}
+  blockquote{margin:16px 0;padding:10px 16px;background:var(--note);border-left:4px solid var(--accent);border-radius:4px}
+  em{color:var(--muted)}
+  hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+  header#title-block-header{display:none}
+  @media (max-width:1000px){#TOC{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}main,.content{margin-left:0;padding:20px}}
+  @media print{#TOC{display:none}main,.content{margin-left:0;max-width:none}a{color:inherit}}
+  body{max-width:none!important;padding:0!important;margin:0!important;hyphens:none}
+.content{max-width:1000px}
+
+.diagram{margin:16px 0 24px}
+.diagram-svg{width:100%;height:auto;display:block;font-family:inherit}
+.d-box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.d-hl{fill:var(--note);stroke:var(--accent);stroke-width:1.5}
+.d-grp{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4}
+.d-outer{fill:none;stroke:var(--accent);stroke-width:2}
+.d-chip{fill:var(--th);stroke:var(--line);stroke-width:1}
+.d-title{fill:var(--fg);font-weight:700}
+.d-text{fill:var(--fg)}
+.d-muted{fill:var(--muted)}
+.d-arrow{stroke:var(--muted);stroke-width:1.4}
+.d-head{fill:var(--muted)}
+.diagram details{margin-top:6px;font-size:13px}
+.diagram summary{cursor:pointer;color:var(--muted)}
+.d-arrow{fill:none}</style>
+</head><body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#datastage와-pipeline의-파라미터-정의와-전달"
+id="toc-datastage와-pipeline의-파라미터-정의와-전달">DataStage와
+Pipeline의 파라미터 정의와 전달</a>
+<ul>
+<li><a href="#파라미터는-선이-아니라-캔버스-전체에-정의"
+id="toc-파라미터는-선이-아니라-캔버스-전체에-정의">파라미터는 선이
+아니라 캔버스 전체에 정의</a></li>
+<li><a href="#선언하는-곳과-쓰는-곳"
+id="toc-선언하는-곳과-쓰는-곳">선언하는 곳과 쓰는 곳</a>
+<ul>
+<li><a href="#선에-설정하는-것" id="toc-선에-설정하는-것">선에 설정하는
+것</a></li>
+<li><a href="#이름은-양쪽을-같은-소문자로"
+id="toc-이름은-양쪽을-같은-소문자로">이름은 양쪽을 같은
+소문자로</a></li>
+</ul></li>
+<li><a href="#값을-담는-다섯-가지" id="toc-값을-담는-다섯-가지">값을
+담는 다섯 가지</a></li>
+<li><a href="#pipeline에서-stage까지-값이-가는-길"
+id="toc-pipeline에서-stage까지-값이-가는-길">Pipeline에서 Stage까지 값이
+가는 길</a>
+<ul>
+<li><a href="#단계별-설정" id="toc-단계별-설정">단계별 설정</a></li>
+<li><a href="#여러-곳에-값이-있을-때"
+id="toc-여러-곳에-값이-있을-때">여러 곳에 값이 있을 때</a></li>
+<li><a href="#raw-적재에-적용한-예" id="toc-raw-적재에-적용한-예">RAW
+적재에 적용한 예</a></li>
+</ul></li>
+<li><a href="#flow에서-pipeline으로-돌아오는-값"
+id="toc-flow에서-pipeline으로-돌아오는-값">Flow에서 Pipeline으로
+돌아오는 값</a></li>
+<li><a href="#2k-한도" id="toc-2k-한도">2K 한도</a>
+<ul>
+<li><a href="#한도가-걸리는-단위" id="toc-한도가-걸리는-단위">한도가
+걸리는 단위</a></li>
+<li><a href="#값이-사라지는-곳은-엔진-쪽일-가능성이-큼"
+id="toc-값이-사라지는-곳은-엔진-쪽일-가능성이-큼">값이 사라지는 곳은
+엔진 쪽일 가능성이 큼</a></li>
+<li><a href="#넘은-값은-조용히-사라짐"
+id="toc-넘은-값은-조용히-사라짐">넘은 값은 조용히 사라짐</a></li>
+<li><a href="#원인을-가르는-시험-세-가지"
+id="toc-원인을-가르는-시험-세-가지">원인을 가르는 시험 세 가지</a></li>
+<li><a href="#2k를-피하는-방법" id="toc-2k를-피하는-방법">2K를 피하는
+방법</a></li>
+<li><a href="#user_variables_size_limit의-현재-값"
+id="toc-user_variables_size_limit의-현재-값"><code>user_variables_size_limit</code>의
+현재 값</a></li>
+</ul></li>
+<li><a href="#stage-사이의-전송-크기-한도"
+id="toc-stage-사이의-전송-크기-한도">Stage 사이의 전송 크기 한도</a>
+<ul>
+<li><a href="#관련-환경변수-두-개" id="toc-관련-환경변수-두-개">관련
+환경변수 두 개</a></li>
+<li><a href="#flow-파라미터로-값을-바꾸는-방법"
+id="toc-flow-파라미터로-값을-바꾸는-방법">Flow 파라미터로 값을 바꾸는
+방법</a></li>
+<li><a href="#실환경에서-확인된-것과-남은-것"
+id="toc-실환경에서-확인된-것과-남은-것">실환경에서 확인된 것과 남은
+것</a></li>
+</ul></li>
+<li><a href="#json-스키마와-파라미터"
+id="toc-json-스키마와-파라미터">JSON 스키마와 파라미터</a></li>
+<li><a href="#증상별로-볼-곳" id="toc-증상별로-볼-곳">증상별로 볼
+곳</a></li>
+<li><a href="#실환경에서-확인할-것"
+id="toc-실환경에서-확인할-것">실환경에서 확인할 것</a></li>
+<li><a href="#출처" id="toc-출처">출처</a></li>
+</ul></li>
+</ul>
+</nav>
+<div class="content">
+<h1 id="datastage와-pipeline의-파라미터-정의와-전달">DataStage와
+Pipeline의 파라미터 정의와 전달</h1>
+<p>Software Hub 5.4 / DataStage 5.4 문서</p>
+<h2 id="파라미터는-선이-아니라-캔버스-전체에-정의">파라미터는 선이
+아니라 캔버스 전체에 정의</h2>
+<p>파라미터는 Stage, link, 노드, edge 어디에도 속하지 않습니다. Flow나
+Pipeline <strong>전체에 한 번 선언</strong>하고, Stage 속성이나 노드
+입력칸에서 이름으로 가져다 씁니다.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>질문</th>
+<th>답</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Flow에서는 source Stage에 정의하나, link에 정의하나?</td>
+<td>둘 다 아닙니다. Flow에 선언하고 Stage 속성에서
+<code>#이름#</code>으로 참조합니다.</td>
+</tr>
+<tr class="even">
+<td>Pipeline에서는 앞 노드에 정의하나, edge에 정의하나?</td>
+<td>둘 다 아닙니다. Pipeline에 선언하고 노드 입력칸에서 고릅니다. 단,
+실행 중에 생기는 <strong>노드 출력</strong>은 앞 노드에 정의합니다.</td>
+</tr>
+<tr class="odd">
+<td>2K는 전체 합계인가, 하나에 대한 한도인가?</td>
+<td><strong>파라미터 하나의 이름과 값을 합친 크기</strong>로 읽힙니다.
+합계 한도는 문서에 없습니다.</td>
+</tr>
+<tr class="even">
+<td>2K를 넘으면 어떻게 되나?</td>
+<td>오류가 나지 않고 <strong>값이 사라집니다.</strong> 뒤 단계에서 다른
+오류로 나타납니다(실환경 확인).</td>
+</tr>
+<tr class="odd">
+<td>2K를 넘겨야 하면?</td>
+<td>Flow 파라미터에 환경변수 <code>$APT_MAX_MSG_SIZE</code>를 추가하고
+값을 키웁니다(실환경 확인).</td>
+</tr>
+<tr class="even">
+<td>Stage 사이의 데이터에도 크기 한도가 있나?</td>
+<td>있습니다. 기본 128KB이고 2K와는 별개입니다. Flow 파라미터에
+<code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code>를 추가해 늘립니다.</td>
+</tr>
+<tr class="odd">
+<td>2K는 Flow의 한도인가, Pipeline의 한도인가?</td>
+<td>문서에는 Pipeline의 한도로 나옵니다. 실환경에서는 Pipeline 한도가
+이미 64Ki인데도 값이 사라져, <strong>DataStage 엔진 쪽일 가능성이
+큽니다</strong>(추정).</td>
+</tr>
+<tr class="even">
+<td>JSON 스키마(Schema library)도 파라미터로 넘길 수 있나?</td>
+<td>스키마를 넘기는 방법은 문서에 없습니다. <strong>JSON 파일
+경로</strong>는 넘길 수 있습니다.</td>
+</tr>
+</tbody>
+</table>
+<p>이 문서는 5.4 문서를 기준으로 합니다. 문서에 없는 내용은 (추정)으로,
+실환경에서 확인한 내용은 (실환경 확인)으로 표시했습니다.</p>
+<h2 id="선언하는-곳과-쓰는-곳">선언하는 곳과 쓰는 곳</h2>
+<p>두 캔버스의 구조는 같습니다. 다른 점은 선이 하는 일입니다. Flow의
+link에는 데이터 행이 흐르고, Pipeline의 edge는 실행 순서와 조건을
+정합니다.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 590" role="img" aria-label="선언은 캔버스 전체에, 참조는 Stage와 노드에서" class="diagram-svg"><text class="d-title" x="24" y="32" text-anchor="start" font-size="15">선언은 캔버스 전체에, 참조는 Stage와 노드에서</text><rect class="d-grp" x="24" y="52" width="712" height="236" rx="10"/><text class="d-title" x="40" y="76" text-anchor="start" font-size="13">DataStage Flow</text><rect class="d-hl" x="230" y="90" width="300" height="58" rx="8"/><text class="d-title" x="380.0" y="114" text-anchor="middle" font-size="13">Flow 파라미터 선언</text><text class="d-muted" x="380.0" y="133" text-anchor="middle" font-size="12">src_tbl, raw_tbl, base_dt</text><rect class="d-box" x="48" y="194" width="220" height="72" rx="8"/><text class="d-title" x="158.0" y="218" text-anchor="middle" font-size="13">source Stage</text><text class="d-muted" x="158.0" y="237" text-anchor="middle" font-size="12">Table name = #src_tbl#</text><rect class="d-box" x="492" y="194" width="220" height="72" rx="8"/><text class="d-title" x="602.0" y="218" text-anchor="middle" font-size="13">target Stage</text><text class="d-muted" x="602.0" y="237" text-anchor="middle" font-size="12">Table name = #raw_tbl#</text><path class="d-arrow" d="M290 148 L290 170 L158 170 L158 194" stroke-dasharray="5 4"/><polygon class="d-head" points="158,194 153,185 163,185"/><path class="d-arrow" d="M470 148 L470 170 L602 170 L602 194" stroke-dasharray="5 4"/><polygon class="d-head" points="602,194 597,185 607,185"/><path class="d-arrow" d="M268 230 L492 230"/><polygon class="d-head" points="492,230 483,225 483,235"/><text class="d-title" x="380" y="220" text-anchor="middle" font-size="12">link</text><text class="d-muted" x="380" y="250" text-anchor="middle" font-size="12">데이터 행과 컬럼 정의</text><rect class="d-grp" x="24" y="312" width="712" height="236" rx="10"/><text class="d-title" x="40" y="336" text-anchor="start" font-size="13">Pipeline</text><rect class="d-hl" x="230" y="350" width="300" height="58" rx="8"/><text class="d-title" x="380.0" y="374" text-anchor="middle" font-size="13">Pipeline 파라미터 선언</text><text class="d-muted" x="380.0" y="393" text-anchor="middle" font-size="12">base_dt</text><rect class="d-box" x="48" y="454" width="220" height="72" rx="8"/><text class="d-title" x="158.0" y="478" text-anchor="middle" font-size="13">앞 노드 (Bash)</text><text class="d-muted" x="158.0" y="497" text-anchor="middle" font-size="12">입력칸에서 base_dt 선택</text><text class="d-muted" x="158.0" y="515" text-anchor="middle" font-size="12">출력 변수는 이 노드에 정의</text><rect class="d-box" x="492" y="454" width="220" height="72" rx="8"/><text class="d-title" x="602.0" y="478" text-anchor="middle" font-size="13">뒤 노드 (Run DataStage job)</text><text class="d-muted" x="602.0" y="497" text-anchor="middle" font-size="12">base_dt 선택</text><text class="d-muted" x="602.0" y="515" text-anchor="middle" font-size="12">앞 노드의 출력 선택</text><path class="d-arrow" d="M290 408 L290 430 L158 430 L158 454" stroke-dasharray="5 4"/><polygon class="d-head" points="158,454 153,445 163,445"/><path class="d-arrow" d="M470 408 L470 430 L602 430 L602 454" stroke-dasharray="5 4"/><polygon class="d-head" points="602,454 597,445 607,445"/><path class="d-arrow" d="M268 490 L492 490"/><polygon class="d-head" points="492,490 483,485 483,495"/><text class="d-title" x="380" y="480" text-anchor="middle" font-size="12">edge</text><text class="d-muted" x="380" y="510" text-anchor="middle" font-size="12">실행 순서와 조건</text><text class="d-muted" x="24" y="574" text-anchor="start" font-size="12">점선은 파라미터 참조, 실선은 캔버스에 그리는 선</text></svg></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구분</th>
+<th>DataStage Flow</th>
+<th>Pipeline</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>선언</td>
+<td>도구 모음의 <code>{#}</code> (Add parameters)</td>
+<td>도구 모음의 Global objects</td>
+</tr>
+<tr class="even">
+<td>참조</td>
+<td>Stage 속성에서 <code>{#}</code>를 눌러 선택.
+<code>#base_dt#</code>로 표시됨</td>
+<td>노드 입력칸에서 Assign pipeline parameter를 선택. 식에서는
+<code>params.base_dt</code></td>
+</tr>
+<tr class="odd">
+<td>묶음(Parameter set) 참조</td>
+<td><code>#ps_src.schema_nm#</code></td>
+<td>식에서 <code>param_sets.ps_src.schema_nm</code></td>
+</tr>
+<tr class="even">
+<td>실행 중 값 변경</td>
+<td>바꾸는 방법이 문서에 없음</td>
+<td>파라미터는 고정. User variable은 변경 가능</td>
+</tr>
+<tr class="odd">
+<td>선이 나르는 것</td>
+<td>데이터 행. 컬럼 정의가 여기에 붙음</td>
+<td>실행 순서와 조건</td>
+</tr>
+<tr class="even">
+<td>이름 규칙</td>
+<td>문서에 없음</td>
+<td>소문자로 시작, 소문자·숫자·밑줄만. 어기면 실행할 때 404 오류</td>
+</tr>
+</tbody>
+</table>
+<h3 id="선에-설정하는-것">선에 설정하는 것</h3>
+<ul>
+<li><strong>Flow의 link:</strong> 컬럼 이름과 타입, RCP(Runtime column
+propagation)입니다. 화면에서는 Stage의 Output 탭에서 설정합니다.</li>
+<li><strong>Pipeline의 edge:</strong> 조건입니다. "앞 노드가 Completed일
+때만 다음으로"처럼 정합니다. 조건식에서 파라미터를
+<strong>참조</strong>할 수는 있지만 선언하지는 않습니다.</li>
+</ul>
+<h3 id="이름은-양쪽을-같은-소문자로">이름은 양쪽을 같은 소문자로</h3>
+<p>Pipeline 파라미터는 소문자만 됩니다. Flow 파라미터도 같은 이름으로
+맞추면 Run DataStage job 노드에서 <strong>Pipeline parameters</strong>를
+골라 바로 연결할 수 있습니다. 그래서 <code>SRC_TBL</code>보다
+<code>src_tbl</code>을 권합니다.</p>
+<h2 id="값을-담는-다섯-가지">값을 담는 다섯 가지</h2>
+<p>실행 전에 정해지면 파라미터, 실행 중에 생기면 노드 출력이나 User
+variable을 씁니다.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>종류</th>
+<th>선언하는 곳</th>
+<th>값이 정해지는 때</th>
+<th>쓰는 예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Flow 파라미터 (local parameter)</td>
+<td>Flow</td>
+<td>Job 실행을 시작할 때</td>
+<td><code>src_tbl</code>, <code>base_dt</code></td>
+</tr>
+<tr class="even">
+<td>Pipeline 파라미터</td>
+<td>Pipeline</td>
+<td>Pipeline 실행을 시작할 때</td>
+<td><code>base_dt</code></td>
+</tr>
+<tr class="odd">
+<td>Parameter set</td>
+<td>프로젝트 자산. 두 캔버스에 추가해서 사용</td>
+<td>실행을 시작할 때. value set으로 개발·운영 값을 교체</td>
+<td>스키마명, 경로</td>
+</tr>
+<tr class="even">
+<td>노드 출력</td>
+<td>앞 노드. Bash는 Output variables에 추가</td>
+<td>그 노드가 끝났을 때</td>
+<td>테이블 목록, 건수</td>
+</tr>
+<tr class="odd">
+<td>User variable</td>
+<td>Pipeline. 초기값 필수</td>
+<td>Set user variables 노드가 실행될 때마다</td>
+<td>실패 건수 누적</td>
+</tr>
+</tbody>
+</table>
+<p>이름이 <code>PROJDEF</code>인 Parameter set은 프로젝트 공통
+기본값입니다. 파라미터 값에 <code>PROJDEF</code>라고 적으면 그 안에서
+<strong>이름이 같은 항목</strong>의 값을 가져옵니다.</p>
+<h2 id="pipeline에서-stage까지-값이-가는-길">Pipeline에서 Stage까지 값이
+가는 길</h2>
+<p>두 캔버스는 <strong>Run DataStage job 노드</strong>에서 만납니다. 이
+노드에서 Flow 파라미터마다 넣을 값을 지정합니다.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 592" role="img" aria-label="Pipeline의 값은 Run DataStage job 노드를 거쳐 Stage로 간다" class="diagram-svg"><text class="d-title" x="24" y="32" text-anchor="start" font-size="15">Pipeline의 값은 Run DataStage job 노드를 거쳐 Stage로 간다</text><rect class="d-grp" x="24" y="52" width="712" height="250" rx="10"/><text class="d-title" x="40" y="76" text-anchor="start" font-size="13">Pipeline</text><rect class="d-box" x="48" y="90" width="204" height="62" rx="8"/><text class="d-title" x="150.0" y="114" text-anchor="middle" font-size="13">Pipeline 파라미터</text><text class="d-muted" x="150.0" y="133" text-anchor="middle" font-size="12">base_dt</text><rect class="d-box" x="278" y="90" width="204" height="62" rx="8"/><text class="d-title" x="380.0" y="114" text-anchor="middle" font-size="13">Bash 노드의 출력</text><text class="d-muted" x="380.0" y="133" text-anchor="middle" font-size="12">테이블 목록 (list)</text><rect class="d-box" x="508" y="90" width="204" height="62" rx="8"/><text class="d-title" x="610.0" y="114" text-anchor="middle" font-size="13">Parameter set</text><text class="d-muted" x="610.0" y="133" text-anchor="middle" font-size="12">스키마명, 경로</text><path class="d-arrow" d="M150 152 L150 214"/><polygon class="d-head" points="150,214 145,205 155,205"/><path class="d-arrow" d="M380 152 L380 214"/><polygon class="d-head" points="380,214 375,205 385,205"/><path class="d-arrow" d="M610 152 L610 214"/><polygon class="d-head" points="610,214 605,205 615,205"/><text class="d-muted" x="392" y="188" text-anchor="start" font-size="12">Loop가 항목으로 나눔</text><rect class="d-hl" x="48" y="214" width="664" height="66" rx="8"/><text class="d-title" x="380.0" y="238" text-anchor="middle" font-size="13">Run DataStage job 노드</text><text class="d-muted" x="380.0" y="257" text-anchor="middle" font-size="12">Flow 파라미터마다 값을 지정. 기본 한도는 이름과 값을 합쳐 2K</text><path class="d-arrow" d="M250 280 L250 346"/><polygon class="d-head" points="250,346 245,337 255,337"/><text class="d-muted" x="262" y="328" text-anchor="start" font-size="12">실행할 때 값 전달</text><path class="d-arrow" d="M560 346 L560 280" stroke-dasharray="5 4"/><polygon class="d-head" points="560,280 555,289 565,289"/><text class="d-muted" x="572" y="328" text-anchor="start" font-size="12">상태, User status</text><rect class="d-box" x="48" y="346" width="664" height="58" rx="8"/><text class="d-title" x="380.0" y="370" text-anchor="middle" font-size="13">Job (컴파일된 Flow)</text><text class="d-muted" x="380.0" y="389" text-anchor="middle" font-size="12">노드에서 값을 주지 않으면 Job에 저장된 기본값 사용</text><path class="d-arrow" d="M250 404 L250 462"/><polygon class="d-head" points="250,462 245,453 255,453"/><text class="d-muted" x="262" y="421" text-anchor="start" font-size="12">#이름#을 값으로 바꿈</text><rect class="d-grp" x="24" y="430" width="712" height="120" rx="10"/><text class="d-title" x="40" y="454" text-anchor="start" font-size="13"></text><rect class="d-box" x="48" y="462" width="200" height="66" rx="8"/><text class="d-title" x="148.0" y="486" text-anchor="middle" font-size="13">source Stage</text><text class="d-muted" x="148.0" y="505" text-anchor="middle" font-size="12">SALES.CUST를 읽음</text><rect class="d-box" x="280" y="462" width="200" height="66" rx="8"/><text class="d-title" x="380.0" y="486" text-anchor="middle" font-size="13">Transformer</text><text class="d-muted" x="380.0" y="505" text-anchor="middle" font-size="12">base_dt 컬럼 추가</text><rect class="d-box" x="512" y="462" width="200" height="66" rx="8"/><text class="d-title" x="612.0" y="486" text-anchor="middle" font-size="13">target Stage</text><text class="d-muted" x="612.0" y="505" text-anchor="middle" font-size="12">cust에 씀</text><path class="d-arrow" d="M248 495 L280 495"/><polygon class="d-head" points="280,495 271,490 271,500"/><path class="d-arrow" d="M480 495 L512 495"/><polygon class="d-head" points="512,495 503,490 503,500"/><text class="d-muted" x="24" y="576" text-anchor="start" font-size="12">점선은 Flow에서 Pipeline으로 돌아오는 값</text></svg></div>
+<h3 id="단계별-설정">단계별 설정</h3>
+<ol type="1">
+<li><strong>Flow:</strong> <code>{#}</code>에서 <code>src_tbl</code>을
+String으로 만듭니다.</li>
+<li><strong>Stage:</strong> Table name 속성에서 <code>{#}</code>를 눌러
+<code>src_tbl</code>을 고릅니다. 칸에 <code>#src_tbl#</code>이
+표시됩니다.</li>
+<li><strong>Job:</strong> Flow를 저장하고 컴파일한 뒤 Job을
+만듭니다.</li>
+<li><strong>Pipeline:</strong> Global objects에서 <code>base_dt</code>를
+만듭니다.</li>
+<li><strong>Run DataStage job 노드:</strong> Edit local parameters에서
+Flow 파라미터마다 값의 출처를 고릅니다.</li>
+</ol>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>값의 출처</th>
+<th>고르는 항목</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Job에 저장된 기본값</td>
+<td>Default job configuration</td>
+<td>자주 바뀌지 않는 값</td>
+</tr>
+<tr class="even">
+<td>Pipeline 파라미터</td>
+<td>Pipeline parameters</td>
+<td><code>base_dt</code></td>
+</tr>
+<tr class="odd">
+<td>앞 노드의 결과</td>
+<td>Select from another node</td>
+<td>Bash 노드의 출력 변수</td>
+</tr>
+<tr class="even">
+<td>식</td>
+<td>Enter expression</td>
+<td><code>tasks.&lt;loop 노드 ID&gt;.loop.item</code> (Loop의 현재
+항목)</td>
+</tr>
+<tr class="odd">
+<td>프로젝트 공통값</td>
+<td>PROJDEF</td>
+<td>공통 경로</td>
+</tr>
+</tbody>
+</table>
+<p>앞 노드의 결과를 식으로 쓸 때의 표기는 문서끼리 다릅니다. Expression
+Builder 문서는
+<code>tasks.&lt;노드 ID&gt;.results.&lt;출력 이름&gt;</code>이고, 예제
+문서는 <code>${Node2.output.MAX_VALUE}</code>입니다. 직접 적기보다
+화면에서 고르는 편이 안전합니다.</p>
+<h3 id="여러-곳에-값이-있을-때">여러 곳에 값이 있을 때</h3>
+<p>Run DataStage job 노드에서 준 값이 가장 우선이고, 그다음이 Job에
+저장된 값, 마지막이 Flow의 기본값입니다. 파라미터에 대한 이 순서는 여러
+문서의 설명을 이어 붙인 것입니다(추정). 환경변수는 노드의 값이 Flow의
+값보다 우선한다고 문서에 나옵니다.</p>
+<h3 id="raw-적재에-적용한-예">RAW 적재에 적용한 예</h3>
+<pre><code>[Pipeline]  parameter: base_dt = 2026-12-23
+  Run Bash script    output variable: tbl_list  (list)
+        |
+  Loop in parallel   List input = tbl_list
+        |            item = {&quot;src_tbl&quot;:&quot;SALES.CUST&quot;,&quot;raw_tbl&quot;:&quot;cust&quot;}
+        v
+  Run DataStage job  src_tbl &lt;- item.src_tbl
+                     raw_tbl &lt;- item.raw_tbl
+                     base_dt &lt;- pipeline parameter base_dt
+------------------------------------------------------------
+[Flow]      parameters: src_tbl, raw_tbl, base_dt
+  Oracle connector   Table name = #src_tbl#
+        |  link: rows + columns
+  Transformer        base_dt column = base_dt
+        |  link: rows + columns
+  watsonx.data Presto connector   Table name = #raw_tbl#</code></pre>
+<p>Transformer의 식 안에서는 <code>#</code> 없이 이름만 씁니다(추정,
+DataStage의 일반적인 사용법).</p>
+<h2 id="flow에서-pipeline으로-돌아오는-값">Flow에서 Pipeline으로
+돌아오는 값</h2>
+<p>파라미터는 들어가기만 합니다. Job 안에서 파라미터 값을 바꿔도
+Pipeline으로 돌아오는 방법은 없으므로, 결과는 아래 방법으로
+받습니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>받을 것</th>
+<th>방법</th>
+<th>주의</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>성공·실패</td>
+<td>노드 출력 Execution status</td>
+<td>따로 설정할 것이 없음</td>
+</tr>
+<tr class="even">
+<td>짧은 값 1개</td>
+<td>Transformer의 Triggers 탭에서 <code>SetUserStatus</code> 호출.
+Pipeline에서는
+<code>ds.GetUserStatus(tasks.&lt;노드 이름&gt;)</code></td>
+<td>입력 컬럼 값을 계산해 넣는 용도로는 못 씀</td>
+</tr>
+<tr class="odd">
+<td>조회한 값 (최댓값 등)</td>
+<td>Job이 공유 볼륨에 파일로 쓰고, Bash 노드가 <code>cat</code>으로 읽어
+다음 노드에 전달</td>
+<td>IBM 예제 방식. 두 쪽에서 같은 볼륨이 보여야 함</td>
+</tr>
+<tr class="even">
+<td>하위 Pipeline의 값</td>
+<td>User variable에서 Make user variable value available as a pipeline
+result를 선택</td>
+<td>Run Pipelines job 노드의 출력으로 나타남</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2k-한도">2K 한도</h2>
+<h3 id="한도가-걸리는-단위">한도가 걸리는 단위</h3>
+<p>IBM 문서의 문장은 다음과 같습니다.</p>
+<blockquote>
+<p>User variables and parameter values such as RunJob stage parameters
+cannot exceed 2K, including the name.</p>
+</blockquote>
+<p>"이름을 포함해서"라는 표현은 이름 하나와 값 하나를 묶어 잰다는 뜻으로
+읽힙니다. 그래서 1.5K짜리 파라미터 세 개는 통과하고, 2.5K짜리 하나는
+막힐 것으로 봅니다(추정). 합계 한도가 없다고 적힌 문장은 없으므로 아래
+시험으로 확정해야 합니다.</p>
+<h3 id="값이-사라지는-곳은-엔진-쪽일-가능성이-큼">값이 사라지는 곳은
+엔진 쪽일 가능성이 큼</h3>
+<p>IBM 문서가 이 한도의 해결책으로 안내하는 설정은
+<code>watson-pipelines-config</code>의
+<code>user_variables_size_limit</code>입니다. 실환경에서 조회한 값은
+<strong>이미 64Ki</strong>였지만 2K를 넘는 파라미터는 사라졌고, 엔진
+환경변수인 <code>$APT_MAX_MSG_SIZE</code>를 키우자 통과했습니다(실환경
+확인).</p>
+<p>그래서 값은 Pipeline이 아니라 Job을 실행하는 <strong>DataStage 엔진
+쪽</strong>에서 사라지는 것으로 봅니다(추정). 이 추정이 맞다면 두 가지가
+따라옵니다.</p>
+<ul>
+<li>Job을 직접 실행하거나 <code>cpdctl</code>로 실행해도 같은 한도에
+걸릴 수 있습니다.</li>
+<li>위 문서 문장의 "이름을 포함해 하나씩"이라는 기준이 이 한도에는 맞지
+않을 수 있습니다. 하나당인지 합계인지는 시험 2로 확인합니다.</li>
+</ul>
+<p>크기 한도는 값이 지나가는 곳마다 다릅니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>값이 지나가는 곳</th>
+<th>한도</th>
+<th>넘으면</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Run DataStage job 노드에 넣는 파라미터 값</td>
+<td>2K (이름 포함). <code>$APT_MAX_MSG_SIZE</code>로 늘림 (실환경
+확인)</td>
+<td>값이 사라지고 뒤 단계에서 오류 (실환경 확인)</td>
+</tr>
+<tr class="even">
+<td>User variable</td>
+<td>문서의 기본은 2K (이름 포함). 현재 환경은
+<code>user_variables_size_limit</code>이 64Ki (실환경 확인)</td>
+<td>문서에 없음</td>
+</tr>
+<tr class="odd">
+<td>Bash 노드의 String 출력</td>
+<td>2KB 미만</td>
+<td>1KB 초과는 경고, 2KB 이상은 오류</td>
+</tr>
+<tr class="even">
+<td>Bash 노드의 list_expression 출력</td>
+<td>큰 값 허용</td>
+<td>해당 없음</td>
+</tr>
+<tr class="odd">
+<td>환경변수</td>
+<td>128KB</td>
+<td>문서에 없음</td>
+</tr>
+<tr class="even">
+<td>Flow의 Job을 직접 실행할 때의 파라미터</td>
+<td>문서에 없음</td>
+<td>문서에 없음</td>
+</tr>
+</tbody>
+</table>
+<p><strong>목록은 커도 되고 항목 하나는 작아야 합니다.</strong> 테이블
+400건의 목록은 list로 넘기면 되지만, 그 안의 컬럼 목록 하나가 2K를
+넘으면 <code>$APT_MAX_MSG_SIZE</code>를 키우지 않은 Flow에서는 Job으로
+넘어간 뒤 값이 사라집니다.</p>
+<p>컬럼 이름이 평균 12자라면 쉼표와 공백을 더해 약 145개에서 2,048자에
+닿습니다. <code>LOT_ID AS "lot_id"</code>처럼 별칭을 붙이면 약 63개로
+줄고, <code>CAST</code>가 섞이면 더 빨리 닿습니다.</p>
+<h3 id="넘은-값은-조용히-사라짐">넘은 값은 조용히 사라짐</h3>
+<p>한도를 넘은 자리에서는 오류가 나지 않아 원인을 찾기 어렵습니다(실환경
+확인). 뒤에서 나는 오류는 SQL 문법 오류처럼 엉뚱한 모습입니다. 그래서
+값을 넘기기 전에 크기를 재는 점검이 필요합니다.</p>
+<ul>
+<li><strong>점검 위치:</strong> 메타를 등록할 때와, 목록을 만드는 Bash
+노드에서 Loop로 넘기기 전.</li>
+<li><strong>Flow 파라미터 기본값:</strong> 사라진 자리에 빈 값이
+들어가는지 기본값이 들어가는지는 아직 모릅니다. 시험용 값 대신
+<code>__not_set__</code>처럼 반드시 오류가 나는 값을 넣어 둡니다.</li>
+</ul>
+<h3 id="원인을-가르는-시험-세-가지">원인을 가르는 시험 세 가지</h3>
+<p>2K의 범위와 단위는 아래 순서로 확인합니다.</p>
+<ol type="1">
+<li><strong>엔진의 한도인지:</strong> <code>$APT_MAX_MSG_SIZE</code>를
+뺀 Flow의 Job에 같은 긴 값을 넣고 직접 실행합니다. 여기서도 값이
+사라지면 엔진 쪽 한도입니다.</li>
+<li><strong>하나인지 합계인지:</strong> String 파라미터 세 개에
+1,500자씩 넣고 Pipeline에서 실행합니다. 성공하면 합계 4,500자가
+통과했으므로 2K는 합계 한도가 아닙니다.</li>
+<li><strong>경계가 어디인지:</strong> 파라미터 하나에 1,900자와
+2,100자를 각각 넣어 실행합니다.</li>
+</ol>
+<p>시험 값은 영문과 숫자로만 만듭니다. 한글은 1자가 3바이트라서 글자
+수와 바이트 수가 어긋납니다.</p>
+<h3 id="2k를-피하는-방법">2K를 피하는 방법</h3>
+<p><strong>1순위는 Flow 파라미터에 <code>$APT_MAX_MSG_SIZE</code>를
+추가하고 값을 키우는 것입니다</strong>(실환경 확인).
+값을 넘기는 방식을 바꾸지 않아도 되고 관리자 작업도 필요 없습니다.
+추가하는 순서는 다음 절의 "Flow 파라미터로 값을 바꾸는 방법"에
+있습니다.</p>
+<ul>
+<li>IBM 문서에는 이 변수가 파라미터 크기를 늘린다는 설명이 없습니다.
+버전을 올리면 다시 확인해야 합니다.</li>
+<li>넣은 값과 통과한 최대 길이는 아직 기록되지 않았습니다. 새 한도를
+넘으면 값이 다시 조용히 사라질 수 있으므로 크기 점검은 그대로
+둡니다.</li>
+<li>Bash 노드 String 출력의 2KB 한도도 풀리는지는 확인되지 않았습니다.
+Bash에서 긴 값을 넘길 때는 list_expression 출력을 씁니다.</li>
+</ul>
+<p><code>user_variables_size_limit</code>을 올리는 방법은 <strong>Job
+파라미터에는 효과가 없었으므로 대안에서 뺐습니다</strong>(실환경 확인).
+이 변수로 부족하면 긴 값 대신 파일 경로나 이름만 넘깁니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>방법</th>
+<th>하는 일</th>
+<th>확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>파일 경로 전달</td>
+<td>Bash 노드가 완성된 SELECT 문을 공유 볼륨에 파일로 쓰고, 경로만
+<code>sql_file</code>로 전달. Oracle 커넥터는 Generate SQL at runtime을
+No로 두고 Select statement 칸에 파일의 전체 경로를 받음</td>
+<td>경로 칸에 <code>#sql_file#</code>을 넣는 조합은 미확인</td>
+</tr>
+<tr class="even">
+<td>원천 View</td>
+<td>원천 DB에 컬럼을 정리한 View를 만들고 이름만 <code>src_tbl</code>로
+전달</td>
+<td>원천 DB에 객체를 만들 권한</td>
+</tr>
+</tbody>
+</table>
+<p>파일 경로 방식에서는 파일 안의 <code>#base_dt#</code>가 값으로
+바뀌는지 문서에 없습니다. Bash 노드가 실제 값을 채운 SQL을 쓰도록 만드는
+것이 안전합니다.</p>
+<p>Parameter set에는 SQL 문처럼 긴 값을 위한 Multiline string 타입이
+있습니다. 이 타입을 쓰면 2K가 풀린다는 설명은 없습니다.</p>
+<h3
+id="user_variables_size_limit의-현재-값"><code>user_variables_size_limit</code>의
+현재 값</h3>
+<p>이 설정은 이름대로 User variable의 크기에 쓰입니다. 현재 환경은
+64Ki입니다. Job 파라미터 때문에 이 값을 올릴 필요는 없습니다.</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 조회만 하는 명령. &lt;ns&gt; = operands 네임스페이스</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> get configmap watson-pipelines-config <span class="at">-o</span> yaml <span class="kw">|</span> <span class="fu">grep</span> user_variables_size_limit</span></code></pre></div>
+<h2 id="stage-사이의-전송-크기-한도">Stage 사이의 전송 크기 한도</h2>
+<p>Stage에서 Stage로 데이터가 넘어갈 때도 크기 한도가 있습니다.
+파라미터의 2K와는 <strong>걸리는 자리가 다른 별개의
+한도</strong>입니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>구분</th>
+<th>파라미터 크기 한도</th>
+<th>전송 블록 한도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>걸리는 자리</td>
+<td>Job이 파라미터를 받을 때. 엔진 쪽으로 봄 (추정)</td>
+<td>Flow 안에서 Stage 사이로 데이터 행을 넘길 때</td>
+</tr>
+<tr class="even">
+<td>대상</td>
+<td>파라미터의 이름과 값</td>
+<td>레코드. 긴 JSON 한 건, LOB 컬럼이 걸리기 쉬움</td>
+</tr>
+<tr class="odd">
+<td>기본 크기</td>
+<td>2K</td>
+<td>131,072바이트 (128KB)</td>
+</tr>
+<tr class="even">
+<td>실환경에서 통한 설정</td>
+<td><code>$APT_MAX_MSG_SIZE</code></td>
+<td><code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code></td>
+</tr>
+<tr class="odd">
+<td>문서에 나온 조정 방법</td>
+<td>ConfigMap의 <code>user_variables_size_limit</code>. Job 파라미터에는
+효과 없었음 (실환경 확인)</td>
+<td><code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="관련-환경변수-두-개">관련 환경변수 두 개</h3>
+<p>IBM 문서는 두 변수를 모두 <strong>player(병렬 처리 프로세스) 사이의
+전송 크기</strong>로 설명합니다. <code>$APT_MAX_MSG_SIZE</code>가
+파라미터의 2K를 푼다는 것은 문서에 없고 실환경에서 확인된
+동작입니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>환경변수</th>
+<th>문서의 설명</th>
+<th>기본값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code></td>
+<td>player 사이에 데이터를 옮기는 블록의 기본 크기. 128KB보다 긴
+레코드를 처리하기 위한 변수. 8,192 ~ 268,435,456바이트(256MB)</td>
+<td>131072</td>
+</tr>
+<tr class="even">
+<td><code>$APT_MAX_MSG_SIZE</code></td>
+<td>player 사이에 옮기는 메시지의 최대 크기.
+<code>APT_MAX_TRANSPORT_BLOCK_SIZE</code>,
+<code>APT_AUTO_TRANSPORT_BLOCK_SIZE</code>와 함께 쓸 때만 의미가
+있음</td>
+<td>131072</td>
+</tr>
+</tbody>
+</table>
+<h3 id="flow-파라미터로-값을-바꾸는-방법">Flow 파라미터로 값을 바꾸는
+방법</h3>
+<ol type="1">
+<li>Flow 도구 모음의 <code>{#}</code>를 누릅니다.</li>
+<li>환경변수 목록에서 위의 변수를 골라 추가합니다.</li>
+<li>기본값보다 큰 값을 바이트 단위 숫자로 넣습니다.</li>
+</ol>
+<p>이렇게 하면 그 Flow에만 적용됩니다. Flow에 넣은 값은 Runtime
+environment의 값보다 우선하고, Run DataStage job 노드에 같은 환경변수를
+넣으면 노드의 값이 Flow보다 우선합니다. 블록을 키우면 메모리를 더 쓸 수
+있으므로 필요한 Flow에만 넣는 것이 안전합니다(추정).</p>
+<h3 id="실환경에서-확인된-것과-남은-것">실환경에서 확인된 것과 남은
+것</h3>
+<ul>
+<li><strong>확인됨:</strong> <code>$APT_MAX_MSG_SIZE</code>를 키우면
+파라미터의 2K를, <code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code>를 키우면
+Stage 사이의 전송 크기 한도를 통과합니다(실환경 확인).</li>
+<li><strong>미확인:</strong> 넣은 값과 통과한 최대 길이, 그리고 Bash
+노드 String 출력에도 효과가 있는지입니다.</li>
+</ul>
+<h2 id="json-스키마와-파라미터">JSON 스키마와 파라미터</h2>
+<p>Schema library에 올린 스키마는 Flow를 설계할 때 쓰는 자산입니다. JSON
+Parser의 Document root에서 골라 두며, 이 칸을 파라미터로 바꾸는 방법은
+문서에 없습니다.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>넘기려는 것</th>
+<th>파라미터로 가능한가</th>
+<th>방법</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>읽을 JSON 파일의 경로</td>
+<td>가능</td>
+<td>JSON Parser의 Single file에서 Insert Parameter</td>
+</tr>
+<tr class="even">
+<td>여러 JSON 파일의 경로</td>
+<td>파라미터가 아니라 데이터 행으로 전달</td>
+<td>File set. 경로가 담긴 컬럼을 입력으로 받음</td>
+</tr>
+<tr class="odd">
+<td>JSON 본문</td>
+<td>권하지 않음</td>
+<td>2K에 걸리기 쉬움. String set으로 앞 Stage의 컬럼에서 받음</td>
+</tr>
+<tr class="even">
+<td>JSON 스키마</td>
+<td>방법이 문서에 없음</td>
+<td>구조가 다른 API마다 Flow를 나눔</td>
+</tr>
+</tbody>
+</table>
+<p>구조가 같은 API는 Flow 하나에 URL이나 파일 경로만 바꿔 넘기면 됩니다.
+구조가 다르면 출력 컬럼도 달라지므로 Flow를 나누는 편이 단순합니다.</p>
+<h2 id="증상별로-볼-곳">증상별로 볼 곳</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>먼저 볼 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>노드에 Flow 파라미터가 보이지 않음</td>
+<td>Flow에 선언했는지. 저장·컴파일 후 노드에서 Job을 다시
+선택(추정)</td>
+</tr>
+<tr class="even">
+<td>노드에서 Pipeline parameters를 골라도 연결되지 않음</td>
+<td>양쪽 파라미터의 이름이 같은지</td>
+</tr>
+<tr class="odd">
+<td>Pipeline을 실행하면 404 오류</td>
+<td>파라미터 이름에 대문자나 하이픈이 있는지</td>
+</tr>
+<tr class="even">
+<td><code>#src_tbl#</code>이 그대로 SQL에 들어감</td>
+<td>Flow에 같은 이름의 파라미터가 있는지, 대소문자가 같은지(추정)</td>
+</tr>
+<tr class="odd">
+<td>값에 따옴표가 붙어 들어감</td>
+<td>Sequential File Stage의 Quote 옵션</td>
+</tr>
+<tr class="even">
+<td>Bash에서 암호 대신 파일 경로가 나옴</td>
+<td>Encrypted 타입은 임시 파일로 전달됨.
+<code>$(&lt;"$변수명")</code>으로 읽음</td>
+</tr>
+<tr class="odd">
+<td>긴 JSON이나 LOB을 읽을 때 Stage 사이에서 오류</td>
+<td>레코드가 128KB를 넘는지.
+<code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code>를 키움</td>
+</tr>
+<tr class="even">
+<td>파라미터가 비어 있거나 SQL 일부가 빠진 채 오류</td>
+<td>값이 2K를 넘는지, Flow에 <code>$APT_MAX_MSG_SIZE</code>가 있는지
+(실환경 확인)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="실환경에서-확인할-것">실환경에서 확인할 것</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />1,500자 파라미터 세 개가 함께
+통과하는지 (2K의 단위)</label></li>
+<li><label><input type="checkbox" checked="" />2K를 넘기면 오류 없이
+값이 사라지고 뒤 단계에서 오류가 남 (실환경 확인)</label></li>
+<li><label><input type="checkbox" checked="" />Flow 파라미터에
+<code>$APT_MAX_MSG_SIZE</code>를 추가하고 키우면 2K를 넘는 파라미터가
+통과함 (실환경 확인)</label></li>
+<li><label><input type="checkbox" checked="" />Flow 파라미터에
+<code>$APT_DEFAULT_TRANSPORT_BLOCK_SIZE</code>를 추가하고 키우면 Stage
+사이의 전송 크기 한도를 통과함 (실환경 확인)</label></li>
+<li><label><input type="checkbox" /><code>$APT_MAX_MSG_SIZE</code>에
+넣은 값과 통과한 파라미터의 최대 길이</label></li>
+<li><label><input type="checkbox" />Bash 노드 String 출력의 2KB도 이
+변수로 풀리는지</label></li>
+<li><label><input type="checkbox" /><code>$APT_MAX_MSG_SIZE</code> 없이
+Job을 직접 실행해도 값이 사라지는지 (엔진 쪽 한도인지)</label></li>
+<li><label><input type="checkbox" />사라진 자리에 빈 값이 들어가는지,
+Flow의 기본값이 들어가는지</label></li>
+<li><label><input type="checkbox" />Oracle 커넥터의 Select statement에
+<code>#sql_file#</code> 경로를 넣어 실행되는지</label></li>
+<li><label><input type="checkbox"
+checked="" /><code>user_variables_size_limit</code>은 이미 64Ki이고, Job
+파라미터의 2K에는 효과가 없음 (실환경 확인)</label></li>
+<li><label><input type="checkbox" />Loop 항목의 필드를 Run DataStage job
+노드에서 고르는 화면과 표기</label></li>
+</ul>
+<h2 id="출처">출처</h2>
+<p>실환경 확인으로 표시한 내용을 빼고 모두 IBM 문서이며, 작성 시점에 확인했습니다.</p>
+<ul>
+<li>Flow 파라미터: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/creating_parameters.html">Creating
+and using local parameters</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/using_parameters.html">Inserting
+parameters as properties</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/create-and-use-parameter-sets.html">Parameter
+sets</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/projdef-parameter-set.html">PROJDEF</a>,
+<a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/configure-runtime-parameters-in-a-datastage-job.html">Configuring
+runtime parameters in a job</a></li>
+<li>Pipeline 파라미터와 노드: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-flow-param.html">Configuring
+global objects</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html">Configuring
+pipeline nodes</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-conditions.html">Adding
+conditions</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-expr-builder.html">Expression
+Builder functions</a></li>
+<li>둘 사이의 전달: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/orchestrating-flows.html">Orchestrating
+flows</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/datastage_jobs_in_pipeline_flows_example.html">DataStage
+jobs in pipeline flows example</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/migrating-pipeline-flows.html">Migrating
+and constructing pipeline flows</a></li>
+<li>크기 한도: <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/wsj/getting-started/known-issues-pipelines.html">Known
+issues for Orchestration Pipelines</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-planning.html">Planning
+for Orchestration Pipelines</a></li>
+<li>전송 크기와 환경변수: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.adref.doc/topics/r_deeadvrf_Transport_Blocks.html">Transport
+Blocks</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.adref.doc/topics/r_deeadvrf_General_Job_Administration.html">General
+Job Administration</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/manage-environment-variables.html">Managing
+environment variables</a></li>
+<li>Stage: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/dsnav/topics/oracle-opt-connector.html">Oracle
+connector</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.stages.xml.core.usage.doc/topics/xml_json_parsingstep.html">JSON
+Parser step</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.dev.doc/topics/c_deeref_Runtime_Column_Propagation.html">Runtime
+column propagation</a></li>
+</ul>
+</div></body></html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataStage와 watsonx.data의 병렬성과 리소스</title>
+<style>
+  :root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0f62fe;--code:#f6f8fa;--th:#eef3fb;--note:#f2f6ff}
+  @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--accent:#78a9ff;--code:#161b22;--th:#1b2433;--note:#121c2e}}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.7}
+  #TOC{position:fixed;top:0;left:0;width:290px;height:100vh;overflow-y:auto;padding:24px 18px;border-right:1px solid var(--line);background:var(--bg);font-size:13px}
+  #TOC::before{content:"목차";display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  #TOC ul{list-style:none;padding-left:12px;margin:0}
+  #TOC>ul{padding-left:0}
+  #TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}
+  #TOC a:hover{color:var(--accent)}
+  main,.content{max-width:1000px;margin-left:320px;padding:32px 40px 80px}
+  h1{font-size:28px;border-bottom:2px solid var(--accent);padding-bottom:8px}
+  h2{font-size:22px;margin-top:48px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:18px;margin-top:32px}
+  h4{font-size:16px;margin-top:24px}
+  a{color:var(--accent)}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+  th{background:var(--th)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.45}
+  code{font-family:"D2Coding","JetBrains Mono",Consolas,monospace;font-size:.92em}
+  :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px}
+  blockquote{margin:16px 0;padding:10px 16px;background:var(--note);border-left:4px solid var(--accent);border-radius:4px}
+  em{color:var(--muted)}
+  hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+  header#title-block-header{display:none}
+  @media (max-width:1000px){#TOC{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}main,.content{margin-left:0;padding:20px}}
+  @media print{#TOC{display:none}main,.content{margin-left:0;max-width:none}a{color:inherit}}
+  body{max-width:none!important;padding:0!important;margin:0!important;hyphens:none}
+.content{max-width:1000px}
+
+.diagram{margin:16px 0 24px}
+.diagram-svg{width:100%;height:auto;display:block;font-family:inherit}
+.d-box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.d-hl{fill:var(--note);stroke:var(--accent);stroke-width:1.5}
+.d-grp{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4}
+.d-outer{fill:none;stroke:var(--accent);stroke-width:2}
+.d-chip{fill:var(--th);stroke:var(--line);stroke-width:1}
+.d-title{fill:var(--fg);font-weight:700}
+.d-text{fill:var(--fg)}
+.d-muted{fill:var(--muted)}
+.d-arrow{stroke:var(--muted);stroke-width:1.4}
+.d-head{fill:var(--muted)}
+.diagram details{margin-top:6px;font-size:13px}
+.diagram summary{cursor:pointer;color:var(--muted)}
+.d-arrow{fill:none}</style>
+</head><body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#datastage와-watsonxdata의-병렬성과-리소스"
+id="toc-datastage와-watsonxdata의-병렬성과-리소스">DataStage와
+watsonx.data의 병렬성과 리소스</a>
+<ul>
+<li><a href="#pod-수-파티션-수-동시-job-수는-서로-다른-값"
+id="toc-pod-수-파티션-수-동시-job-수는-서로-다른-값">Pod 수, 파티션 수,
+동시 Job 수는 서로 다른 값</a></li>
+<li><a href="#병렬성이-생기는-곳" id="toc-병렬성이-생기는-곳">병렬성이
+생기는 곳</a></li>
+<li><a href="#datastage-pod는-자원-파티션은-나누는-단위"
+id="toc-datastage-pod는-자원-파티션은-나누는-단위">DataStage: Pod는
+자원, 파티션은 나누는 단위</a>
+<ul>
+<li><a href="#파티션-수와-pod-수" id="toc-파티션-수와-pod-수">파티션
+수와 Pod 수</a></li>
+<li><a href="#conductor-pod가-1개여도-여러-job이-동시에-실행됨"
+id="toc-conductor-pod가-1개여도-여러-job이-동시에-실행됨">conductor
+Pod가 1개여도 여러 Job이 동시에 실행됨</a></li>
+<li><a href="#conductor를-늘리는-효과"
+id="toc-conductor를-늘리는-효과">conductor를 늘리는 효과</a></li>
+</ul></li>
+<li><a href="#wlm-job을-지금-시작할지-기다리게-할지-정하는-기능"
+id="toc-wlm-job을-지금-시작할지-기다리게-할지-정하는-기능">WLM: Job을
+지금 시작할지, 기다리게 할지 정하는 기능</a></li>
+<li><a href="#동시-job-수를-제한하는-것"
+id="toc-동시-job-수를-제한하는-것">동시 Job 수를 제한하는 것</a></li>
+<li><a href="#watsonxdata-presto-worker가-sql의-병렬성을-정함"
+id="toc-watsonxdata-presto-worker가-sql의-병렬성을-정함">watsonx.data:
+Presto worker가 SQL의 병렬성을 정함</a></li>
+<li><a href="#raw와-bronze는-서로-다른-자원을-씀"
+id="toc-raw와-bronze는-서로-다른-자원을-씀">RAW와 BRONZE는 서로 다른
+자원을 씀</a>
+<ul>
+<li><a href="#계산-예시-테이블-4개를-동시에-적재"
+id="toc-계산-예시-테이블-4개를-동시에-적재">계산 예시: 테이블 4개를
+동시에 적재</a></li>
+</ul></li>
+<li><a href="#증상별로-조정할-값" id="toc-증상별로-조정할-값">증상별로
+조정할 값</a></li>
+<li><a href="#실환경에서-확인할-것"
+id="toc-실환경에서-확인할-것">실환경에서 확인할 것</a></li>
+<li><a href="#출처" id="toc-출처">출처</a></li>
+</ul></li>
+</ul>
+</nav>
+<div class="content">
+<h1 id="datastage와-watsonxdata의-병렬성과-리소스">DataStage와
+watsonx.data의 병렬성과 리소스</h1>
+<p>Software Hub 5.4 / DataStage 5.4 / watsonx.data
+2.4 문서</p>
+<h2 id="pod-수-파티션-수-동시-job-수는-서로-다른-값">Pod 수, 파티션 수,
+동시 Job 수는 서로 다른 값</h2>
+<p>Pod 수는 실행 환경의 크기이고, 파티션 수는 Job 1건을 나누는 갈래
+수입니다. 동시에 도는 Job 수는 Pipeline의 Loop 설정이 정합니다. Pod가
+모자라면 Job이 대기하므로 Pod 수도 간접적으로 영향을 줍니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>값</th>
+<th>뜻</th>
+<th>기본값</th>
+<th>정하는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>conductor Pod 수</td>
+<td>Job을 받아 실행을 총괄. Job 1건은 conductor 1개가 맡음</td>
+<td>1</td>
+<td>PXRuntime CR의 <code>pxruntime.replicas</code></td>
+</tr>
+<tr class="even">
+<td>compute Pod 수</td>
+<td>데이터를 처리하는 CPU와 메모리</td>
+<td>Small·Medium 2, Large 3</td>
+<td>PXRuntime CR의 <code>pxcompute.replicas</code></td>
+</tr>
+<tr class="odd">
+<td>파티션 수</td>
+<td>Job 1건을 몇 갈래로 처리할지</td>
+<td>문서에 없음</td>
+<td>Runtime environment 또는 <code>APT_WLM_PARTITION_COUNT</code></td>
+</tr>
+<tr class="even">
+<td>동시 Job 수</td>
+<td>같은 시각에 도는 Job 실행 건수</td>
+<td>WLM 상한 20 (Pipeline에서 실행한 Job은 제외)</td>
+<td>Pipeline Job은 Loop in parallel의 Parallelism</td>
+</tr>
+</tbody>
+</table>
+<p>이 문서는 Software Hub 5.4와 watsonx.data 2.4 문서를 기준으로 합니다.
+문서에 없는 내용은 (추정)으로 표시했고, 실환경에서 확인한 내용은 아직
+없습니다.</p>
+<h2 id="병렬성이-생기는-곳">병렬성이 생기는 곳</h2>
+<p>병렬성은 <strong>여러 Job을 동시에 돌리는 것</strong>과 <strong>Job
+1건을 나눠 처리하는 것</strong> 두 가지이고, 둘을 곱한 만큼 자원을
+씁니다.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 540" class="diagram-svg" role="img" aria-label="RAW는 compute Pod를, BRONZE는 Presto worker를 쓴다"><text class="d-title" x="24" y="32" font-size="15">RAW는 compute Pod를, BRONZE는 Presto worker를 쓴다</text><rect class="d-hl" x="24" y="52" width="712" height="56" rx="8"/><text class="d-title" x="380.0" y="76" text-anchor="middle" font-size="13">Pipeline: Loop in parallel</text><text class="d-muted" x="380.0" y="94" text-anchor="middle" font-size="12">Parallelism = 동시에 실행하는 Job 수</text><rect class="d-box" x="24" y="140" width="340" height="56" rx="8"/><text class="d-title" x="194.0" y="164" text-anchor="middle" font-size="13">RAW: 작업 부하 관리(WLM)</text><text class="d-muted" x="194.0" y="182" text-anchor="middle" font-size="12">자원이 한도에 닿으면 Job을 대기</text><rect class="d-box" x="396" y="140" width="340" height="56" rx="8"/><text class="d-title" x="566.0" y="164" text-anchor="middle" font-size="13">BRONZE: SQL 실행 Job</text><text class="d-muted" x="566.0" y="182" text-anchor="middle" font-size="12">DataStage는 SQL을 보내고 완료를 기다림</text><rect class="d-box" x="24" y="228" width="340" height="56" rx="8"/><text class="d-title" x="194.0" y="252" text-anchor="middle" font-size="13">conductor Pod</text><text class="d-muted" x="194.0" y="270" text-anchor="middle" font-size="12">Job 1건을 총괄, 기본 1개</text><rect class="d-box" x="396" y="228" width="340" height="56" rx="8"/><text class="d-title" x="566.0" y="252" text-anchor="middle" font-size="13">Presto coordinator</text><text class="d-muted" x="566.0" y="270" text-anchor="middle" font-size="12">쿼리 계획, 동시 쿼리 기본 15개</text><rect class="d-box" x="24" y="316" width="162" height="112" rx="8"/><text class="d-title" x="105.0" y="340" text-anchor="middle" font-size="13">compute Pod 0</text><text class="d-muted" x="105.0" y="374" text-anchor="middle" font-size="12">파티션 1</text><text class="d-muted" x="105.0" y="398" text-anchor="middle" font-size="12">파티션 3</text><rect class="d-box" x="202" y="316" width="162" height="112" rx="8"/><text class="d-title" x="283.0" y="340" text-anchor="middle" font-size="13">compute Pod 1</text><text class="d-muted" x="283.0" y="374" text-anchor="middle" font-size="12">파티션 2</text><text class="d-muted" x="283.0" y="398" text-anchor="middle" font-size="12">파티션 4</text><rect class="d-box" x="396" y="316" width="162" height="112" rx="8"/><text class="d-title" x="477.0" y="340" text-anchor="middle" font-size="13">Presto worker 0</text><text class="d-muted" x="477.0" y="374" text-anchor="middle" font-size="12">쿼리의 일부 처리</text><rect class="d-box" x="574" y="316" width="162" height="112" rx="8"/><text class="d-title" x="655.0" y="340" text-anchor="middle" font-size="13">Presto worker N</text><text class="d-muted" x="655.0" y="374" text-anchor="middle" font-size="12">쿼리의 일부 처리</text><rect class="d-box" x="24" y="460" width="712" height="56" rx="8"/><text class="d-title" x="380.0" y="484" text-anchor="middle" font-size="13">Iceberg 테이블 (오브젝트 스토리지)</text><text class="d-muted" x="380.0" y="502" text-anchor="middle" font-size="12">같은 테이블에 동시에 쓰는 것은 지원되지 않음</text><path class="d-arrow" d="M194.0 108V133"/><path class="d-head" d="M190.0 132L198.0 132L194.0 140z"/><path class="d-arrow" d="M194.0 196V221"/><path class="d-head" d="M190.0 220L198.0 220L194.0 228z"/><path class="d-arrow" d="M566.0 108V133"/><path class="d-head" d="M562.0 132L570.0 132L566.0 140z"/><path class="d-arrow" d="M566.0 196V221"/><path class="d-head" d="M562.0 220L570.0 220L566.0 228z"/><path class="d-arrow" d="M105.0 284V309"/><path class="d-head" d="M101.0 308L109.0 308L105.0 316z"/><path class="d-arrow" d="M105.0 428V453"/><path class="d-head" d="M101.0 452L109.0 452L105.0 460z"/><path class="d-arrow" d="M283.0 284V309"/><path class="d-head" d="M279.0 308L287.0 308L283.0 316z"/><path class="d-arrow" d="M283.0 428V453"/><path class="d-head" d="M279.0 452L287.0 452L283.0 460z"/><path class="d-arrow" d="M477.0 284V309"/><path class="d-head" d="M473.0 308L481.0 308L477.0 316z"/><path class="d-arrow" d="M477.0 428V453"/><path class="d-head" d="M473.0 452L481.0 452L477.0 460z"/><path class="d-arrow" d="M655.0 284V309"/><path class="d-head" d="M651.0 308L659.0 308L655.0 316z"/><path class="d-arrow" d="M655.0 428V453"/><path class="d-head" d="M651.0 452L659.0 452L655.0 460z"/></svg></div>
+<p>그림은 compute Pod 2개에 파티션 4개가 뜬 예입니다. BRONZE의 SQL 실행
+Job도 WLM과 conductor를 거치지만, 무거운 처리는 Presto가 하므로
+그림에서는 줄였습니다.</p>
+<h2 id="datastage-pod는-자원-파티션은-나누는-단위">DataStage: Pod는
+자원, 파티션은 나누는 단위</h2>
+<p>PX 인스턴스의 크기는 compute Pod의 합계가 좌우합니다. 아래 vCPU와
+메모리는 Pod 1개당 상한(limit)입니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>크기</th>
+<th>compute Pod</th>
+<th>compute 합계</th>
+<th>conductor Pod</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Small</td>
+<td>2개 × 3 vCPU, 12 GB</td>
+<td>6 vCPU, 24 GB</td>
+<td>1개 × 1 vCPU, 4 GB</td>
+</tr>
+<tr class="even">
+<td>Medium</td>
+<td>2개 × 6 vCPU, 24 GB</td>
+<td>12 vCPU, 48 GB</td>
+<td>1개 × 2 vCPU, 4 GB</td>
+</tr>
+<tr class="odd">
+<td>Large</td>
+<td>3개 × 8 vCPU, 32 GB</td>
+<td>24 vCPU, 96 GB</td>
+<td>1개 × 4 vCPU, 4 GB</td>
+</tr>
+</tbody>
+</table>
+<p>Small의 compute Pod는 상한이 3 vCPU, 12 GB이지만 요청(request)은 1
+vCPU, 2 GB입니다. OpenShift가 보장하는 양은 요청값까지이고, 워커 노드가
+붐비면 상한만큼 쓰지 못할 수 있습니다.</p>
+<h3 id="파티션-수와-pod-수">파티션 수와 Pod 수</h3>
+<p>파티션은 설정 파일에 적힌 논리 노드이고, Pod 하나에 여러 개가
+올라갑니다. IBM 문서의 4파티션 예시도 compute Pod 2개에 2개씩
+놓습니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>환경변수</th>
+<th>하는 일</th>
+<th>기본값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>APT_WLM_PARTITION_COUNT</code></td>
+<td>파티션 수. Runtime environment 값보다 우선.
+<code>APT_CONFIG_FILE</code>을 지정하면 무시됨</td>
+<td>Runtime environment의 값</td>
+</tr>
+<tr class="even">
+<td><code>APT_WLM_COMPUTE_PODS</code></td>
+<td>파티션을 나눠 놓을 Pod 수. 1이면 모두 한 Pod에 배치</td>
+<td>-1 (필요한 만큼 여러 Pod에 분산)</td>
+</tr>
+<tr class="odd">
+<td><code>APT_WLM_PART_CPU</code>, <code>APT_WLM_PART_MEMORY</code></td>
+<td>파티션 1개마다 Pod에 남아 있어야 하는 CPU(코어), 메모리(MB)</td>
+<td>-1 (사용 안 함)</td>
+</tr>
+<tr class="even">
+<td><code>APT_WLM_RES_REQUIREMENT</code></td>
+<td>위 조건이 안 맞을 때의 동작. <code>soft</code>는 몇 번 시도한 뒤
+가장 가까운 Pod에 배치, <code>hard</code>는 충족될 때까지 대기</td>
+<td>soft</td>
+</tr>
+</tbody>
+</table>
+<p>파티션을 늘려도 CPU가 늘지는 않습니다. compute에 여유가 없으면 같은
+CPU를 더 잘게 나눠 쓸 뿐입니다.</p>
+<h3 id="conductor-pod가-1개여도-여러-job이-동시에-실행됨">conductor
+Pod가 1개여도 여러 Job이 동시에 실행됨</h3>
+<p>conductor Pod는 프로세스 하나가 아니라 작은 서버 한 대에 가깝습니다.
+그 안에서 Job마다 지휘 프로세스가 하나씩 뜹니다(추정, DataStage 병렬
+엔진의 일반적인 구조).</p>
+<pre><code>px-runtime pod (1)                 px-compute pods (2)
++---------------------+
+| conductor of Job A -+--&gt; A-p1 on compute-0, A-p2 on compute-1
+| conductor of Job B -+--&gt; B-p1 on compute-0, B-p2 on compute-1
+| conductor of Job C -+--&gt; C-p1 on compute-0, C-p2 on compute-1
++---------------------+</code></pre>
+<p>식당에 비유하면 conductor Pod는 주문을 받는 매니저이고 compute Pod는
+주방입니다. 매니저가 한 명이어도 여러 테이블의 주문을 함께
+진행합니다.</p>
+<ul>
+<li><strong>근거:</strong> 기본 설정은 conductor Pod가 1개인데 동시 Job
+수의 기본 한도는 20입니다.</li>
+<li><strong>"Job 1건은 conductor 1개가 맡는다"의 뜻:</strong> conductor
+Pod를 2개로 늘려도 Job 하나의 지휘를 둘이 나누지 않습니다. Job A는 1번
+Pod, Job B는 2번 Pod처럼 Job 단위로 배분됩니다.</li>
+<li><strong>확인 방법:</strong> Job 2개를 동시에 실행하고
+<code>oc get pods -n &lt;ns&gt; | grep px-</code>를 봅니다. Pod 수는
+그대로인데 두 Job이 모두 Running이면 됩니다.</li>
+</ul>
+<h3 id="conductor를-늘리는-효과">conductor를 늘리는 효과</h3>
+<p>conductor를 늘리면 Job을 받는 여력, 부하 분산, Transformer 동시
+컴파일이 나아집니다. 데이터 처리 속도를 직접 올리는 쪽은 compute입니다.
+<code>oc scale</code>만 쓰면 다음 CR 갱신 때 되돌아가므로 PXRuntime CR도
+함께 고쳐야 합니다.</p>
+<h2 id="wlm-job을-지금-시작할지-기다리게-할지-정하는-기능">WLM: Job을
+지금 시작할지, 기다리게 할지 정하는 기능</h2>
+<p>WLM은 Workload Management(작업 부하 관리)의 약자입니다. DataStage에
+들어 있고 기본으로 켜져 있어서 따로 설치하지 않습니다. 식당 비유로는
+입구에서 자리가 있는지 보고 손님을 들여보내는 직원입니다.</p>
+<pre><code>Job request -&gt; WLM check -+-&gt; OK   -&gt; start on compute pods
+                          +-&gt; full -&gt; wait in queue -&gt; start later</code></pre>
+<p>WLM이 하는 일은 세 가지입니다.</p>
+<ul>
+<li><strong>시작 판단:</strong> 동시 Job 수, 시작 속도, CPU와 메모리
+사용률을 보고 기준을 넘으면 새 Job을 시작하지 않습니다. 기본값은 다음
+절의 표에 있습니다.</li>
+<li><strong>대기열:</strong> 바로 시작하지 못한 Job을 줄 세웁니다.
+실패가 아닌데 Job이 시작되지 않으면 대기열에 있을 수 있습니다.</li>
+<li><strong>Pod 배치:</strong> Job의 파티션을 어느 compute Pod에서
+돌릴지 정하고, 그 내용으로 병렬 설정 파일을 만듭니다.</li>
+</ul>
+<p>설정은 DataStage 인스턴스 설정 화면이나 px-runtime Pod의
+<code>/px-storage/config/wlm/wlm.config.xml</code>에서 바꿉니다. 파일을
+고칠 때는 WLM을 멈췄다가 다시 시작해야 하므로 관리자가 할 일입니다.
+처음에는 기본값을 그대로 두고 Loop의 Parallelism만 조절하는 것을
+제안합니다.</p>
+<h2 id="동시-job-수를-제한하는-것">동시 Job 수를 제한하는 것</h2>
+<p>Pipeline에서 실행한 Job은 WLM의 Job Count에 잡히지 않으므로, 동시
+실행 수는 Loop의 Parallelism으로 정해야 합니다. Loop가 중첩되면
+<strong>원천 Loop의 Parallelism × 테이블 Loop의 Parallelism</strong>이
+최대 동시 Job 수입니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>제한</th>
+<th>기본값</th>
+<th>Pipeline에서 실행한 Job에 적용</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Loop in parallel의 Parallelism</td>
+<td>직접 입력</td>
+<td>적용</td>
+</tr>
+<tr class="even">
+<td>WLM Job Count</td>
+<td>20건</td>
+<td>제외</td>
+</tr>
+<tr class="odd">
+<td>WLM Job Start</td>
+<td>10초에 100건</td>
+<td>문서에 없음</td>
+</tr>
+<tr class="even">
+<td>WLM CPU Usage, Memory Usage</td>
+<td>각각 80%</td>
+<td>문서에 없음, 실환경 확인 필요</td>
+</tr>
+<tr class="odd">
+<td>WLM 대기열 (<code>MaxQueuedJobs</code>)</td>
+<td>1,000건</td>
+<td>문서에 없음</td>
+</tr>
+<tr class="even">
+<td>Pipelines 전체 노드 수</td>
+<td>Small 6,000, Medium 9,000, Large 12,000</td>
+<td>반복 횟수 × 반복 안의 노드 수로 계산</td>
+</tr>
+<tr class="odd">
+<td>Pipeline 1개의 노드 수</td>
+<td>1,200 이하 권고</td>
+<td>적용</td>
+</tr>
+</tbody>
+</table>
+<p>모든 compute Pod가 자원 한도에 닿고 자동 확장이 꺼져 있으면 Job은
+대기합니다. 자동 확장은 <code>computePodsMin</code>과
+<code>computePodsMax</code>가 둘 다 2라서 기본으로 꺼져 있습니다. 문서는
+이 판단이 Job 개수가 아니라 CPU와 메모리 기준이라고 설명합니다.</p>
+<h2 id="watsonxdata-presto-worker가-sql의-병렬성을-정함">watsonx.data:
+Presto worker가 SQL의 병렬성을 정함</h2>
+<p>Presto는 쿼리 1건을 여러 worker에 나눠 처리하므로, DataStage 파티션
+수를 늘려도 Presto SQL이 빨라지지 않습니다(추정). 아래는 Presto (Java)
+기준입니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>설정</th>
+<th>뜻</th>
+<th>기본값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>presto_worker_replicas</code></td>
+<td>worker Pod 수</td>
+<td>크기별로 다름, 아래 참고</td>
+</tr>
+<tr class="even">
+<td><code>query.max-concurrent-queries</code></td>
+<td>동시에 처리하는 쿼리 수</td>
+<td>15</td>
+</tr>
+<tr class="odd">
+<td><code>task.concurrency</code></td>
+<td>조인과 집계 연산의 worker 안 병렬도</td>
+<td>16</td>
+</tr>
+<tr class="even">
+<td><code>query.max-memory-per-node</code></td>
+<td>쿼리 1건이 worker 1개에서 쓰는 메모리 상한</td>
+<td>JVM 최대 힙 × 0.795</td>
+</tr>
+</tbody>
+</table>
+<p><strong>worker 크기는 문서끼리 다릅니다.</strong> Small이 관리자용
+문서에는 worker 3개 × 12 vCPU, 100 GB이고, 엔진 생성 문서에는 10개 × 6
+vCPU, 48 GB입니다. 실제 값은 설치된 엔진에서 확인해야 합니다.</p>
+<p>쿼리 1건이 worker 힙의 약 80%까지 쓸 수 있습니다. 그래서 큰 SQL 두세
+건이 겹치면 동시 쿼리 한도 15에 닿기 전에 메모리가 먼저 부족할 수
+있습니다(추정).</p>
+<p>업무별로 나눠 제한하려면 Presto resource group을 씁니다.
+<code>hardConcurrencyLimit</code>로 동시 쿼리 수를,
+<code>maxQueued</code>로 대기 수를 정합니다. 엔진에 적용하거나 해제하면
+엔진이 재시작되고 실행 중인 쿼리가 종료됩니다.</p>
+<h2 id="raw와-bronze는-서로-다른-자원을-씀">RAW와 BRONZE는 서로 다른
+자원을 씀</h2>
+<p>RAW가 느리면 원천 DB와 compute Pod를, BRONZE가 느리면 Presto worker를
+먼저 봅니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>구간</th>
+<th>주로 쓰는 자원</th>
+<th>동시 실행의 상한이 되는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RAW 읽기</td>
+<td>원천 DB 세션, 네트워크</td>
+<td>원천 DBA와 합의한 세션 수</td>
+</tr>
+<tr class="even">
+<td>RAW 쓰기 (Ingest)</td>
+<td>compute Pod (추정). Presto 엔진은 쓰지 않음</td>
+<td>compute CPU와 메모리, 오브젝트 스토리지</td>
+</tr>
+<tr class="odd">
+<td>BRONZE SQL</td>
+<td>Presto worker</td>
+<td>동시 쿼리 수와 worker 메모리</td>
+</tr>
+<tr class="even">
+<td>같은 Iceberg 테이블 쓰기</td>
+<td>해당 없음</td>
+<td>1건씩 순차 실행. 동시 쓰기는 지원되지 않음</td>
+</tr>
+</tbody>
+</table>
+<h3 id="계산-예시-테이블-4개를-동시에-적재">계산 예시: 테이블 4개를
+동시에 적재</h3>
+<p>파티션이 고르게 나뉜다고 보고 compute 합계를 동시 파티션 수로 나눈
+값입니다. 엔진이 기본으로 쓰는 몫은 빼지 않았으므로 성능 예측이 아니라
+비교용입니다.</p>
+<table>
+<thead>
+<tr class="header">
+<th>크기</th>
+<th>Job당 파티션</th>
+<th>동시 파티션</th>
+<th>파티션당 vCPU</th>
+<th>파티션당 메모리</th>
+<th>원천 DB 세션</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Small</td>
+<td>1</td>
+<td>4</td>
+<td>1.5</td>
+<td>6 GB</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Small</td>
+<td>4</td>
+<td>16</td>
+<td>0.375</td>
+<td>1.5 GB</td>
+<td>16</td>
+</tr>
+<tr class="odd">
+<td>Large</td>
+<td>4</td>
+<td>16</td>
+<td>1.5</td>
+<td>6 GB</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>원천 DB 세션은 커넥터의 분할 읽기를 켰을 때의 값입니다. 끄면 파티션
+수와 관계없이 테이블당 1개로 봅니다(추정).</p>
+<p><strong>시작값 제안:</strong> 작은 테이블은 파티션 1개로 여러 건을
+동시에 돌리고, 큰 테이블만 파티션을 늘립니다. 작은 테이블은 나누는
+비용이 이득보다 클 수 있기 때문입니다.</p>
+<h2 id="증상별로-조정할-값">증상별로 조정할 값</h2>
+<table>
+<thead>
+<tr class="header">
+<th>증상</th>
+<th>먼저 볼 것</th>
+<th>조정할 값</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Job이 대기 상태로 쌓임</td>
+<td>compute Pod의 CPU와 메모리 사용률</td>
+<td>Parallelism을 낮추거나 compute Pod를 늘림</td>
+</tr>
+<tr class="even">
+<td>compute는 한가한데 RAW가 느림</td>
+<td>원천 SELECT가 한 줄로 읽히는지</td>
+<td>분할 읽기, 파티션 수</td>
+</tr>
+<tr class="odd">
+<td>파티션을 늘렸는데 빨라지지 않음</td>
+<td>파티션별 행 수, compute CPU</td>
+<td>분할 기준 컬럼, compute Pod 크기</td>
+</tr>
+<tr class="even">
+<td>원천 DB 부하가 큼</td>
+<td>동시 테이블 수 × 분할 수</td>
+<td>Parallelism 또는 분할 수를 낮춤</td>
+</tr>
+<tr class="odd">
+<td>BRONZE SQL이 대기하거나 메모리 오류</td>
+<td>Presto 동시 쿼리 수, worker 메모리</td>
+<td>BRONZE Loop의 Parallelism, resource group, worker 수</td>
+</tr>
+<tr class="even">
+<td>Iceberg 쓰기 충돌</td>
+<td>같은 테이블에 쓰는 Job이 겹치는지</td>
+<td>해당 테이블은 순차 실행</td>
+</tr>
+<tr class="odd">
+<td>늘린 Pod가 Pending</td>
+<td>OpenShift 워커 노드의 남은 자원</td>
+<td>워커 노드 증설 또는 Pod 요청값 조정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="실환경에서-확인할-것">실환경에서 확인할 것</h2>
+<p>앞의 세 가지는 조회만 하는 명령이고, 뒤의 두 가지는 시험 실행이
+필요합니다.</p>
+<ul class="task-list">
+<li><label><input type="checkbox" disabled />PX 인스턴스의 Pod 수와
+크기</label></li>
+<li><label><input type="checkbox" disabled />WLM 설정값</label></li>
+<li><label><input type="checkbox" disabled />Presto 엔진의 worker 수와
+크기</label></li>
+<li><label><input type="checkbox" disabled />Pipeline에서 실행한 Job에도
+CPU·메모리 80% 기준이 적용되는지: Parallelism을 2, 4, 8로 올리며 대기가
+생기는지 확인</label></li>
+<li><label><input type="checkbox" disabled />큰 테이블 1개를 파티션 1, 2, 4로
+실행해 시간과 파티션별 행 수 비교</label></li>
+</ul>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># &lt;ns&gt; = operands 네임스페이스</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> get pods <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&#39;px-runtime|px-compute&#39;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> get pxruntime <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> -o yaml <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-A</span> 24 <span class="st">&#39;scale:&#39;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> adm top pod <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> <span class="kw">|</span> <span class="fu">grep</span> px-</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> exec <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> deploy/ds-px-default-ibm-datastage-px-runtime <span class="at">--</span> <span class="dt">\</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  grep <span class="at">-E</span> <span class="st">&#39;JobCount|StartJob|CPUCap|MemoryCap|MaxQueuedJobs|computePods&#39;</span> <span class="dt">\</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  /px-storage/config/wlm/wlm.config.xml</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> get wxdengine <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ex">oc</span> get pods <span class="at">-n</span> <span class="op">&lt;</span>ns<span class="op">&gt;</span> <span class="kw">|</span> <span class="fu">grep</span> ibm-lh-lakehouse</span></code></pre></div>
+<p><code>ds-px-default</code>는 기본 인스턴스 이름입니다. PXRuntime CR에
+<code>scale</code> 항목이 없으면 두 번째 명령은 아무것도 출력하지
+않으며, 이때는 인스턴스 생성 때 고른 크기가 적용된 상태입니다.</p>
+<h2 id="출처">출처</h2>
+<p>모두 IBM 문서이며, 작성 시점에 확인했습니다.</p>
+<ul>
+<li>DataStage 자원: <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/customizing-resources.html">Customizing
+resources</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/configuring-memory.html">Configuring
+memory and heap size</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/enable_pods.html">Enabling
+multiple conductor pods</a></li>
+<li>병렬 설정: <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/dynamic-workload-management.html">Dynamic
+workload management</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/change-values-dynamic-config-file.html">Changing
+values in the dynamic configuration file</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/create-and-change-environments.html">Setting
+environment definitions</a>, <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/dstage/com.ibm.swg.im.iis.ds.parjob.adref.doc/topics/wlm_envir_variables.html">Workload
+management environment variables</a></li>
+<li>동시 실행 제한: <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/config-wlm-policies-properties.html">Configuring
+workload management policies</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-datastage/enable-auto-scaling.html">Enabling
+auto-scaling</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/wsj/getting-started/known-issues-pipelines.html">Known
+issues for Orchestration Pipelines</a></li>
+<li>Presto: <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-watsonxdata/presto_worker.html">Presto
+(Java) worker</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-watsonxdata/config_best-practice.html">Configuration
+best practice</a>, <a
+href="https://www.ibm.com/docs/SSK0MP_2.4.x/lh-console/topics/add_engine.html">Provisioning
+a Presto (Java) engine</a>, <a
+href="https://www.ibm.com/docs/SSK0MP_2.4.x/lh-console/topics/resource_grp.html">Configuring
+Presto resource groups</a>, <a
+href="https://www.ibm.com/docs/SSNFH6_5.4.x/svc-watsonxdata/resource_grp.html">Resource
+group properties</a></li>
+<li>Iceberg 쓰기: <a
+href="https://www.ibm.com/docs/SSQNUZ_5.4.x/wsj/manage-data/conn-watsonxd.html">IBM
+watsonx.data Presto connection</a></li>
+</ul>
+</div></body></html>
