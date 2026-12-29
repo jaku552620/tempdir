@@ -100,12 +100,13 @@ p,ul,ol,blockquote,pre,.tw{max-width:920px}pre,blockquote{box-sizing:border-box}
 <td>그 숫자로 만들어 둔 <strong>Loop를 고름</strong></td>
 </tr>
 <tr class="odd">
-<td>적재 방식, PK, 증분 컬럼, 행 수</td>
-<td><code>load_ptn</code>, <code>pk_cols</code>, <code>incr_col</code>, <code>row_cnt</code></td>
+<td>적재 방식, 행 수</td>
+<td><code>load_ptn</code>, <code>row_cnt</code></td>
 <td>넘기지 않음. 묶음을 나누고 점검할 때 참고</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>PK는 이 메타에 두지 않습니다.</strong> RAW는 원천을 그대로 쌓기만 해서 쓰는 곳이 없습니다. 중복 제거와 <code>MERGE</code>에 필요한 키는 BRONZE 메타에서 관리합니다. 키 컬럼은 <code>etl_map_col.key_yn</code>, 중복 중 어느 행을 남길지는 <code>etl_map_tbl.dedup_ord</code>입니다.</p>
 <p>[1]에서 함께 도는 원천 수만은 메타에 없습니다. <code>loop_source</code>의 Parallelism에 직접 적습니다. 암호화 컬럼이나 API 주소처럼 아직 설계가 끝나지 않은 항목은 정해진 뒤에 컬럼을 더합니다.</p>
 <h3 id="왜-원천이-묶음보다-바깥인가요">왜 원천이 묶음보다 바깥인가요?</h3>
 <p><strong>묶음 번호는 원천마다 따로 매긴 번호이기 때문입니다.</strong> PRD의 묶음 0과 LIMS의 묶음 0은 번호만 같고 서로 상관이 없습니다. 묶음을 바깥에 두면 LIMS의 묶음 1이 PRD의 묶음 0까지 기다립니다.</p>
@@ -211,8 +212,6 @@ CREATE TABLE iceberg_data.etl_meta.etl_tbl_meta (
   part_cnt    integer,      -- 분할 수. 비우면 1
   -- 관리용. 실행에는 안 넘김
   load_ptn    varchar,      -- 적재 방식: FULL, INCR 등
-  pk_cols     varchar,      -- PK 컬럼. 쉼표로 구분
-  incr_col    varchar,      -- 증분 기준 컬럼
   row_cnt     bigint        -- 대략의 행 수. 묶음을 나눌 때 참고
 );</code></pre>
 <p><code>etl_meta</code> 스키마가 없으면 먼저 만듭니다. 이미 <code>etl_tbl_meta</code>가 있으면 새로 만들지 말고 없는 컬럼만 더합니다. 예를 들면 이렇습니다.</p>
@@ -226,22 +225,23 @@ INSERT INTO iceberg_data.etl_meta.etl_wave_meta VALUES
 
 INSERT INTO iceberg_data.etl_meta.etl_tbl_meta
  (tbl_id, src_sys_cd, exec_wave, exec_ord, job_path, src_tbl, tgt_tbl, src_cols, where_cond, use_yn,
-  array_size, part_cnt, load_ptn, pk_cols, incr_col, row_cnt)
+  array_size, part_cnt, load_ptn, row_cnt)
 VALUES
  (&#39;LIMS_T01&#39;,&#39;LIMS&#39;,0,10,&#39;&lt;작은 테이블용 Job 경로&gt;&#39;,&#39;LIMS.TB_A&#39;,&#39;raw_lims.tb_a&#39;,&#39;ID AS &quot;id&quot;, NM AS &quot;nm&quot;&#39;,&#39;1=1&#39;,&#39;Y&#39;,
-  2000,1,&#39;FULL&#39;,&#39;ID&#39;,NULL,10000),
+  2000,1,&#39;FULL&#39;,10000),
  (&#39;LIMS_T02&#39;,&#39;LIMS&#39;,0,20,&#39;&lt;작은 테이블용 Job 경로&gt;&#39;,&#39;LIMS.TB_B&#39;,&#39;raw_lims.tb_b&#39;,&#39;ID AS &quot;id&quot;, NM AS &quot;nm&quot;&#39;,&#39;1=1&#39;,&#39;Y&#39;,
-  2000,1,&#39;FULL&#39;,&#39;ID&#39;,NULL,10000),
+  2000,1,&#39;FULL&#39;,10000),
  (&#39;LIMS_T03&#39;,&#39;LIMS&#39;,0,30,&#39;&lt;작은 테이블용 Job 경로&gt;&#39;,&#39;LIMS.TB_C&#39;,&#39;raw_lims.tb_c&#39;,&#39;ID AS &quot;id&quot;, NM AS &quot;nm&quot;&#39;,&#39;1=1&#39;,&#39;Y&#39;,
-  2000,1,&#39;FULL&#39;,&#39;ID&#39;,NULL,10000),
+  2000,1,&#39;FULL&#39;,10000),
  (&#39;LIMS_T04&#39;,&#39;LIMS&#39;,0,40,&#39;&lt;작은 테이블용 Job 경로&gt;&#39;,&#39;LIMS.TB_D&#39;,&#39;raw_lims.tb_d&#39;,&#39;ID AS &quot;id&quot;, NM AS &quot;nm&quot;&#39;,&#39;1=1&#39;,&#39;Y&#39;,
-  2000,1,&#39;FULL&#39;,&#39;ID&#39;,NULL,10000),
+  2000,1,&#39;FULL&#39;,10000),
  (&#39;LIMS_T05&#39;,&#39;LIMS&#39;,0,50,&#39;&lt;작은 테이블용 Job 경로&gt;&#39;,&#39;LIMS.TB_E&#39;,&#39;raw_lims.tb_e&#39;,&#39;ID AS &quot;id&quot;, UPD_DT AS &quot;upd_dt&quot;&#39;,&#39;UPD_DT &gt;= DATE &#39;&#39;{base_dt}&#39;&#39;&#39;,&#39;Y&#39;,
-  2000,1,&#39;INCR&#39;,&#39;ID&#39;,&#39;UPD_DT&#39;,50000),
+  2000,1,&#39;INCR&#39;,50000),
  (&#39;LIMS_T06&#39;,&#39;LIMS&#39;,1,10,&#39;&lt;분할 읽기용 Job 경로&gt;&#39;,&#39;LIMS.TB_BIG&#39;,&#39;raw_lims.tb_big&#39;,&#39;ID AS &quot;id&quot;, NM AS &quot;nm&quot;&#39;,&#39;1=1&#39;,&#39;Y&#39;,
-  2000,4,&#39;FULL&#39;,&#39;ID&#39;,NULL,30000000);</code></pre>
+  2000,4,&#39;FULL&#39;,30000000);</code></pre>
 <ul>
 <li>증분 테이블은 <code>where_cond</code>에 <code>{base_dt}</code>를 적습니다. 실행할 때 기준일로 바뀝니다. 날짜를 비교하는 문법은 원천 DB에 맞춥니다.</li>
+<li>증분 기준 컬럼은 <code>where_cond</code>에만 적습니다. 같은 정보를 두 곳에 두면 서로 어긋날 수 있어 따로 컬럼을 두지 않았습니다.</li>
 <li>작은따옴표는 두 번(<code>''</code>) 적어야 합니다. 큰따옴표는 그대로 적습니다.</li>
 </ul>
 <h3 id="1-3-사전-점검">1-3. 사전 점검</h3>
@@ -1333,13 +1333,6 @@ DELETE FROM iceberg_data.etl_meta.etl_tbl_meta;
 </tbody>
 </table></div>
 <p>나중에 PostgreSQL이 들어오면 두 표를 그대로 옮깁니다. Bash 4개의 <code>run_sql</code>과 목록을 JSON으로 만드는 SQL 문법만 바꾸면 되고, Pipeline 구조는 그대로입니다.</p>
-<p><strong>이전 판으로 이미 만들었다면</strong> 네 가지만 바꿉니다. 나머지 노드와 분기는 그대로입니다.</p>
-<ol type="1">
-<li>[1]의 <code>get_sources</code> 스크립트</li>
-<li>[2]의 <code>get_waves</code> 스크립트. 바꾼 뒤 버전을 새로 저장하고 Job이 그 버전을 쓰게 합니다.</li>
-<li>[1]의 맨 앞에 <code>check_meta</code> 노드 추가</li>
-<li><code>etl_tbl_meta</code>에 컬럼 6개 추가: <code>array_size</code>, <code>part_cnt</code>, <code>load_ptn</code>, <code>pk_cols</code>, <code>incr_col</code>, <code>row_cnt</code>. 그다음 [3]의 <code>get_tables</code> 스크립트를 바꾸고 버전을 새로 저장</li>
-</ol>
 <p><strong>함께 반입할 파일:</strong> 묶음 파일의 <code>scripts</code> 폴더에 이 문서의 SQL 3개와 Bash 4개가 있습니다. 내용은 문서와 같습니다.</p>
 <p><strong>출처 (IBM 5.4 문서):</strong> <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-config.html">Pipeline 노드 설정</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-conditions.html">링크 조건</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-expr-builder.html">Expression Builder</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-errors.html">오류 처리</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-global-settings.html">기본 설정과 캐시</a> · <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/analyze-data/ml-orchestration-run-save.html">실행과 버전</a> · <a href="https://www.ibm.com/docs/SSNFH6_5.4.x/wsj/getting-started/known-issues-pipelines.html">알려진 문제와 한도</a></p>
 <script>document.querySelectorAll("pre").forEach(function(p){var d=document.createElement("div");d.className="cb";p.parentNode.insertBefore(d,p);d.appendChild(p);var b=document.createElement("button");b.textContent="복사";d.appendChild(b);b.onclick=function(){var t=document.createElement("textarea");t.value=p.textContent.replace(/\n$/,"");t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();if(!ok){var r=document.createRange();r.selectNodeContents(p);var g=getSelection();g.removeAllRanges();g.addRange(r)}b.textContent=ok?"복사됨":"선택됨, Ctrl+C";setTimeout(function(){b.textContent="복사"},1500)}})</script></body></html>
