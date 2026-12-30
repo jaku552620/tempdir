@@ -1,0 +1,129 @@
+# Auto-Ontology Native YAML — 가상 테이블 정의서 변환 예제
+# Target: auto-ontology-local main d68b28b5 (2026-12-30 확인)
+# 원본 DB/실제 데이터 없이 물리 메타데이터만 표현한다.
+# semantic_layer 생략: 업무 용어와 관계는 후속 Semantic Compilation 대상.
+# 첫 Import는 격리된 환경에서 replace=false, embed=false.
+# 예상 생성: DB 1, Schema 1, Table 3, Column 14, 명시 FK 2.
+data_layer:
+  databases:
+    - id: "demo.crm"
+      dialect: "postgres"
+      schemas:
+        - id: "demo.crm.sales"
+          name: "sales"
+          database_name: "crm"
+          tables:
+            - id: "demo.crm.sales.customers"
+              name: "customers"
+              description: "고객 마스터"
+              type: "BASE TABLE"
+              pk:
+                - "customer_id"
+              columns:
+                - id: "demo.crm.sales.customers.customer_id"
+                  name: "customer_id"
+                  description: "고객 식별자"
+                  type: "BIGINT"
+                  is_nullable: false
+                  is_unique: true
+                - id: "demo.crm.sales.customers.customer_name"
+                  name: "customer_name"
+                  description: "고객명"
+                  type: "VARCHAR(100)"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.customers.email"
+                  name: "email"
+                  description: "이메일 주소"
+                  type: "VARCHAR(254)"
+                  is_nullable: true
+                  is_unique: true
+                - id: "demo.crm.sales.customers.created_at"
+                  name: "created_at"
+                  description: "고객 등록 일시"
+                  type: "TIMESTAMP(6)"
+                  is_nullable: false
+                  is_unique: false
+
+            - id: "demo.crm.sales.orders"
+              name: "orders"
+              description: "주문 헤더"
+              type: "BASE TABLE"
+              pk:
+                - "order_id"
+              columns:
+                - id: "demo.crm.sales.orders.order_id"
+                  name: "order_id"
+                  description: "주문 식별자"
+                  type: "BIGINT"
+                  is_nullable: false
+                  is_unique: true
+                - id: "demo.crm.sales.orders.customer_id"
+                  name: "customer_id"
+                  description: "주문 고객 식별자"
+                  type: "BIGINT"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.orders.ordered_at"
+                  name: "ordered_at"
+                  description: "주문 일시"
+                  type: "TIMESTAMP(6)"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.orders.total_amount"
+                  name: "total_amount"
+                  description: "주문 총액"
+                  type: "NUMERIC(18,2)"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.orders.order_status"
+                  name: "order_status"
+                  description: "주문 상태 코드"
+                  type: "VARCHAR(20)"
+                  is_nullable: false
+                  is_unique: false
+
+            - id: "demo.crm.sales.order_items"
+              name: "order_items"
+              description: "주문 상세 (한 주문 내 상품 명세)"
+              type: "BASE TABLE"
+              pk:
+                - "order_id"
+                - "line_no"
+              columns:
+                - id: "demo.crm.sales.order_items.order_id"
+                  name: "order_id"
+                  description: "주문 식별자"
+                  type: "BIGINT"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.order_items.line_no"
+                  name: "line_no"
+                  description: "주문 내 상세 순번"
+                  type: "INTEGER"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.order_items.product_code"
+                  name: "product_code"
+                  description: "상품 코드"
+                  type: "VARCHAR(30)"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.order_items.quantity"
+                  name: "quantity"
+                  description: "주문 수량"
+                  type: "INTEGER"
+                  is_nullable: false
+                  is_unique: false
+                - id: "demo.crm.sales.order_items.unit_price"
+                  name: "unit_price"
+                  description: "판매 단가"
+                  type: "NUMERIC(18,2)"
+                  is_nullable: false
+                  is_unique: false
+
+  foreign_keys:
+    - source_column_id: "demo.crm.sales.orders.customer_id"
+      target_column_id: "demo.crm.sales.customers.customer_id"
+    - source_column_id: "demo.crm.sales.order_items.order_id"
+      target_column_id: "demo.crm.sales.orders.order_id"
