@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iceberg · Presto 권한관리</title><style>
+  :root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0f62fe;--code:#f6f8fa;--th:#eef3fb;--note:#f2f6ff;--bad:#fff1f0;--badl:#cf222e}
+  @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--accent:#78a9ff;--code:#161b22;--th:#1b2433;--note:#121c2e;--bad:#2d1416;--badl:#ff7b72}}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.7}
+  #TOC{position:fixed;top:0;left:0;width:290px;height:100vh;overflow-y:auto;padding:24px 18px;border-right:1px solid var(--line);background:var(--bg);font-size:13px}
+  #TOC::before{content:"목차";display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  #TOC ul{list-style:none;padding-left:12px;margin:0}
+  #TOC>ul{padding-left:0}
+  #TOC a{color:var(--muted);text-decoration:none;display:block;padding:2px 0}
+  #TOC a:hover{color:var(--accent)}
+  main,.content{max-width:1000px;margin-left:320px;padding:32px 40px 80px}
+  h1{font-size:28px;border-bottom:2px solid var(--accent);padding-bottom:8px}
+  h2{font-size:22px;margin-top:48px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:18px;margin-top:32px}
+  h4{font-size:16px;margin-top:24px}
+  a{color:var(--accent)}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;text-align:left}
+  th{background:var(--th)}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.45}
+  code{font-family:"D2Coding","JetBrains Mono",Consolas,monospace;font-size:.92em}
+  :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:4px}
+  blockquote{margin:16px 0;padding:10px 16px;background:var(--note);border-left:4px solid var(--accent);border-radius:4px}
+  em{color:var(--muted)}
+  hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+  header#title-block-header{display:none}
+  @media (max-width:1000px){#TOC{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}main,.content{margin-left:0;padding:20px}}
+  @media print{#TOC{display:none}main,.content{margin-left:0;max-width:none}a{color:inherit}}
+  body{max-width:none!important;padding:0!important;margin:0!important;hyphens:none}
+.content{max-width:1000px}
+
+.diagram{margin:16px 0 24px}
+.diagram-svg{width:100%;height:auto;display:block;font-family:inherit}
+.d-box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.d-hl{fill:var(--note);stroke:var(--accent);stroke-width:1.5}
+.d-grp{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4}
+.d-outer{fill:none;stroke:var(--accent);stroke-width:2}
+.d-chip{fill:var(--th);stroke:var(--line);stroke-width:1}
+.d-title{fill:var(--fg);font-weight:700}
+.d-text{fill:var(--fg)}
+.d-muted{fill:var(--muted)}
+.d-arrow{stroke:var(--muted);stroke-width:1.4}
+.d-head{fill:var(--muted)}
+.diagram details{margin-top:6px;font-size:13px}
+.diagram summary{cursor:pointer;color:var(--muted)}
+.d-arrow{fill:none}.d-bad{fill:var(--bad);stroke:var(--badl);stroke-width:1.5}th,td{word-break:keep-all}main,.content{max-width:1500px;margin:0 auto}table{font-size:13.5px}</style></head><body><div class="content">
+<h1 id="iceberg--presto-권한관리-가능-범위">Iceberg · Presto 권한관리 가능 범위</h1>
+<p>기준은 watsonx.data Premium 2.4와 Software Hub 5.4 문서입니다. 실환경에서 시험한 내용은 없습니다. 4·7·8장은 IKC 연동을 전제로 썼습니다.</p>
+<p>출처 표시: <strong>[IBM]</strong> 2.4/5.4 문서, <strong>[오픈소스]</strong> Presto 0.300 또는 Iceberg 1.12.0의 문서·코드, <strong>[추정]</strong> 위 사실에서 끌어낸 판단, 🔎 문서에서 확인하지 못함</p>
+<h2 id="1-결론">1. 결론</h2>
+<ul>
+<li><strong>Iceberg에는 권한관리 기능이 없습니다.</strong> Iceberg는 파일과 메타데이터의 형식입니다. "누가 어떤 행·열을 볼 수 있는가"는 테이블을 읽는 엔진이 막습니다.</li>
+<li><strong>Presto에서는 됩니다.</strong> 테이블·컬럼 허용/거부는 watsonx.data 기본 정책으로 되고, 행 필터와 컬럼 마스킹은 IBM Knowledge Catalog(IKC)나 Apache Ranger를 연동해야 합니다 [IBM].</li>
+<li><strong>이 문서는 IKC 연동을 전제로 합니다</strong>. IKC와 Ranger는 둘 중 하나만 연동할 수 있어 [IBM] Ranger는 제외합니다.</li>
+<li><strong>Presto를 거치지 않는 접근은 Presto 정책으로 막지 못합니다.</strong> 버킷 키로 직접 읽는 경우가 대표적입니다. 스토리지 권한을 따로 잠가야 합니다.</li>
+</ul>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 436" role="img" aria-label="접근 경로별로 권한 검사가 걸리는 곳" class="diagram-svg"><text class="d-title" x="125.0" y="26" text-anchor="middle" font-size="13">접근하는 쪽</text><text class="d-title" x="385.0" y="26" text-anchor="middle" font-size="13">엔진</text><text class="d-title" x="725.0" y="26" text-anchor="middle" font-size="13">권한 검사</text><text class="d-title" x="1070.0" y="26" text-anchor="middle" font-size="13">저장소</text><rect class="d-box" x="20" y="44" width="210" height="76" rx="8"/><text class="d-title" x="125.0" y="78.5" text-anchor="middle" font-size="13">사용자 · BI · BRONZE SQL</text><text class="d-muted" x="125.0" y="96.5" text-anchor="middle" font-size="11.5">Presto로 SQL 실행</text><rect class="d-box" x="280" y="44" width="210" height="76" rx="8"/><text class="d-title" x="385.0" y="78.5" text-anchor="middle" font-size="13">Presto</text><text class="d-muted" x="385.0" y="96.5" text-anchor="middle" font-size="11.5">Java · C++</text><rect class="d-hl" x="540" y="44" width="370" height="76" rx="8"/><text class="d-title" x="725.0" y="78.5" text-anchor="middle" font-size="13">테이블 · 컬럼 허용/거부 (기본 정책)</text><text class="d-muted" x="725.0" y="96.5" text-anchor="middle" font-size="11.5">행 필터 · 컬럼 마스킹 (IKC)</text><path class="d-arrow" d="M230 82 L272 82"/><polygon class="d-head" points="280,82 271,77 271,87"/><path class="d-arrow" d="M490 82 L532 82"/><polygon class="d-head" points="540,82 531,77 531,87"/><path class="d-arrow" d="M910 82 L952 82"/><polygon class="d-head" points="960,82 951,77 951,87"/><rect class="d-box" x="20" y="144" width="210" height="76" rx="8"/><text class="d-title" x="125.0" y="178.5" text-anchor="middle" font-size="13">Spark 작업</text><text class="d-muted" x="125.0" y="196.5" text-anchor="middle" font-size="11.5">노트북 · Spark 앱</text><rect class="d-box" x="280" y="144" width="210" height="76" rx="8"/><text class="d-title" x="385.0" y="187.0" text-anchor="middle" font-size="13">Spark</text><rect class="d-box" x="540" y="144" width="370" height="76" rx="8"/><text class="d-title" x="725.0" y="178.5" text-anchor="middle" font-size="13">접근 제어 확장을 켜야 검사</text><text class="d-muted" x="725.0" y="196.5" text-anchor="middle" font-size="11.5">행 필터 · 마스킹은 문서에서 못 찾음</text><path class="d-arrow" d="M230 182 L272 182"/><polygon class="d-head" points="280,182 271,177 271,187"/><path class="d-arrow" d="M490 182 L532 182"/><polygon class="d-head" points="540,182 531,177 531,187"/><path class="d-arrow" d="M910 182 L952 182"/><polygon class="d-head" points="960,182 951,177 951,187"/><rect class="d-box" x="20" y="244" width="210" height="76" rx="8"/><text class="d-title" x="125.0" y="278.5" text-anchor="middle" font-size="13">DataStage Ingest</text><text class="d-muted" x="125.0" y="296.5" text-anchor="middle" font-size="11.5">RAW 적재</text><rect class="d-box" x="280" y="244" width="210" height="76" rx="8"/><text class="d-title" x="385.0" y="278.5" text-anchor="middle" font-size="13">엔진 없음</text><text class="d-muted" x="385.0" y="296.5" text-anchor="middle" font-size="11.5">커넥터가 파일을 직접 씀</text><rect class="d-bad" x="540" y="244" width="370" height="76" rx="8"/><text class="d-title" x="725.0" y="278.5" text-anchor="middle" font-size="13">Presto 규칙은 안 걸림 (추정)</text><text class="d-muted" x="725.0" y="296.5" text-anchor="middle" font-size="11.5">기본 정책 · 스토리지 권한 검사는 확인 필요</text><path class="d-arrow" d="M230 282 L272 282"/><polygon class="d-head" points="280,282 271,277 271,287"/><path class="d-arrow" d="M490 282 L532 282"/><polygon class="d-head" points="540,282 531,277 531,287"/><path class="d-arrow" d="M910 282 L952 282"/><polygon class="d-head" points="960,282 951,277 951,287"/><rect class="d-box" x="20" y="344" width="210" height="76" rx="8"/><text class="d-title" x="125.0" y="378.5" text-anchor="middle" font-size="13">버킷 키를 가진 프로그램</text><text class="d-muted" x="125.0" y="396.5" text-anchor="middle" font-size="11.5">S3로 직접 접근</text><rect class="d-box" x="280" y="344" width="210" height="76" rx="8"/><text class="d-title" x="385.0" y="387.0" text-anchor="middle" font-size="13">엔진 없음</text><rect class="d-bad" x="540" y="344" width="370" height="76" rx="8"/><text class="d-title" x="725.0" y="378.5" text-anchor="middle" font-size="13">Presto 정책으로 막을 수 없음</text><text class="d-muted" x="725.0" y="396.5" text-anchor="middle" font-size="11.5">스토리지 권한과 키 관리로 차단</text><path class="d-arrow" d="M230 382 L272 382"/><polygon class="d-head" points="280,382 271,377 271,387"/><path class="d-arrow" d="M490 382 L532 382"/><polygon class="d-head" points="540,382 531,377 531,387"/><path class="d-arrow" d="M910 382 L952 382"/><polygon class="d-head" points="960,382 951,377 951,387"/><rect class="d-box" x="960" y="44" width="220" height="376" rx="8"/><text class="d-title" x="1070.0" y="203.0" text-anchor="middle" font-size="13">Iceberg 테이블</text><text class="d-muted" x="1070.0" y="221.0" text-anchor="middle" font-size="11.5">Parquet 파일 + 메타데이터</text><text class="d-muted" x="1070.0" y="238.0" text-anchor="middle" font-size="11.5"></text><text class="d-muted" x="1070.0" y="255.0" text-anchor="middle" font-size="11.5">사용자 권한 정보가 없음</text><text class="d-muted" x="1070.0" y="272.0" text-anchor="middle" font-size="11.5">원래 값이 그대로 저장됨</text></svg></div>
+<h2 id="기본지식-watsonxdata-ikc-manta의-관계">기본지식: watsonx.data, IKC, Manta의 관계</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>제품</th>
+<th>답하는 질문</th>
+<th>가지고 있는 것</th>
+<th>데이터를 막는가</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>watsonx.data</strong></td>
+<td>데이터가 무엇인가</td>
+<td>실제 값(Iceberg)과 조회 엔진(Presto)</td>
+<td><strong>막는 곳</strong>. 기본 정책과 IKC 규칙을 조회할 때 적용</td>
+</tr>
+<tr class="even">
+<td><strong>Knowledge Catalog (IKC)</strong></td>
+<td>이 데이터는 무슨 뜻이고 누가 볼 수 있나</td>
+<td>자산 정보, 업무 용어, 데이터 클래스, 보호 규칙</td>
+<td><strong>규칙을 정하는 곳</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Manta Data Lineage</strong></td>
+<td>어디서 와서 어디로 갔나</td>
+<td>테이블·컬럼 사이의 흐름(계보)</td>
+<td>막지 않음. 기록만 함</td>
+</tr>
+</tbody>
+</table>
+<h3 id="데이터와-메타데이터의-흐름">데이터와 메타데이터의 흐름</h3>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 472" role="img" aria-label="DataStage, watsonx.data, IKC, Manta 사이의 데이터와 메타데이터 흐름" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><rect class="d-grp" x="16" y="16" width="1168" height="170" rx="10"/><text class="d-title" x="30" y="36" text-anchor="start" font-size="12.5">데이터가 흐르는 길 (실제 값)</text><rect class="d-box" x="36" y="56" width="170" height="100" rx="8"/><text class="d-title" x="121.0" y="102.5" text-anchor="middle" font-size="13">원천 DB</text><text class="d-muted" x="121.0" y="120.5" text-anchor="middle" font-size="11.5">Oracle · MS-SQL 등</text><rect class="d-box" x="296" y="56" width="200" height="100" rx="8"/><text class="d-title" x="396.0" y="102.5" text-anchor="middle" font-size="13">DataStage</text><text class="d-muted" x="396.0" y="120.5" text-anchor="middle" font-size="11.5">원천 → RAW 적재</text><rect class="d-hl" x="586" y="56" width="330" height="100" rx="8"/><text class="d-title" x="751.0" y="94.0" text-anchor="middle" font-size="13">watsonx.data</text><text class="d-muted" x="751.0" y="112.0" text-anchor="middle" font-size="11.5">RAW → BRONZE → SILVER → GOLD</text><text class="d-muted" x="751.0" y="129.0" text-anchor="middle" font-size="11.5">Presto가 SQL 실행, Iceberg에 저장</text><rect class="d-box" x="1006" y="56" width="160" height="100" rx="8"/><text class="d-title" x="1086.0" y="102.5" text-anchor="middle" font-size="13">사용자 · BI</text><text class="d-muted" x="1086.0" y="120.5" text-anchor="middle" font-size="11.5">SQL로 조회</text><path class="d-arrow" d="M206 106 L288 106"/><polygon class="d-head" points="296,106 287,101 287,111"/><path class="d-arrow" d="M496 106 L578 106"/><polygon class="d-head" points="586,106 577,101 577,111"/><path class="d-arrow" d="M916 106 L998 106"/><polygon class="d-head" points="1006,106 997,101 997,111"/><rect class="d-grp" x="16" y="306" width="1168" height="150" rx="10"/><text class="d-title" x="30" y="326" text-anchor="start" font-size="12.5">메타데이터가 모이는 곳 (이름 · 의미 · 규칙 · 흐름)</text><rect class="d-box" x="296" y="346" width="290" height="86" rx="8"/><text class="d-title" x="441.0" y="377.0" text-anchor="middle" font-size="13">Manta Data Lineage</text><text class="d-muted" x="441.0" y="395.0" text-anchor="middle" font-size="11.5">어디서 와서 어디로 갔는지</text><text class="d-muted" x="441.0" y="412.0" text-anchor="middle" font-size="11.5">계보 저장소와 그래프</text><rect class="d-hl" x="706" y="346" width="300" height="86" rx="8"/><text class="d-title" x="856.0" y="377.0" text-anchor="middle" font-size="13">Knowledge Catalog (IKC)</text><text class="d-muted" x="856.0" y="395.0" text-anchor="middle" font-size="11.5">무슨 데이터이고 누가 볼 수 있는지</text><text class="d-muted" x="856.0" y="412.0" text-anchor="middle" font-size="11.5">자산 · 용어 · 데이터 클래스 · 규칙</text><path class="d-arrow" d="M350 156 L350 338"/><polygon class="d-head" points="350,346 345,337 355,337"/><text class="d-muted" x="340" y="234" text-anchor="end" font-size="11.5">① Flow 설계와</text><text class="d-muted" x="340" y="251" text-anchor="end" font-size="11.5">Job 실행 기록 가져오기</text><path class="d-arrow" d="M620 156 L620 246 L550 246 L550 338"/><polygon class="d-head" points="550,346 545,337 555,337"/><text class="d-muted" x="540" y="234" text-anchor="end" font-size="11.5">② SQL 실행 이벤트</text><text class="d-muted" x="540" y="251" text-anchor="end" font-size="11.5">(OpenLineage)</text><path class="d-arrow" d="M740 156 L740 338"/><polygon class="d-head" points="740,346 735,337 745,337"/><text class="d-muted" x="730" y="234" text-anchor="end" font-size="11.5">③ 테이블</text><text class="d-muted" x="730" y="251" text-anchor="end" font-size="11.5">구조 등록</text><path class="d-arrow" d="M880 346 L880 164"/><polygon class="d-head" points="880,156 875,165 885,165"/><text class="d-muted" x="892" y="234" text-anchor="start" font-size="11.5">④ 거부 · 마스킹 · 행 필터 규칙</text><text class="d-muted" x="892" y="251" text-anchor="start" font-size="11.5">조회할 때 적용</text><path class="d-arrow" d="M706 389 L594 389"/><polygon class="d-head" points="586,389 595,384 595,394"/><text class="d-muted" x="646" y="378" text-anchor="middle" font-size="11.5">⑤ 용어 · 분류</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4YjE0ZDMxOC1mZGQ2LTRlMzMtYTYxOC1mNzQ4NjhhNDNjZTUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaP8ZsditUnaxsv1htgIDr10AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5ZWIyMThmNC0yYWVjLTQwZmYtYmJiMC05YjUzYWQ2ZTg1ZjVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoFOv1Va1CwPgv3TaYMkA+cAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggyCZ6vzAQXKMGvjw1F0QR3nXvhu1ws+VhB12Q9EzMCACkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCvABwnIrapFCiUpS8DNoxwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKtFdwJAHKwi+atjsVAth7orhaHu1oEBg6Sc0L24M8UsZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRNcZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjhiMTRkMzE4LWZkZDYtNGUzMy1hNjE4LWY3NDg2OGE0M2NlNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjk5NzIzMTI1LTdkMzktNDllYi1iODM4LWYxZjQyYWI3ZTIxNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDIJnq/MBBcowa+PDUXRBHede+G7XCz5WEHXZD0TMwIAKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg+haALDLqosT3tOOLi8eYnIbPeMe62l08G5EM0l1D0QSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggwUQDV1aUrRebyf+OwvUVDLrvYo+NBym/qjnTCLKR3Gx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQG+FRIQUwPdIQeZqAuF5whsA2RZO0EsIoBO37utgo4ebVYOJPsr4+kfPmutq7sJMeOx1q4oHL9BIauGoS/ricus=</c2pa:manifest></metadata></svg></div>
+<p>실제 데이터는 위쪽 길로만 흐릅니다. IKC와 Manta로 가는 것은 <strong>데이터에 대한 설명</strong>입니다. 다만 IKC는 미리보기와 프로파일링을 할 때 연결 계정으로 원본 값을 읽습니다.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>번호</th>
+<th>오가는 것</th>
+<th>필요한 설정</th>
+<th>구간</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>① DataStage → Manta</td>
+<td>Flow 설계와 Job 실행 기록</td>
+<td>메타데이터 가져오기. RCP Job은 <strong>Analyze job runs</strong>가 필수 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/lineage/lineage-datastage-cpd.html">DataStage 계보</a>)</td>
+<td>원천 → RAW</td>
+</tr>
+<tr class="even">
+<td>② Presto → Manta</td>
+<td>SQL 실행 이벤트(OpenLineage)</td>
+<td>watsonx.data 설정에서 Manta 연동. <strong>CTAS와 INSERT INTO SELECT만</strong> 지원하고, 켠 뒤에 실행한 것부터 남음 (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/integrate_manta.html">Manta 연동</a>)</td>
+<td>RAW → BRONZE → SILVER → GOLD</td>
+</tr>
+<tr class="odd">
+<td>③ watsonx.data → IKC</td>
+<td>테이블·컬럼 구조</td>
+<td>관리 카탈로그에 자산 등록. 5.4의 메타데이터 가져오기는 watsonx.data Presto 연결을 지원 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/governance/connections-mdi-mde-dq.html">지원 커넥터</a>)</td>
+<td>연동할 존만</td>
+</tr>
+<tr class="even">
+<td>④ IKC → watsonx.data</td>
+<td>거부·마스킹·행 필터 규칙</td>
+<td>Access control &gt; Integrations에서 IKC 연동 (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>)</td>
+<td>연동할 존만</td>
+</tr>
+<tr class="odd">
+<td>⑤ IKC → Manta</td>
+<td>업무 용어, 분류</td>
+<td>카탈로그 자산에 지정해 두면 계보 그래프에 표시 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/lineage/manage-lineage.html">계보 그래프</a>)</td>
+<td>전체</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>③은 저절로 되지 않습니다.</strong> 연동만으로 IKC가 테이블 목록을 수집한다는 내용은 문서에 없고, 자산을 먼저 가져오라고 합니다 [IBM]. 대신 가져오기를 스키마 범위로 만들고 예약하면 등록을 자동화할 수 있습니다. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/design-metadata-import.html">가져오기 설계</a>) watsonx.data의 의미 보강(SAL)도 테이블 정보를 IKC로 보내지만, 결과가 프로젝트에 쌓이므로 보호 규칙용 등록을 대신한다고 보기 어렵습니다 [추정].</li>
+<li>②의 제한 때문에 MERGE로 적재하는 BRONZE 테이블은 계보에서 빠질 수 있습니다 [추정].</li>
+<li>Manta와 IKC는 <strong>따로 설치하는 서비스</strong>입니다. Manta만 있어도 계보는 볼 수 있고, 업무 용어까지 보려면 IKC가 함께 있어야 합니다. watsonx.data intelligence에는 카탈로그와 계보 기능이 모두 들어 있습니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-welcome/manta-data-lineage.html">Manta 서비스</a>, <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/svc-welcome/wxd-intell.html">intelligence</a>)</li>
+</ul>
+<h3 id="자산-등록을-하면-할-수-있는-것">자산 등록을 하면 할 수 있는 것</h3>
+<p>자산 등록은 테이블을 복사하는 작업이 아닙니다. <strong>테이블의 구조와 설명을 IKC에 올리고, 거기에 의미와 규칙을 붙일 자리를 만드는 것</strong>입니다.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 282" role="img" aria-label="자산 등록 이후 프로젝트에서 보강하고 관리 카탈로그에 게시해 쓰는 흐름" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><text class="d-title" x="116.0" y="24" text-anchor="middle" font-size="13">가져오기</text><text class="d-title" x="472.0" y="24" text-anchor="middle" font-size="13">IKC 프로젝트 (준비하는 곳)</text><text class="d-title" x="838.0" y="24" text-anchor="middle" font-size="13">IKC 관리 카탈로그 (공개하는 곳)</text><text class="d-title" x="1094.0" y="24" text-anchor="middle" font-size="13">사용하는 곳</text><rect class="d-box" x="16" y="60" width="200" height="150" rx="8"/><text class="d-title" x="116.0" y="114.5" text-anchor="middle" font-size="13">watsonx.data 테이블</text><text class="d-muted" x="116.0" y="132.5" text-anchor="middle" font-size="11.5">테이블 · 컬럼 구조를</text><text class="d-muted" x="116.0" y="149.5" text-anchor="middle" font-size="11.5">메타데이터 가져오기로 등록</text><text class="d-muted" x="116.0" y="166.5" text-anchor="middle" font-size="11.5">(예약 실행 가능)</text><rect class="d-box" x="272" y="60" width="180" height="150" rx="8"/><text class="d-title" x="362.0" y="106.0" text-anchor="middle" font-size="13">보강</text><text class="d-muted" x="362.0" y="124.0" text-anchor="middle" font-size="11.5">프로파일링</text><text class="d-muted" x="362.0" y="141.0" text-anchor="middle" font-size="11.5">데이터 클래스 자동 판별</text><text class="d-muted" x="362.0" y="158.0" text-anchor="middle" font-size="11.5">업무 용어 지정</text><text class="d-muted" x="362.0" y="175.0" text-anchor="middle" font-size="11.5">키 · 관계 찾기</text><rect class="d-box" x="492" y="60" width="180" height="150" rx="8"/><text class="d-title" x="582.0" y="106.0" text-anchor="middle" font-size="13">품질 점검</text><text class="d-muted" x="582.0" y="124.0" text-anchor="middle" font-size="11.5">품질 규칙 · 점수</text><text class="d-muted" x="582.0" y="141.0" text-anchor="middle" font-size="11.5">품질 SLA</text><text class="d-muted" x="582.0" y="158.0" text-anchor="middle" font-size="11.5"></text><text class="d-muted" x="582.0" y="175.0" text-anchor="middle" font-size="11.5">(필요할 때만)</text><rect class="d-hl" x="728" y="60" width="220" height="150" rx="8"/><text class="d-title" x="838.0" y="114.5" text-anchor="middle" font-size="13">게시된 자산</text><text class="d-muted" x="838.0" y="132.5" text-anchor="middle" font-size="11.5">검색 · 설명 · 미리보기</text><text class="d-muted" x="838.0" y="149.5" text-anchor="middle" font-size="11.5">용어 · 분류 · 평가</text><text class="d-muted" x="838.0" y="166.5" text-anchor="middle" font-size="11.5">보호 규칙의 판단 대상</text><rect class="d-hl" x="1004" y="44" width="180" height="80" rx="8"/><text class="d-title" x="1094.0" y="80.5" text-anchor="middle" font-size="13">watsonx.data 조회</text><text class="d-muted" x="1094.0" y="98.5" text-anchor="middle" font-size="11.5">마스킹 · 행 필터 적용</text><rect class="d-box" x="1004" y="146" width="180" height="80" rx="8"/><text class="d-title" x="1094.0" y="182.5" text-anchor="middle" font-size="13">계보 그래프</text><text class="d-muted" x="1094.0" y="200.5" text-anchor="middle" font-size="11.5">업무 용어 · 분류 표시</text><path class="d-arrow" d="M216 135 L264 135"/><polygon class="d-head" points="272,135 263,130 263,140"/><path class="d-arrow" d="M452 135 L484 135"/><polygon class="d-head" points="492,135 483,130 483,140"/><path class="d-arrow" d="M672 135 L720 135"/><polygon class="d-head" points="728,135 719,130 719,140"/><path class="d-arrow" d="M948 84 L996 84"/><polygon class="d-head" points="1004,84 995,79 995,89"/><path class="d-arrow" d="M948 186 L996 186"/><polygon class="d-head" points="1004,186 995,181 995,191"/><path class="d-arrow" d="M116 210 L116 262 L838 262 L838 218"/><polygon class="d-head" points="838,210 833,219 843,219"/><text class="d-muted" x="477" y="254" text-anchor="middle" font-size="11.5">보강이 필요 없으면 관리 카탈로그로 바로 등록</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1NDVhMmU3Yy1mYzM5LTRhNjctYmZjOS03MDk2ZjlmODZlNGIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLUFu8YlCsFLRW214Zek8YsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjM2MwZDM1NS1mOGRkLTQ4MGEtODA3ZC1hYTU0Y2U0ZjMwY2ZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoReAXIlkJjlzV/B4FAU6dZAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg2BErC9BHLP1m6l9imxtZePbCfcLivxYRbmkiWWomXmWkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBMJUZYuSTy4gG6pKE+piXEAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIIA5QrjVOg3LtsCTINYg5vdLzsMYXuZtNcf4buSJXmNxZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRJsZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjU0NWEyZTdjLWZjMzktNGE2Ny1iZmM5LTcwOTZmOWY4NmU0Yi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjY5YWQ2YjM3LTc2MDctNGY2YS04MzQ1LWFkMmFjMjZjNTM0OXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDYESsL0Ecs/WbqX2KbG1l49sJ9wuK/FhFuaSJZaiZeZaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggeDaos54i/VeiDmwrZMRpdLSQ3Mv3WvE7U9T+niq2XCSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggWQyRq0eFoKW5kwZ+e4b8rwmN5TMAQIiS70SDuFx8XVp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQPtzXMiWPUy4sI/rZXnumdrSSKr+/tVWCjYuzTyyMXq/NAJEQlRDNuFJwg4s8cvKVVKtMD/Is+cbk5buMG8uGZ4=</c2pa:manifest></metadata></svg></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>기능</th>
+<th>할 수 있는 일</th>
+<th>자산이 있어야 할 곳</th>
+<th>조건</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>컬럼 마스킹, 행 필터, 자산 접근 거부</td>
+<td>사용자 그룹과 데이터의 성격에 따라 제한</td>
+<td>관리 카탈로그</td>
+<td>규칙 적용을 켠 카탈로그, watsonx.data 연동</td>
+</tr>
+<tr class="even">
+<td>데이터 클래스 판별</td>
+<td>컬럼 값을 보고 이메일·전화번호 같은 종류를 판별. 마스킹 규칙의 기준이 됨</td>
+<td>프로젝트, 카탈로그</td>
+<td>프로파일링이 실행되어야 함. 관리 카탈로그는 자산 추가 시 자동 실행이 기본값</td>
+</tr>
+<tr class="odd">
+<td>프로파일링</td>
+<td>값의 분포와 통계 확인 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/catalog/profile.html">프로파일</a>)</td>
+<td>프로젝트, 카탈로그</td>
+<td>watsonx.data <strong>뷰</strong>의 프로파일 결과는 아무도 볼 수 없음</td>
+</tr>
+<tr class="even">
+<td>업무 용어, 분류</td>
+<td>컬럼에 표준 용어와 민감도를 지정. 규칙의 조건으로도 사용</td>
+<td>프로젝트, 카탈로그</td>
+<td>용어를 먼저 만들어야 함</td>
+</tr>
+<tr class="odd">
+<td>메타데이터 보강</td>
+<td>용어 추천, 키·관계 찾기, 품질 점검을 한 번에 실행하고 예약 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/curation/create-enrichment.html">보강</a>)</td>
+<td><strong>프로젝트</strong></td>
+<td>깊은 관계 분석은 DataStage 서비스 필요</td>
+</tr>
+<tr class="even">
+<td>설명·이름 자동 생성</td>
+<td>약어 컬럼명을 풀어 쓴 이름과 설명을 AI가 제안</td>
+<td>프로젝트</td>
+<td>IKC Standard/Premium과 생성형 AI 구성 필요</td>
+</tr>
+<tr class="odd">
+<td>데이터 품질</td>
+<td>품질 규칙과 점수. SLA를 어기면 조치 요청 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/quality/data-quality.html">품질</a>, <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/quality/dq-sla-rules.html">SLA</a>)</td>
+<td><strong>프로젝트</strong></td>
+<td>품질 기능 설치. 위반해도 적재 Job은 멈추지 않음</td>
+</tr>
+<tr class="even">
+<td>검색, 공유</td>
+<td>이름·설명·용어·태그로 찾고 미리보기, 평가 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/catalog/view-asset.html">찾기</a>)</td>
+<td>카탈로그</td>
+<td>이름은 <strong>앞부분이 맞아야</strong> 검색됨</td>
+</tr>
+<tr class="odd">
+<td>자산별 공개 범위</td>
+<td>비공개로 바꾸면 지정한 사람에게만 보임 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/catalog/access-asset.html">자산 접근</a>)</td>
+<td>카탈로그</td>
+<td>IKC 화면의 설정이며 Presto 권한과는 별개</td>
+</tr>
+<tr class="even">
+<td>관계 표시</td>
+<td>테이블 사이, 테이블과 용어 사이의 관계 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/catalog/asset-relat.html">관계</a>)</td>
+<td>프로젝트, 카탈로그</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>계보에 용어 표시</td>
+<td>Manta 그래프에 용어·분류 표시</td>
+<td>카탈로그</td>
+<td>Manta 설치</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>보강과 품질 점검은 프로젝트에서, 규칙 적용과 공유는 관리 카탈로그에서</strong> 합니다. 관리 카탈로그로 바로 가져온 자산 묶음은 보강 대상으로 고를 수 없습니다. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/curation/design-enrichment.html">보강 설계</a>)</li>
+<li>용어를 추천받아 확인하고 품질까지 본 뒤 공개하려면 <strong>프로젝트로 가져오기 → 보강 → 카탈로그에 게시</strong> 순서가 맞습니다. 컬럼명이나 데이터 클래스로만 마스킹한다면 카탈로그로 바로 등록해도 됩니다. 관리 카탈로그는 추가된 자산을 자동으로 프로파일링하기 때문입니다. 다만 개인 자격 증명을 쓰는 연결은 자동 프로파일링에서 빠집니다.</li>
+<li>컬럼을 <strong>아예 못 읽게 하는 것</strong>은 자산 등록 없이 watsonx.data 기본 정책으로 됩니다.</li>
+</ul>
+<h3 id="예약-가져오기로-자산을-등록하고-갱신하는-과정">예약 가져오기로 자산을 등록하고 갱신하는 과정</h3>
+<p>IKC가 watsonx.data의 변경을 실시간으로 알아채는 것이 아닙니다. <strong>정해 둔 시각에 테이블 구조를 다시 읽어 와서 카탈로그를 맞추는 Job</strong>입니다.</p>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 332" role="img" aria-label="예약된 메타데이터 가져오기가 자산을 등록하고 갱신하는 과정" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><rect class="d-grp" x="16" y="16" width="300" height="300" rx="10"/><text class="d-title" x="30" y="36" text-anchor="start" font-size="12.5">처음 한 번 만드는 것 (IKC 프로젝트)</text><rect class="d-box" x="36" y="50" width="260" height="110" rx="8"/><text class="d-title" x="166.0" y="84.5" text-anchor="middle" font-size="13">가져오기 설정</text><text class="d-muted" x="166.0" y="102.5" text-anchor="middle" font-size="11.5">연결: watsonx.data Presto</text><text class="d-muted" x="166.0" y="119.5" text-anchor="middle" font-size="11.5">범위: 스키마 통째로 선택</text><text class="d-muted" x="166.0" y="136.5" text-anchor="middle" font-size="11.5">대상: 관리 카탈로그</text><rect class="d-box" x="36" y="190" width="260" height="106" rx="8"/><text class="d-title" x="166.0" y="231.0" text-anchor="middle" font-size="13">예약</text><text class="d-muted" x="166.0" y="249.0" text-anchor="middle" font-size="11.5">예: 매일 밤 한 번 반복</text><text class="d-muted" x="166.0" y="266.0" text-anchor="middle" font-size="11.5">실행용 Job이 자동으로 생김</text><path class="d-arrow" d="M166 160 L166 182"/><polygon class="d-head" points="166,190 161,181 171,181"/><rect class="d-grp" x="346" y="16" width="520" height="300" rx="10"/><text class="d-title" x="360" y="36" text-anchor="start" font-size="12.5">예약 시각마다 Job이 하는 일</text><rect class="d-box" x="366" y="50" width="220" height="110" rx="8"/><text class="d-title" x="476.0" y="93.0" text-anchor="middle" font-size="13">1. 테이블 목록 읽기</text><text class="d-muted" x="476.0" y="111.0" text-anchor="middle" font-size="11.5">범위 안의 테이블 · 컬럼</text><text class="d-muted" x="476.0" y="128.0" text-anchor="middle" font-size="11.5">구조를 전부 다시 읽음</text><rect class="d-box" x="626" y="50" width="220" height="110" rx="8"/><text class="d-title" x="736.0" y="93.0" text-anchor="middle" font-size="13">2. 카탈로그와 비교</text><text class="d-muted" x="736.0" y="111.0" text-anchor="middle" font-size="11.5">새로 생긴 것</text><text class="d-muted" x="736.0" y="128.0" text-anchor="middle" font-size="11.5">바뀐 것 · 없어진 것</text><rect class="d-box" x="366" y="190" width="480" height="106" rx="8"/><text class="d-title" x="606.0" y="222.5" text-anchor="middle" font-size="13">3. 카탈로그에 반영</text><text class="d-muted" x="606.0" y="240.5" text-anchor="middle" font-size="11.5">새 테이블: 자산 추가</text><text class="d-muted" x="606.0" y="257.5" text-anchor="middle" font-size="11.5">바뀐 테이블: 기존 자산에 합침</text><text class="d-muted" x="606.0" y="274.5" text-anchor="middle" font-size="11.5">없어진 테이블: Removed 표시만 하고 지우지 않음</text><path class="d-arrow" d="M586 105 L618 105"/><polygon class="d-head" points="626,105 617,100 617,110"/><path class="d-arrow" d="M736 160 L736 182"/><polygon class="d-head" points="736,190 731,181 741,181"/><path class="d-arrow" d="M296 243 L331 243 L331 105 L358 105"/><polygon class="d-head" points="366,105 357,100 357,110"/><rect class="d-grp" x="896" y="16" width="288" height="300" rx="10"/><text class="d-title" x="910" y="36" text-anchor="start" font-size="12.5">IKC 관리 카탈로그</text><rect class="d-hl" x="916" y="190" width="248" height="106" rx="8"/><text class="d-title" x="1040.0" y="222.5" text-anchor="middle" font-size="13">자산 목록</text><text class="d-muted" x="1040.0" y="240.5" text-anchor="middle" font-size="11.5">orders</text><text class="d-muted" x="1040.0" y="257.5" text-anchor="middle" font-size="11.5">customer (컬럼 추가됨)</text><text class="d-muted" x="1040.0" y="274.5" text-anchor="middle" font-size="11.5">new_table (새로 추가됨)</text><rect class="d-hl" x="916" y="50" width="248" height="110" rx="8"/><text class="d-title" x="1040.0" y="93.0" text-anchor="middle" font-size="13">보호 규칙</text><text class="d-muted" x="1040.0" y="111.0" text-anchor="middle" font-size="11.5">자산을 보고 판단</text><text class="d-muted" x="1040.0" y="128.0" text-anchor="middle" font-size="11.5">등록된 것만 대상이 됨</text><path class="d-arrow" d="M846 243 L908 243"/><polygon class="d-head" points="916,243 907,238 907,248"/><path class="d-arrow" d="M1040 190 L1040 168"/><polygon class="d-head" points="1040,160 1035,169 1045,169"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyODJjYzcwOC05YTdjLTRhNzYtOTQyOC00YzMxMzI2ZWVhNWMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKDNf5AMM0gJVrfL4Lv2MmIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyOTA4NzdkOS0yNTI3LTRkZmMtYTllZC1mNDdmMjlmZDI3ZjZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoPdOzxL+jzqGK0WSHeTWzMwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggP23Zd2velxdScCU9AuGFaHL12qyTeWdnuEC1/vf4TG6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAQwh8xXDf32P8EeKMbDoRoAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHO6rCxWmNh0J8X55T/aaURXLLM4P7bKw6pndDuB3k1sZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRPjZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjI4MmNjNzA4LTlhN2MtNGE3Ni05NDI4LTRjMzEzMjZlZWE1Yy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjE0NzNjNzVmLTU0MTItNDhkMi04Nzc0LTkxZjk1NDRhYjdhM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA/bdl3a96XF1JwJT0C4YVocvXarJN5Z2e4QLX+9/hMbqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg7lkKkSrOQKIHU4joViBsyoh1X4ClDa0plIAnCyeUDpWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggu1FEe8l4QZGN3nMGTYLi3hWvl6SSQ3xZkBhNtN6/cQx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQASAWMn2cdeImNj0gZt7BlbpxYXS+7TVD4aYII6SFFr4ZgxQsjdNXhzjBddE0wBSW9zyyFW5mqrApZgBzDZiLKk=</c2pa:manifest></metadata></svg></div>
+<ul>
+<li>프로젝트의 New asset &gt; Import metadata for data assets에서 만들고, 마지막에 반복 예약을 켭니다. 예약하지 않으면 만들 때 한 번만 실행됩니다. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/create-metadata-import.html">가져오기 만들기</a>)</li>
+<li>범위는 <strong>개별 테이블이 아니라 스키마</strong>로 고릅니다. 문서는 새 자산이 "정해진 범위에 따라 추가될 수 있다"고 합니다. 개별 테이블만 고르면 새 테이블은 빠진다고 봐야 합니다 [추정]. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/metadata-import-manage-existing.html">다시 실행</a>)</li>
+<li>카탈로그의 중복 처리는 "기존 자산 업데이트"인지 설정 화면에서 확인합니다. 기본값이 문서마다 다르게 적혀 있고, "중복 허용"이면 같은 테이블이 여러 개 생길 수 있습니다. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/metadata-import-design.html">가져오기 설계</a>)</li>
+<li>변경분만 읽는 증분 가져오기의 지원 목록에 watsonx.data가 <strong>없습니다</strong>. 매번 범위 전체의 구조를 다시 읽는다고 봐야 합니다 [추정]. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/metadata-import-design.html">가져오기 설계</a>)</li>
+</ul>
+<h3 id="새-테이블과-새-컬럼이-생겼을-때">새 테이블과 새 컬럼이 생겼을 때</h3>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" role="img" aria-label="새 테이블과 새 컬럼이 IKC에 반영되는 과정과 빈틈" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><text class="d-title" x="243.0" y="24" text-anchor="middle" font-size="12.5">1. Presto에서 DDL 실행</text><text class="d-title" x="455.0" y="24" text-anchor="middle" font-size="12.5">2. 가져오기 전 (빈틈)</text><text class="d-title" x="667.0" y="24" text-anchor="middle" font-size="12.5">3. 가져오기 Job 실행</text><text class="d-title" x="879.0" y="24" text-anchor="middle" font-size="12.5">4. 프로파일링 · 용어</text><text class="d-title" x="1091.0" y="24" text-anchor="middle" font-size="12.5">5. 규칙 적용</text><text class="d-title" x="76" y="88" text-anchor="middle" font-size="13">새 테이블</text><text class="d-muted" x="76" y="107" text-anchor="middle" font-size="11.5">CREATE TABLE</text><rect class="d-box" x="150" y="40" width="186" height="104" rx="8"/><text class="d-title" x="243.0" y="88.5" text-anchor="middle" font-size="13">new_table 생성</text><text class="d-muted" x="243.0" y="106.5" text-anchor="middle" font-size="11.5">watsonx.data에만 있음</text><path class="d-arrow" d="M336 92 L354 92"/><polygon class="d-head" points="362,92 353,87 353,97"/><rect class="d-bad" x="362" y="40" width="186" height="104" rx="8"/><text class="d-title" x="455.0" y="80.0" text-anchor="middle" font-size="13">IKC는 모름</text><text class="d-muted" x="455.0" y="98.0" text-anchor="middle" font-size="11.5">등록되지 않은 데이터라</text><text class="d-muted" x="455.0" y="115.0" text-anchor="middle" font-size="11.5">조회가 막힐 수 있음</text><path class="d-arrow" d="M548 92 L566 92"/><polygon class="d-head" points="574,92 565,87 565,97"/><rect class="d-box" x="574" y="40" width="186" height="104" rx="8"/><text class="d-title" x="667.0" y="80.0" text-anchor="middle" font-size="13">자산 추가</text><text class="d-muted" x="667.0" y="98.0" text-anchor="middle" font-size="11.5">스키마를 범위로</text><text class="d-muted" x="667.0" y="115.0" text-anchor="middle" font-size="11.5">골랐을 때</text><path class="d-arrow" d="M760 92 L778 92"/><polygon class="d-head" points="786,92 777,87 777,97"/><rect class="d-box" x="786" y="40" width="186" height="104" rx="8"/><text class="d-title" x="879.0" y="80.0" text-anchor="middle" font-size="13">자동 프로파일링</text><text class="d-muted" x="879.0" y="98.0" text-anchor="middle" font-size="11.5">새 자산이라 자동 실행</text><text class="d-muted" x="879.0" y="115.0" text-anchor="middle" font-size="11.5">용어는 따로 지정</text><path class="d-arrow" d="M972 92 L990 92"/><polygon class="d-head" points="998,92 989,87 989,97"/><rect class="d-hl" x="998" y="40" width="186" height="104" rx="8"/><text class="d-title" x="1091.0" y="80.0" text-anchor="middle" font-size="13">마스킹 가능</text><text class="d-muted" x="1091.0" y="98.0" text-anchor="middle" font-size="11.5">이름 기준: 3번 뒤</text><text class="d-muted" x="1091.0" y="115.0" text-anchor="middle" font-size="11.5">종류 기준: 4번 뒤</text><text class="d-title" x="76" y="224" text-anchor="middle" font-size="13">새 컬럼</text><text class="d-muted" x="76" y="243" text-anchor="middle" font-size="11.5">ADD COLUMN</text><rect class="d-box" x="150" y="176" width="186" height="104" rx="8"/><text class="d-title" x="243.0" y="224.5" text-anchor="middle" font-size="13">customer.phone 추가</text><text class="d-muted" x="243.0" y="242.5" text-anchor="middle" font-size="11.5">테이블은 이미 등록됨</text><path class="d-arrow" d="M336 228 L354 228"/><polygon class="d-head" points="362,228 353,223 353,233"/><rect class="d-bad" x="362" y="176" width="186" height="104" rx="8"/><text class="d-title" x="455.0" y="216.0" text-anchor="middle" font-size="13">새 컬럼만 모름</text><text class="d-muted" x="455.0" y="234.0" text-anchor="middle" font-size="11.5">막히는지, 원래 값이</text><text class="d-muted" x="455.0" y="251.0" text-anchor="middle" font-size="11.5">보이는지 문서에 없음</text><path class="d-arrow" d="M548 228 L566 228"/><polygon class="d-head" points="574,228 565,223 565,233"/><rect class="d-box" x="574" y="176" width="186" height="104" rx="8"/><text class="d-title" x="667.0" y="224.5" text-anchor="middle" font-size="13">기존 자산에 합침</text><text class="d-muted" x="667.0" y="242.5" text-anchor="middle" font-size="11.5">컬럼 목록이 갱신됨</text><path class="d-arrow" d="M760 228 L778 228"/><polygon class="d-head" points="786,228 777,223 777,233"/><rect class="d-bad" x="786" y="176" width="186" height="104" rx="8"/><text class="d-title" x="879.0" y="216.0" text-anchor="middle" font-size="13">다시 프로파일링 필요</text><text class="d-muted" x="879.0" y="234.0" text-anchor="middle" font-size="11.5">자동으로 된다는</text><text class="d-muted" x="879.0" y="251.0" text-anchor="middle" font-size="11.5">내용은 못 찾음</text><path class="d-arrow" d="M972 228 L990 228"/><polygon class="d-head" points="998,228 989,223 989,233"/><rect class="d-hl" x="998" y="176" width="186" height="104" rx="8"/><text class="d-title" x="1091.0" y="216.0" text-anchor="middle" font-size="13">마스킹 가능</text><text class="d-muted" x="1091.0" y="234.0" text-anchor="middle" font-size="11.5">이름 기준: 3번 뒤</text><text class="d-muted" x="1091.0" y="251.0" text-anchor="middle" font-size="11.5">종류 기준: 4번 뒤</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyYWJmZjI2Ni05YWE1LTQwODQtODliNy0wOTA3ZTAzMjgzYmQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaP6UPPqzc5U/y3OlaoFQSxAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYmI2YmM0Mi0zM2U5LTQyZjctOTY4MS02MjZhMzk4ZWJjNWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo4fLsBxatMgauyCrMsmd8xwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggLYZtGahzlQF74ErzBKopj/TnpEf8ICyG1sHA0qL1SE2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPJ+kSshW8WYoQPptS7jYXIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIErOXe4rmv3APA7psi693I/tN/TJFCd425rmsYOFAEarZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GReJZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjJhYmZmMjY2LTlhYTUtNDA4NC04OWI3LTA5MDdlMDMyODNiZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjcwZGE4MDJhLTljZTAtNDg1Ni05YzRkLTczMDg3Y2UyYjVkMHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAthm0ZqHOVAXvgSvMEqimP9OekR/wgLIbWwcDSovVITaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggPajxZ2BeH4MQYlOm3E5aW15sL5SCsSzExBNUnOBqUHSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg9LvG5KE8mLZYan4niVgm8o/Z2nFq2DTsEkkhn1D8pbp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQO9um7qx/a9LyVw/hH9IsP7uu1XPitP48RXdFwC9RWbkqZ28QDIbFZlZlHwpLhTU+M++oBz3WyKrH7gkrcogMAY=</c2pa:manifest></metadata></svg></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>변경</th>
+<th>다음 가져오기에서</th>
+<th>사람이 챙길 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>새 테이블</td>
+<td>자산으로 추가되고 자동 프로파일링</td>
+<td>용어 지정. 연동 뒤에도 추가되는지는 문서끼리 어긋나 실환경 확인</td>
+</tr>
+<tr class="even">
+<td>새 컬럼</td>
+<td>기존 자산에 합쳐짐</td>
+<td><strong>다시 프로파일링</strong>. 5.3.0부터 새 컬럼이 자산의 Assets 탭에만 보이고 Profile 탭에는 안 보이는 알려진 문제가 있음 (<a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/wsj/catalog/known-issues-wkcop.html">알려진 문제</a>)</td>
+</tr>
+<tr class="odd">
+<td>컬럼 이름 변경</td>
+<td>새 이름으로 갱신됨 [추정]</td>
+<td>옛 이름을 쓰는 규칙은 더 이상 맞지 않으므로 규칙도 수정</td>
+</tr>
+<tr class="even">
+<td>테이블 삭제</td>
+<td>Removed로 표시만 함</td>
+<td>필요하면 카탈로그에서 직접 정리</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>가장 위험한 것은 <strong>개인정보 컬럼이 새로 추가된 직후</strong>입니다. 규칙에 걸리지 않는 데이터는 기본값이 "허용"이므로 원래 값이 보일 수 있습니다 [추정].</li>
+<li>그래서 예약에만 맡기지 않고 <strong>DDL을 배포할 때 가져오기 Job을 바로 실행</strong>하는 것을 권합니다. 순서는 DDL 실행, 가져오기, 프로파일링, 규칙 확인, 사용자에게 공개입니다. 매일 밤 예약은 빠뜨린 것을 잡는 용도로 둡니다. 가져오기는 화면과 API로 실행할 수 있습니다. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/metadata-import-manage-existing.html">다시 실행</a>)</li>
+<li>이름만으로 걸리는 규칙을 쓰면 프로파일링 없이 적용됩니다. 개인정보 컬럼의 이름 규칙을 DDL 표준에 넣으면 빈틈이 줄어듭니다.</li>
+</ul>
+<h3 id="사용자가-조회할-때-권한이-검사되는-순서">사용자가 조회할 때 권한이 검사되는 순서</h3>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 362" role="img" aria-label="사용자가 조회할 때 권한이 검사되는 순서" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><rect class="d-box" x="16" y="60" width="150" height="96" rx="8"/><text class="d-title" x="91.0" y="104.5" text-anchor="middle" font-size="13">사용자 A</text><text class="d-muted" x="91.0" y="122.5" text-anchor="middle" font-size="11.5">SELECT 실행</text><rect class="d-grp" x="206" y="16" width="640" height="204" rx="10"/><text class="d-title" x="220" y="36" text-anchor="start" font-size="12.5">watsonx.data</text><rect class="d-box" x="224" y="60" width="180" height="96" rx="8"/><text class="d-title" x="314.0" y="96.0" text-anchor="middle" font-size="13">1. 자원 권한</text><text class="d-muted" x="314.0" y="114.0" text-anchor="middle" font-size="11.5">엔진 · 카탈로그를</text><text class="d-muted" x="314.0" y="131.0" text-anchor="middle" font-size="11.5">쓸 수 있는가</text><rect class="d-box" x="434" y="60" width="180" height="96" rx="8"/><text class="d-title" x="524.0" y="96.0" text-anchor="middle" font-size="13">2. 기본 정책</text><text class="d-muted" x="524.0" y="114.0" text-anchor="middle" font-size="11.5">이 테이블 · 컬럼을</text><text class="d-muted" x="524.0" y="131.0" text-anchor="middle" font-size="11.5">읽어도 되는가</text><rect class="d-hl" x="644" y="60" width="184" height="96" rx="8"/><text class="d-title" x="736.0" y="96.0" text-anchor="middle" font-size="13">3. IKC 규칙 적용</text><text class="d-muted" x="736.0" y="114.0" text-anchor="middle" font-size="11.5">가릴 컬럼은 마스킹 함수로</text><text class="d-muted" x="736.0" y="131.0" text-anchor="middle" font-size="11.5">볼 수 없는 행은 제외</text><rect class="d-box" x="894" y="60" width="130" height="96" rx="8"/><text class="d-title" x="959.0" y="104.5" text-anchor="middle" font-size="13">Iceberg</text><text class="d-muted" x="959.0" y="122.5" text-anchor="middle" font-size="11.5">원래 값</text><rect class="d-box" x="1064" y="60" width="120" height="96" rx="8"/><text class="d-title" x="1124.0" y="96.0" text-anchor="middle" font-size="13">결과</text><text class="d-muted" x="1124.0" y="114.0" text-anchor="middle" font-size="11.5">가려진 값</text><text class="d-muted" x="1124.0" y="131.0" text-anchor="middle" font-size="11.5">일부 행</text><path class="d-arrow" d="M166 108 L216 108"/><polygon class="d-head" points="224,108 215,103 215,113"/><path class="d-arrow" d="M404 108 L426 108"/><polygon class="d-head" points="434,108 425,103 425,113"/><path class="d-arrow" d="M614 108 L636 108"/><polygon class="d-head" points="644,108 635,103 635,113"/><path class="d-arrow" d="M828 108 L886 108"/><polygon class="d-head" points="894,108 885,103 885,113"/><path class="d-arrow" d="M1024 108 L1056 108"/><polygon class="d-head" points="1064,108 1055,103 1055,113"/><text class="d-muted" x="314" y="188" text-anchor="middle" font-size="11.5">없으면 접근 거부</text><text class="d-muted" x="524" y="188" text-anchor="middle" font-size="11.5">없으면 접근 거부</text><path class="d-arrow" d="M314 156 L314 168"/><polygon class="d-head" points="314,176 309,167 319,167"/><path class="d-arrow" d="M524 156 L524 168"/><polygon class="d-head" points="524,176 519,167 529,167"/><rect class="d-hl" x="606" y="270" width="260" height="76" rx="8"/><text class="d-title" x="736.0" y="304.5" text-anchor="middle" font-size="13">Knowledge Catalog (IKC)</text><text class="d-muted" x="736.0" y="322.5" text-anchor="middle" font-size="11.5">등록된 자산 + 보호 규칙 + 사용자 그룹</text><path class="d-arrow" d="M700 156 L700 262"/><polygon class="d-head" points="700,270 695,261 705,261"/><path class="d-arrow" d="M772 270 L772 164"/><polygon class="d-head" points="772,156 767,165 777,165"/><text class="d-muted" x="690" y="248" text-anchor="end" font-size="11.5">누가, 무엇을</text><text class="d-muted" x="782" y="248" text-anchor="start" font-size="11.5">허용 · 거부 · 마스킹 · 행 필터</text><rect class="d-box" x="16" y="270" width="420" height="76" rx="8"/><text class="d-title" x="226.0" y="304.5" text-anchor="middle" font-size="13">Manta는 이 길에 없습니다</text><text class="d-muted" x="226.0" y="322.5" text-anchor="middle" font-size="11.5">조회를 허용하거나 막지 않고, 끝난 작업의 흐름만 기록합니다</text><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowYmVlMmZlYy00MmEwLTQ2NjgtOGYzNi02YTkwMmI3ZGM0MGIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaAsakkwaZ5lTTvdrRQtkOxAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiYzUyNWRkOS1kNDI4LTRmZjUtYmM4ZC1kMjVkYjM3MWRkMDhscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoz2xCq4+VToazOMGnKViKdgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggAOm7S8n6sY7VsMMBvkzuNl1f7JUWIVbnq5+KuyNVmFKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLVf7JkRW0aqfp8zLL203dwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBNaVvBfWFZ5F8qKf3dYx9B28ErmH+rMwZcCIE1T3nKJZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRNAZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjBiZWUyZmVjLTQyYTAtNDY2OC04ZjM2LTZhOTAyYjdkYzQwYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI3MTQwZmJjLTEzMTQtNDVlMy04YmQ0LTY1OWU5YjI0ODM3ZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAA6btLyfqxjtWwwwG+TO42XV/slRYhVuern4q7I1WYUqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggvbMLrIHYtGwUtQLHyLkzyajuaQIJnlx+PMsbfqPLNl6iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggn4JmcHTE37FK4+GPJp/pXvSjyIHk9gGOagZUtMbYVqh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJoGUa0E5+1y+VB5oLKTxDZCHr0KuRWrLBGmX2JUdoRwXVlCJLi1z6XRfi6O5mRjcAqZQz4N4B4qACMQx2Keal0=</c2pa:manifest></metadata></svg></div>
+<ul>
+<li>IKC가 데이터를 직접 가리는 것이 아닙니다. IKC는 규칙을 판단하고, <strong>watsonx.data가 SQL을 바꿔서</strong> 마스킹 함수를 씌웁니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/magen_udf_masking.html">마스킹 함수</a>)</li>
+<li>Iceberg에는 원래 값이 그대로 있습니다. 가려지는 것은 조회 결과뿐입니다.</li>
+<li>2번과 3번 중 어느 쪽이 먼저인지는 문서에 없습니다. 그림의 순서는 이해를 돕기 위한 것입니다 [추정].</li>
+</ul>
+<h3 id="제품마다-보이는-것이-다릅니다">제품마다 보이는 것이 다릅니다</h3>
+<div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 318" role="img" aria-label="제품별로 무엇이 막아 주고 무엇이 보이는지" class="diagram-svg" xmlns:c2pa="http://c2pa.org/manifest"><text class="d-title" x="106.0" y="24" text-anchor="middle" font-size="13">들어가는 화면</text><text class="d-title" x="441.0" y="24" text-anchor="middle" font-size="13">무엇이 막아 주나</text><text class="d-title" x="935.0" y="24" text-anchor="middle" font-size="13">보이는 것</text><rect class="d-box" x="16" y="42" width="180" height="74" rx="8"/><text class="d-title" x="106.0" y="75.5" text-anchor="middle" font-size="13">watsonx.data</text><text class="d-muted" x="106.0" y="93.5" text-anchor="middle" font-size="11.5">Presto로 조회</text><rect class="d-hl" x="246" y="42" width="390" height="74" rx="8"/><text class="d-title" x="441.0" y="75.5" text-anchor="middle" font-size="13">자원 권한 + 기본 정책 + IKC 규칙</text><text class="d-muted" x="441.0" y="93.5" text-anchor="middle" font-size="11.5">테이블 · 컬럼 · 행 단위로 제한</text><rect class="d-box" x="686" y="42" width="498" height="74" rx="8"/><text class="d-title" x="935.0" y="75.5" text-anchor="middle" font-size="13">실제 데이터 값</text><text class="d-muted" x="935.0" y="93.5" text-anchor="middle" font-size="11.5">규칙에 걸린 컬럼은 가려지고, 볼 수 없는 행은 빠짐</text><path class="d-arrow" d="M196 79 L238 79"/><polygon class="d-head" points="246,79 237,74 237,84"/><path class="d-arrow" d="M636 79 L678 79"/><polygon class="d-head" points="686,79 677,74 677,84"/><rect class="d-box" x="16" y="134" width="180" height="74" rx="8"/><text class="d-title" x="106.0" y="167.5" text-anchor="middle" font-size="13">Knowledge Catalog</text><text class="d-muted" x="106.0" y="185.5" text-anchor="middle" font-size="11.5">자산 검색 · 미리보기</text><rect class="d-hl" x="246" y="134" width="390" height="74" rx="8"/><text class="d-title" x="441.0" y="167.5" text-anchor="middle" font-size="13">카탈로그 협업자 역할 + IKC 규칙</text><text class="d-muted" x="441.0" y="185.5" text-anchor="middle" font-size="11.5">자산 소유자에게는 규칙이 적용되지 않음</text><rect class="d-box" x="686" y="134" width="498" height="74" rx="8"/><text class="d-title" x="935.0" y="167.5" text-anchor="middle" font-size="13">테이블 설명 · 용어 · 미리보기</text><text class="d-muted" x="935.0" y="185.5" text-anchor="middle" font-size="11.5">미리보기 값에도 마스킹이 적용됨</text><path class="d-arrow" d="M196 171 L238 171"/><polygon class="d-head" points="246,171 237,166 237,176"/><path class="d-arrow" d="M636 171 L678 171"/><polygon class="d-head" points="686,171 677,166 677,176"/><rect class="d-box" x="16" y="226" width="180" height="74" rx="8"/><text class="d-title" x="106.0" y="259.5" text-anchor="middle" font-size="13">Manta Data Lineage</text><text class="d-muted" x="106.0" y="277.5" text-anchor="middle" font-size="11.5">계보 그래프</text><rect class="d-bad" x="246" y="226" width="390" height="74" rx="8"/><text class="d-title" x="441.0" y="259.5" text-anchor="middle" font-size="13">계보 조회 권한 하나</text><text class="d-muted" x="441.0" y="277.5" text-anchor="middle" font-size="11.5">자산별로 나누는 기능은 문서에 없음</text><rect class="d-box" x="686" y="226" width="498" height="74" rx="8"/><text class="d-title" x="935.0" y="259.5" text-anchor="middle" font-size="13">계보에 있는 모든 자산의 이름과 흐름</text><text class="d-muted" x="935.0" y="277.5" text-anchor="middle" font-size="11.5">실제 값은 없지만 테이블 · 컬럼명과 변환 코드가 보일 수 있음</text><path class="d-arrow" d="M196 263 L238 263"/><polygon class="d-head" points="246,263 237,258 237,268"/><path class="d-arrow" d="M636 263 L678 263"/><polygon class="d-head" points="686,263 677,258 677,268"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1NDg3ZTRjOC05ZTliLTRlYzAtOTUyOS01YTRjNjljYjAxMjgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHw7TMN2KG3r0VNj7DaTtbAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo0YmFhNzIxNi01NTMyLTQ4YzEtYWExYy1kNjAyMzQ1ZWUzZDBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoZXsRT2PAmN4JdGdu/nGpLwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgggf0OBs3AAeF/x3KZmsbEiBf/DJNUqT6AvE/633SdbIykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIJJphx4F2Z3jmSWWtlACD4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYID6MI23GGtmbfWydPyS6rg8rM73aJCSG27J+81eol9r6ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRFAZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjU0ODdlNGM4LTllOWItNGVjMC05NTI5LTVhNGM2OWNiMDEyOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjExZWY0OWJjLTkyM2ItNDYxNi04YTZjLWIyNGFhYzRiYzcwYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCB/Q4GzcAB4X/HcpmaxsSIF/8Mk1SpPoC8T/rfdJ1sjKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggriW23jNQFhe7xvvu7s8SJ4tY6gZgGGdgyyoTvqb908KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg5QDQdZnZu3TzT5nUzMMmAcisnLfzQRAUQgwJe35jaoF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNWMK6XNGk03od92o6J1gaY8KalSneD0e0h1othgrq1+qguDI/+THoU51a6FK6EWjJUVjb9RB1fXugyzyjauNjg=</c2pa:manifest></metadata></svg></div>
+<p>보안에서 놓치기 쉬운 곳은 <strong>Manta</strong>입니다.</p>
+<ul>
+<li>계보 조회 권한(Access data lineage)이 있으면 <strong>저장소에 있는 모든 자산의 계보</strong>를 볼 수 있습니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/lineage/data-lineage-usage.html">계보 권한</a>)</li>
+<li>IKC에서 어떤 테이블을 거부해도, 그 테이블의 이름과 컬럼명은 계보에 보일 수 있습니다 [추정].</li>
+<li>변환 코드가 수집되면 화면에서 비교할 수 있습니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/lineage/create-lineage.html">계보 보기</a>) SQL에 주민번호 같은 값이나 키를 직접 적으면 그대로 노출될 수 있습니다 [추정].</li>
+<li>누구에게 이 권한이 있는지는 문서가 엇갈립니다. <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/hub/admin/roles-permissions.html">역할 문서</a>의 설명은 기본적으로 모든 사용자가 볼 수 있다고 하고, 같은 문서의 역할 표에는 Administrator와 Lineage administrator에만 들어 있습니다. 실환경에서 일반 계정으로 확인해야 합니다.</li>
+</ul>
+<h2 id="2-무엇이-어디까지-되나">2. 무엇이 어디까지 되나</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>하고 싶은 것</th>
+<th>Iceberg 자체</th>
+<th>watsonx.data 기본 정책</th>
+<th>Ranger 연동</th>
+<th>IKC 연동</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>스키마·테이블 접근</td>
+<td>✕</td>
+<td>○</td>
+<td>○</td>
+<td>△ 자산 접근 거부 규칙</td>
+</tr>
+<tr class="even">
+<td>컬럼 접근 허용/거부</td>
+<td>✕</td>
+<td>○</td>
+<td>🔎 2.4 문서에 Presto용 절차 없음</td>
+<td>🔎 마스킹으로 대신</td>
+</tr>
+<tr class="odd">
+<td>컬럼 마스킹</td>
+<td>✕</td>
+<td>✕ 문서에 없음</td>
+<td>○</td>
+<td>○</td>
+</tr>
+<tr class="even">
+<td>행 필터</td>
+<td>✕</td>
+<td>✕ 문서에 없음</td>
+<td>○</td>
+<td>○</td>
+</tr>
+<tr class="odd">
+<td>별도 준비물</td>
+<td>–</td>
+<td>없음</td>
+<td>Ranger 서버, 양쪽 LDAP 연동</td>
+<td>IKC, 테이블의 관리 카탈로그 등록</td>
+</tr>
+</tbody>
+</table>
+<p>[IBM] 근거: <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/data_policy.html">Data policy</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_ranger.html">Ranger</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_ranger_row.html">Ranger 행 필터</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_ranger_colmn.html">Ranger 마스킹</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a></p>
+<p>"컬럼 레벨 보안"은 두 가지로 나뉩니다. 컬럼을 <strong>못 읽게 거부</strong>하는 것은 기본 정책으로 됩니다. <strong>가려서 보여 주는 것</strong>은 연동이 있어야 합니다. 거부된 컬럼이 들어간 <code>SELECT *</code>는 가려지지 않고 오류가 납니다 [추정: known issues의 <code>Cannot select from columns</code> 오류 형태].</p>
+<h2 id="3-watsonxdata의-권한-3단계-ibm">3. watsonx.data의 권한 3단계 [IBM]</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>단계</th>
+<th>정하는 것</th>
+<th>설정 위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. 인증</td>
+<td>로그인, 플랫폼 역할(Admin/User)</td>
+<td>Software Hub (LDAP, SAML 등)</td>
+</tr>
+<tr class="even">
+<td>2. 자원</td>
+<td>엔진, 카탈로그, 스토리지 사용 권한</td>
+<td>Access control &gt; Infrastructure</td>
+</tr>
+<tr class="odd">
+<td>3. 데이터</td>
+<td>스키마, 테이블, 컬럼별 동작 허용/거부</td>
+<td>Access control &gt; Policies</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>카탈로그 User 역할만으로는 데이터를 못 봅니다. 본인이 만든 테이블이거나 정책으로 허용받아야 합니다. 카탈로그 Admin은 정책과 관계없이 접근합니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/infra_access.html">역할과 권한</a>)</li>
+<li>컬럼을 고르려면 정책 하나에 <strong>테이블을 하나만</strong> 선택해야 합니다. 여러 테이블을 고르면 모든 컬럼에 적용됩니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/data_policy.html">Data policy</a>)</li>
+<li>정책은 JSON으로 내보내고 가져올 수 있어, 메타에서 대량 생성할 여지가 있습니다. JSON 형식은 문서에 없으니 하나 내보내서 확인해야 합니다 [추정].</li>
+</ul>
+<h2 id="4-ikc로-행-필터와-마스킹을-거는-방법">4. IKC로 행 필터와 마스킹을 거는 방법</h2>
+<h3 id="설정-순서-ibm">설정 순서 [IBM]</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>할 일</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>관리 카탈로그 만들기. <strong>Enforce data protection rules</strong>를 켭니다. 만든 뒤에는 바꿀 수 없습니다</td>
+<td>IKC &gt; Catalogs</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>watsonx.data 커넥터로 연결을 만들고 대상 테이블을 자산으로 등록</td>
+<td>관리 카탈로그</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>컬럼의 데이터 클래스 확인. 필요하면 업무 용어 지정</td>
+<td>자산의 Profile 탭</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>데이터 보호 규칙 만들기</td>
+<td>Governance &gt; Rules</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Common Policy Gateway를 켜고(External policy) IKC를 연동. 적용할 스토리지 카탈로그를 고릅니다</td>
+<td>watsonx.data &gt; Access control &gt; Integrations</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>규칙 대상 계정과 예외 계정으로 각각 조회해 확인</td>
+<td>Query workspace</td>
+</tr>
+</tbody>
+</table>
+<p>근거: <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/connect_import_mdata.html">자산 등록</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/manage_dp_rules.html">규칙 만들기</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/cpg_enable.html">CPG</a>, <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>. 자산 등록을 연동보다 먼저 해야 합니다.</p>
+<h3 id="규칙의-구성-ibm">규칙의 구성 [IBM]</h3>
+<ul>
+<li><strong>조건</strong>: 사용자 그룹, 자산 이름, 스키마, 컬럼명, 태그, 업무 용어, 데이터 클래스, 분류를 AND/OR로 묶습니다.</li>
+<li><strong>동작</strong>: 접근 거부, 컬럼 마스킹(Redact, Substitute, Obfuscate), 행 필터.</li>
+<li>마스킹할 컬럼은 업무 용어, 데이터 클래스, 컬럼명, 태그로 고릅니다. 테이블이 많으면 컬럼명을 나열하기보다 <strong>데이터 클래스나 업무 용어로 거는 편</strong>이 규칙 수가 적습니다 [추정].</li>
+<li>행 필터는 같은 테이블의 값이나 다른 테이블(참조 자산)의 값으로 겁니다. 참조 자산이 다른 관리 카탈로그나 다른 연결에 있으면 자산 미리보기와 내려받기가 막힙니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/filter-rows.html">행 필터</a>)</li>
+<li>여러 규칙이 겹치면 기본값은 가장 엄격한 쪽입니다(거부 &gt; 마스킹·행 필터 &gt; 허용). 해당 규칙이 없으면 기본값은 허용입니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/data-protection-rules-enforcement.html">적용 기준</a>)</li>
+<li><strong>자산 소유자에게는 규칙이 적용되지 않습니다.</strong> 누가 자산을 등록하는지 정해 두어야 합니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/data-protection-rules-enforcement.html">적용 기준</a>)</li>
+<li>화면에서는 규칙을 하나씩 만들지만, API로 내보내고 가져올 수 있습니다. 개발에서 운영으로 옮길 때 씁니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/admin/admin-mig-dpr.html">규칙 이관</a>)</li>
+</ul>
+<h3 id="문서에서-다시-확인한-세-가지">문서에서 다시 확인한 세 가지</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>질문</th>
+<th>확인한 내용</th>
+<th>판단</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>연동 뒤에 새 테이블을 등록할 수 있나</td>
+<td>연동 페이지는 새 자산을 가져올 수 없다고 합니다(<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>). 반면 5.4의 메타데이터 가져오기는 관리 카탈로그를 대상으로 예약 재실행하고, 범위에 따라 새 테이블도 추가할 수 있다고 합니다(<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/design-metadata-import.html">가져오기 설계</a>, <a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/manage-data/metadata-import-existing.html">재실행</a>).</td>
+<td><strong>문서끼리 어긋납니다.</strong> watsonx.data Presto 연결은 가져오기 지원 목록에 있지만(<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/governance/connections-mdi-mde-dq.html">지원 커넥터</a>), 연동한 뒤에도 되는지는 나오지 않습니다. 시험 필요</td>
+</tr>
+<tr class="even">
+<td>밑줄이 있는 컬럼도 마스킹되나</td>
+<td>2.4 문서는 영문·숫자만 된다고 합니다(<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/masking-data.html">마스킹</a>). 그런데 IBM 직원이 2025년 1월에 쓴 <a href="https://community.ibm.com/community/user/blogs/lisa-mallahan/2025/01/22/data-protection-with-remote-presto-data-in-ibm-wat">예제</a>는 <code>contact_name</code>을 마스킹합니다.</td>
+<td><strong>될 가능성이 높습니다</strong> [추정]. 문서의 제한과 다르므로 한 번은 시험 필요</td>
+</tr>
+<tr class="odd">
+<td>기본 정책도 함께 적용되나</td>
+<td>카탈로그 User는 기본 정책으로 허용받아야 데이터를 봅니다(<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/infra_access.html">역할과 권한</a>). IKC 연동이 이를 대신한다는 말은 없습니다. Ranger 화면에 있는 "Enable data policy" 선택란이 IKC 설정에는 나오지 않습니다.</td>
+<td><strong>함께 적용될 것으로 보입니다</strong> [추정]. 명시한 문서는 찾지 못함</td>
+</tr>
+</tbody>
+</table>
+<h3 id="걸리는-점-ibm">걸리는 점 [IBM]</h3>
+<ul>
+<li>연동 페이지는 등록되지 않은 데이터의 접근을 watsonx.data가 허용하지 않는다고 합니다. 새 테이블을 만들고 등록하지 않으면 조회가 막힐 수 있습니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>)</li>
+<li>일반 Presto 커넥터로 등록한 자산은 watsonx.data 안에서 보호되지 않습니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>)</li>
+<li>컬럼명은 대소문자까지 정확히 같아야 하고, 다르면 <strong>규칙이 적용되지 않습니다</strong>. 표준인 소문자로 적어야 합니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/design-data-protection-rule.html">규칙 설계</a>)</li>
+<li>필터에 쓰는 컬럼이 없는 테이블은 접근이 거부될 수 있습니다. 그 컬럼이 있는 자산만 고르는 조건을 넣어야 합니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/filter-rows.html">행 필터</a>)</li>
+<li>행 필터의 값은 대소문자를 구분하고, 와일드카드는 쓸 수 없습니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/filter-rows.html">행 필터</a>)</li>
+<li>한글 컬럼명은 마스킹 대상이 될 수 없습니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/wsj/governance/masking-data.html">마스킹</a>)</li>
+<li>NULL도 마스킹 값으로 바뀝니다. 숫자는 0, 날짜는 2001-01-01로 나올 수 있어 집계가 틀어집니다. array·map 컬럼을 대상으로 하면 접근이 거부됩니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wkcgovernmask_behavior.html">마스킹 함수 동작</a>)</li>
+<li>연동을 끄면 규칙도 적용되지 않습니다. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/wxd_wkc.html">IKC 연동</a>)</li>
+<li>Spark에서 IKC 규칙이 적용된다는 문서는 찾지 못했습니다. 연동 페이지는 Presto(Java, C++)만 언급합니다.</li>
+<li>행 필터 지원 여부도 페이지마다 다릅니다. 연동 페이지는 된다고 하고 <a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/prereq_enable_ikc.html">활성화 페이지</a>는 마스킹과 거부만 된다고 합니다. 활성화 페이지는 IKC 4.8 기준이라 옛 내용으로 보입니다 [추정].</li>
+</ul>
+<h3 id="540의-알려진-문제-ibm">5.4.0의 알려진 문제 [IBM]</h3>
+<ul>
+<li>의미 보강(semantic enrichment)한 watsonx.data 자산을 카탈로그에서 프로젝트로 보내면 <strong>마스킹이 풀립니다</strong>. 해결 방법이 없습니다.</li>
+<li>데이터 클래스를 CSV로 가져와 지정하면 마스킹이 걸리지 않습니다. 데이터 클래스 지정에는 CSV를 쓰지 마십시오.</li>
+<li>자산을 다른 클러스터로 옮기면 기본 제공 데이터 클래스·용어의 ID가 틀어져 규칙이 걸리지 않습니다. 운영에서는 자산을 새로 등록하고 데이터 클래스를 다시 지정해야 합니다 [추정].</li>
+</ul>
+<p>근거: <a href="https://www.ibm.com/docs/en/SSNFH6_5.4.x/wsj/catalog/known-issues-wkcop.html">IKC 5.4 알려진 문제</a></p>
+<h2 id="5-iceberg와-오픈소스-presto">5. Iceberg와 오픈소스 Presto</h2>
+<ul>
+<li>Iceberg 1.12.0의 REST 카탈로그 규격에는 <code>read-restrictions</code>(필수 행 필터, 컬럼 마스킹)가 들어 있습니다 [오픈소스]. 이것도 카탈로그가 제한을 <strong>알려 주고 엔진이 지키는</strong> 방식이라, Iceberg가 스스로 막는 것은 아닙니다. watsonx.data 2.4가 지원한다는 내용은 찾지 못했습니다.</li>
+<li>Iceberg의 "row-level delete"는 행을 지우는 방식이며, row-level security와는 다른 기능입니다.</li>
+<li>오픈소스 Presto의 Iceberg 커넥터는 기본값이 <code>allow-all</code>(검사 없음)이고, 파일 방식은 스키마·테이블 단위까지만 됩니다 [오픈소스]. 행 필터·마스킹은 0.293부터 엔진에 연결 지점이 생겼고, 실제 규칙은 플러그인이 줍니다. watsonx.data에서는 위의 정책 기능을 쓰면 됩니다.</li>
+</ul>
+<h3 id="연동-없이-쓰는-방법-뷰">연동 없이 쓰는 방법: 뷰</h3>
+<p>원본 테이블은 막고 뷰만 열어 주면 행·열 제한을 흉내 낼 수 있습니다.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">VIEW</span> gld_iceberg.serve.v_customer SECURITY <span class="kw">DEFINER</span> <span class="kw">AS</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> c.cust_id,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>       c.region,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>       wkcgovernmask_varchar(c.phone, <span class="dv">1</span>, <span class="st">&#39;*&#39;</span>, <span class="st">&#39;&#39;</span>, <span class="st">&#39;&#39;</span>, <span class="dv">20</span>) <span class="kw">AS</span> phone</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span>   slv_iceberg.mart.customer c</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span>   slv_iceberg.mart.user_region u</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="kw">ON</span>   u.region <span class="op">=</span> c.region</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">AND</span>   u.user_id <span class="op">=</span> current_user;</span></code></pre></div>
+<ul>
+<li><code>SECURITY DEFINER</code> 뷰는 만든 사람의 권한으로 원본을 읽고, <code>current_user</code>는 조회한 사람을 돌려줍니다 [오픈소스]. 2.4 문서에서는 이 동작 설명을 찾지 못했습니다.</li>
+<li><code>wkcgovernmask_*</code> 함수는 직접 호출할 수 있고, "마스킹 뷰를 직접 만들 때" 쓰라고 되어 있습니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/magen_udf_masking.html">마스킹 함수</a>)</li>
+<li><code>current_user</code>가 로그인 ID인지 내부 UUID인지는 확인해야 합니다.</li>
+<li>Presto 뷰는 Spark에서 쓸 수 없습니다. 뷰가 많아지면 관리 부담도 커집니다.</li>
+</ul>
+<h2 id="6-파이프라인에-미치는-영향">6. 파이프라인에 미치는 영향</h2>
+<ol type="1">
+<li><strong>DataStage의 Ingest 쓰기는 Presto 엔진을 쓰지 않습니다</strong> [IBM]. Presto의 행 필터·마스킹 규칙은 이 경로에 걸리지 않습니다 [추정]. 기본 정책과 스토리지 권한이 검사되는지는 문서에 없습니다.</li>
+<li><strong>ETL 계정에는 마스킹·행 필터를 걸면 안 됩니다.</strong> IKC 규칙의 조건에서 ETL 그룹을 제외합니다. BRONZE SQL은 Presto로 RAW를 읽으므로, 규칙이 걸리면 가려진 값이나 일부 행만 BRONZE에 저장됩니다 [추정]. 오픈소스 0.300은 필터나 마스크가 걸린 테이블에 대한 INSERT와 DELETE를 오류로 막습니다 [오픈소스].</li>
+<li><strong>공용 계정으로 접속하면 사용자별 제한이 되지 않습니다.</strong> 권한은 접속에 쓴 계정으로 판단합니다 [IBM]. 앞으로 만들 API·MCP 서버가 계정 하나로 Presto에 붙으면 모든 사용자가 같은 데이터를 봅니다. 서버가 사용자를 직접 구분하거나 사용자별 계정으로 접속해야 합니다.</li>
+<li><strong>Spark는 별도로 켜야 합니다.</strong> Spark 설정에 <code>authz.IBMSparkACExtension</code>을 넣어야 정책을 검사합니다 [IBM]. (<a href="https://www.ibm.com/docs/en/SSK0MP_2.4.x/lh-console/topics/acess_control_natspk.html">Spark 접근 제어</a>)</li>
+<li><strong>마스킹은 암호화가 아닙니다.</strong> 저장된 파일에는 원래 값이 남습니다. 파일 유출까지 막으려면 RAW 적재 때 암호화하는 설계가 계속 필요합니다.</li>
+</ol>
+<h2 id="7-권장안-ikc-확정-적용-범위는-미확정">7. 권장안 (IKC 확정, 적용 범위는 미확정)</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>존</th>
+<th>기본 정책</th>
+<th>IKC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RAW, BRONZE</td>
+<td>ETL 계정과 운영자만 허용</td>
+<td>연동하지 않음</td>
+</tr>
+<tr class="even">
+<td>SILVER, GOLD</td>
+<td>사용자 그룹별 테이블·컬럼 허용</td>
+<td>연동. 같은 테이블을 사람마다 다르게 보여야 하는 곳에만 규칙 적용</td>
+</tr>
+<tr class="odd">
+<td>스토리지</td>
+<td>버킷 키는 적재 계정만 보유. 사용자에게는 Reader 권한도 주지 않음</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>RAW를 IKC에서 빼는 이유</strong>: 테이블이 900~1,500개이고 계속 늘어납니다. 등록하지 않은 테이블이 막히면 BRONZE 처리가 멈출 수 있습니다. 볼 사람도 ETL 계정과 운영자뿐입니다.</li>
+<li><strong>전제</strong>: 연동 대상은 카탈로그 단위로 고릅니다. SILVER·GOLD는 RAW·BRONZE와 다른 카탈로그에 있어야 합니다.</li>
+<li><strong>새 SILVER·GOLD 테이블의 배포 순서</strong>: DDL 실행 → IKC 자산 등록 → 데이터 클래스·용어 지정 → 규칙 확인 → 사용자에게 공개.</li>
+<li><strong>자산 등록 계정</strong>: 소유자에게는 규칙이 적용되지 않으므로 개인이 아닌 관리용 계정 하나로 등록합니다.</li>
+</ul>
+<p>정해야 할 것은 <strong>어느 테이블의 어떤 컬럼·행을 누구에게 가릴지</strong>입니다. 보안 담당과 정할 항목입니다.</p>
+<h2 id="8-실환경에서-확인할-것">8. 실환경에서 확인할 것</h2>
+<p>운영 카탈로그가 아닌 <strong>시험용 카탈로그만 연동</strong>해서 하십시오. 연동하는 순간 등록되지 않은 테이블의 조회가 막힐 수 있습니다.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>순서</th>
+<th>확인할 것</th>
+<th>방법</th>
+<th>결과에 따라 달라지는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>IKC를 고를 수 있는지</td>
+<td>Access control &gt; Integrations에서 Knowledge Catalog 선택</td>
+<td>안 보이면 설치부터 확인</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>밑줄 컬럼 마스킹</td>
+<td><code>cust_nm</code>에 Redact 규칙을 걸고 일반 계정으로 조회</td>
+<td>안 되면 데이터 클래스 기준으로 다시 시험. 그래도 안 되면 마스킹 뷰</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>행 필터</td>
+<td><code>region</code> 값으로 필터를 걸고 두 계정의 건수 비교</td>
+<td>안 되면 뷰로 대신</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>연동 뒤 새 테이블</td>
+<td>새 테이블을 등록 전에 조회 → 등록 → 다시 조회</td>
+<td>등록이 안 되면 IKC 적용 범위를 고정 테이블로 제한</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>기본 정책 병행</td>
+<td>IKC 규칙은 없고 기본 정책으로 컬럼을 거부한 상태에서 조회</td>
+<td>거부되지 않으면 IKC의 거부·마스킹 규칙으로 옮김</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>ETL 계정 예외</td>
+<td>규칙에서 뺀 ETL 계정으로 읽기, INSERT, MERGE 실행</td>
+<td>막히면 해당 카탈로그의 적재 방식 재검토</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>Ingest</td>
+<td>연동한 카탈로그의 테이블에 DataStage Ingest로 쓰기</td>
+<td>막히면 연동 범위 재검토</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>과거 스냅샷</td>
+<td>규칙을 건 테이블을 <code>FOR TIMESTAMP AS OF</code>로 조회</td>
+<td>가려지지 않으면 스냅샷 보관 기간 단축 검토</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>메타데이터 가져오기</td>
+<td>watsonx.data 연결을 스키마 단위로 가져오고, 새 테이블을 만든 뒤 재실행</td>
+<td>안 되면 자산을 하나씩 등록하거나 API 검토</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>Manta 설치 여부</td>
+<td>Services catalog에서 IBM Manta Data Lineage가 Ready to use인지</td>
+<td>없으면 계보는 제외하고 설계</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>계보 조회 권한</td>
+<td>일반 계정으로 Data &gt; Data lineage 메뉴가 열리는지</td>
+<td>열리면 역할에서 Access data lineage 제외 검토</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td><strong>데이터가 바뀐 뒤의 마스킹 (1순위)</strong></td>
+<td>마스킹한 테이블에 새 데이터를 적재한 뒤 일반 계정으로 다시 조회</td>
+<td>IBM은 원본이 바뀌면 원래 값이 보일 수 있다고 경고 (<a href="https://www.ibm.com/docs/en/SSQNUZ_5.4.x/wsj/governance/wkc-wxd-integration.html">마스킹 안내</a>). 보이면 적재 뒤 규칙 재적용 절차가 필요</td>
+</tr>
+<tr class="odd">
+<td>13</td>
+<td><strong>새 컬럼의 빈틈</strong></td>
+<td>마스킹한 테이블에 <code>ALTER TABLE ... ADD COLUMN</code> 실행 → 가져오기 전에 일반 계정으로 조회 → 가져오기 → 다시 조회</td>
+<td>가져오기 전에 원래 값이 보이면 DDL 배포 절차에 가져오기를 필수로 넣음</td>
+</tr>
+</tbody>
+</table>
+</div></body></html>
